@@ -58,6 +58,12 @@ The order is load-bearing. In particular:
   something. Refused requests cost nothing: content-safety and guardrail blocks return before the
   reservation is taken, so abuse cannot consume a student's allowance. Token and cost
   reconciliation is separate — a deterministic answer still settles at zero tokens and zero spend.
+- A question the student stops (`/ask/stream` client disconnect) cancels the pipeline; nothing is
+  persisted, and it counts toward the allowance only if the provider had already been called
+  (the conservative pre-call token estimate is charged). An answer already complete when the
+  student stops is kept and counted. CPU-bound steps (intent, retrieval, reranking) run in a
+  worker thread under `/ask/stream` behind one lock so status events flush live; `/ask/` keeps
+  the inline call. An unanswered question closes its last stage as `incomplete`, never `done`.
 
 ## 3. Architecture map
 
@@ -176,7 +182,7 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
   (program, entry term, transcript) over existing endpoints; no model call
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
 - `frontend/src/pages/CoursesPage.tsx`: course history and admin upload
-- `frontend/src/pages/ProfilePage.tsx`: curriculum profile and degree audit
+- `frontend/src/pages/ProfilePage.tsx`: curriculum profile and account (the degree audit is asked in chat)
 - `frontend/src/pages/SchedulePage.tsx`: schedule workspace and export
 
 Do not add a second language context or translation dictionary. The answer language and interface
@@ -326,10 +332,10 @@ Current accepted baseline:
 
 Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
 
-- 645 Python tests passing (2026-12-05)
-- Frontend: 69 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
+- 652 Python tests passing (2026-12-05)
+- Frontend: 85 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
   warning)
-- Flutter: 67 tests passing, 12 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
+- Flutter: 100 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
 - 52/52 deterministic security v2 cases
 - 42-case layered input benchmark: recall 1.0, F1 1.0, false-refusal rate 0.0
 - Language benchmark: TR 100/100, EN 100/100, mixed 20/20

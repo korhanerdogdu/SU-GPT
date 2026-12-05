@@ -131,17 +131,21 @@ asserted by tests (`frontend/src/test/design.test.tsx`, `mobile/test/design_test
 
 **HCI pass.** Recorded in `docs/hci_review_202612.md`: seven student views scored 0–10 on 28
 criteria (Nielsen 10, Shneiderman 8, Norman 6, Fitts, Hick, Gestalt, WCAG 2.2 AA), before = `65a1a1c`.
+"After" includes the polish pass (`hci_review_202612.md` §5.2: Stop, honest step outcome,
+plain-language failures, audit Excel in chat, mobile parity), which raised seven criteria on
+"Chat: answering and answer" and moved the overall mean from 7.67 to 7.71.
 
 | HCI measure | n | Result (before → after) | Protocol | Status |
 |---|---:|---|---|---|
-| Overall mean, all criteria and views | 7 views × 28 | 6.6 → 7.7 | expert heuristic self-assessment | done |
+| Overall mean, all criteria and views | 7 views × 28 | 6.6 → 7.7 (7.71 unrounded) | expert heuristic self-assessment | done |
 | Nielsen heuristics (mean) | 7 × 10 | 6.6 → 7.6 | same | done |
-| Shneiderman golden rules (mean) | 7 × 8 | 6.7 → 7.6 | same | done |
+| Shneiderman golden rules (mean) | 7 × 8 | 6.7 → 7.7 | same | done |
 | Norman principles (mean) | 7 × 6 | 6.6 → 7.8 | same | done |
-| Fitts / Hick / Gestalt | 7 each | 6.7 → 7.9 / 7.0 → 7.6 / 6.9 → 7.9 | same | done |
+| Fitts / Hick / Gestalt | 7 each | 6.7 → 8.0 / 7.0 → 7.6 / 6.9 → 7.9 | same | done |
 | WCAG 2.2 AA (mean) | 7 | 6.4 → 8.0 | same, not an external audit | done |
-| Lowest view (Chat: answering) | 28 | 6.2 → 7.7 | same | done |
-| Criteria still below 7 | 3 | chat cancel (N3 6), help on Profile and Courses (N10 6) | same | open |
+| Lowest view before (Chat: answering) | 28 | 6.2 → 8.0 | same | done |
+| Chat user control (N3), with Stop | 1 | 6 → 8 | same | done |
+| Criteria still below 7 | 2 | help on Profile and Courses (N10 6) | same | open |
 
 ## 7. Methodology
 

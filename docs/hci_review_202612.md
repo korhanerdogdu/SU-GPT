@@ -3,7 +3,9 @@
 Scope: the student web UI after the December redesign, view by view, with mobile parity where
 noted. **Before** = `65a1a1c` (the redesigned UI as committed; its screenshots are
 `git show 65a1a1c:docs/screenshots/202612/after/<file>`). **After** = this pass (commits
-`71ac996` server, `ce2ca88` web, `f5e7f06` mobile, plus this document). Scores are the
+`71ac996` server, `ce2ca88` web, `f5e7f06` mobile, plus this document), updated by the polish
+pass of §5.2 (`60f3b23`, `f6825ea`, `f37a03d`, `1c55a1c`), which changed seven criteria on
+"Chat: answering and answer" and nothing else. Scores are the
 implementer's own expert-heuristic assessment from the running app, the code and the
 screenshots in §8 — not a usability study and not an external audit.
 
@@ -40,12 +42,12 @@ the per-criterion tables in §4, not typed by hand.
 |---|---|---|---|---|---|---|---|---|
 | App shell (rail, title bar, phone tab bar) | 6.5→7.8 | 6.8→7.8 | 6.2→7.8 | 6.0→8.0 | 8.0→8.0 | 7.0→8.0 | 6.0→8.0 | **6.5→7.8** |
 | Chat: start and history | 6.7→7.7 | 6.6→7.8 | 6.3→7.8 | 6.0→8.0 | 7.0→8.0 | 6.0→8.0 | 7.0→8.0 | **6.6→7.8** |
-| Chat: answering and answer | 6.3→7.6 | 6.0→7.8 | 6.0→8.0 | 7.0→7.0 | 7.0→7.0 | 7.0→8.0 | 5.0→8.0 | **6.2→7.7** |
+| Chat: answering and answer | 6.3→8.0 | 6.0→8.0 | 6.0→8.2 | 7.0→8.0 | 7.0→7.0 | 7.0→8.0 | 5.0→8.0 | **6.2→8.0** |
 | Profile | 6.1→7.5 | 6.6→7.5 | 6.5→7.8 | 6.0→8.0 | 5.0→8.0 | 7.0→8.0 | 7.0→8.0 | **6.4→7.6** |
 | Schedule | 6.4→7.6 | 6.4→7.6 | 6.3→8.0 | 7.0→9.0 | 7.0→7.0 | 6.0→8.0 | 6.0→8.0 | **6.4→7.8** |
 | Courses | 6.7→7.1 | 6.8→7.1 | 7.0→7.0 | 7.0→7.0 | 7.0→7.0 | 7.0→7.0 | 7.0→8.0 | **6.8→7.1** |
 | Public: landing and sign-in | 7.5→7.8 | 7.6→7.9 | 8.0→8.0 | 8.0→8.0 | 8.0→8.0 | 8.0→8.0 | 7.0→8.0 | **7.7→7.9** |
-| **Mean over pages** | 6.6→7.6 | 6.7→7.6 | 6.6→7.8 | 6.7→7.9 | 7.0→7.6 | 6.9→7.9 | 6.4→8.0 | **6.6→7.7** |
+| **Mean over pages** | 6.6→7.6 | 6.7→7.7 | 6.6→7.8 | 6.7→8.0 | 7.0→7.6 | 6.9→7.9 | 6.4→8.0 | **6.6→7.7** |
 
 Views: **App shell** = desktop rail, title bar and phone tab bar (on every signed-in page).
 **Chat: start and history** = empty state, starters and the history panel. **Chat: answering
@@ -59,41 +61,42 @@ eyebrow removal.
 |---|---:|---:|---:|
 | Nielsen 1 · Visibility of system status | 6.9 | 7.9 | +1.0 |
 | Nielsen 2 · Match with the real world | 6.6 | 8.0 | +1.4 |
-| Nielsen 3 · User control and freedom | 6.6 | 7.6 | +1.0 |
+| Nielsen 3 · User control and freedom | 6.6 | 7.9 | +1.3 |
 | Nielsen 4 · Consistency and standards | 5.6 | 8.1 | +2.6 |
 | Nielsen 5 · Error prevention | 7.1 | 7.1 | +0.0 |
 | Nielsen 6 · Recognition rather than recall | 6.7 | 8.0 | +1.3 |
-| Nielsen 7 · Flexibility and efficiency | 6.7 | 7.1 | +0.4 |
+| Nielsen 7 · Flexibility and efficiency | 6.7 | 7.3 | +0.6 |
 | Nielsen 8 · Aesthetic and minimalist design | 6.4 | 8.1 | +1.7 |
-| Nielsen 9 · Recognise, diagnose, recover from errors | 7.0 | 7.1 | +0.1 |
+| Nielsen 9 · Recognise, diagnose, recover from errors | 7.0 | 7.3 | +0.3 |
 | Nielsen 10 · Help and documentation | 6.4 | 6.7 | +0.3 |
 | Shneiderman 1 · Strive for consistency | 5.6 | 8.1 | +2.6 |
 | Shneiderman 2 · Universal usability | 6.7 | 7.9 | +1.1 |
 | Shneiderman 3 · Informative feedback | 6.9 | 7.9 | +1.0 |
-| Shneiderman 4 · Dialogs that yield closure | 7.0 | 7.3 | +0.3 |
+| Shneiderman 4 · Dialogs that yield closure | 7.0 | 7.4 | +0.4 |
 | Shneiderman 5 · Prevent errors | 7.1 | 7.1 | +0.0 |
 | Shneiderman 6 · Easy reversal of actions | 6.9 | 7.3 | +0.4 |
-| Shneiderman 7 · Internal locus of control | 6.4 | 7.7 | +1.3 |
+| Shneiderman 7 · Internal locus of control | 6.4 | 7.9 | +1.4 |
 | Shneiderman 8 · Reduce short-term memory load | 6.9 | 7.7 | +0.9 |
-| Norman · Affordances | 6.4 | 7.9 | +1.4 |
+| Norman · Affordances | 6.4 | 8.0 | +1.6 |
 | Norman · Signifiers | 6.1 | 7.9 | +1.7 |
 | Norman · Mapping | 6.9 | 8.1 | +1.3 |
 | Norman · Feedback | 6.7 | 7.7 | +1.0 |
 | Norman · Constraints | 7.3 | 7.3 | +0.0 |
 | Norman · Conceptual model | 6.3 | 7.9 | +1.6 |
-| Fitts's law | 6.7 | 7.9 | +1.1 |
+| Fitts's law | 6.7 | 8.0 | +1.3 |
 | Hick's law | 7.0 | 7.6 | +0.6 |
 | Gestalt grouping | 6.9 | 7.9 | +1.0 |
 | WCAG 2.2 AA | 6.4 | 8.0 | +1.6 |
 
 Δ is computed from unrounded means. The criteria that did not move (N5/S5 error prevention,
-Norman constraints) were already sound and were not the subject of the requests.
+Norman constraints) were already sound and were not the subject of the requests. The polish pass
+(§5.2) moved the overall mean over pages from 7.67 to 7.71 (shown rounded as 7.7 in both cases)
+and "Chat: answering and answer" from 7.71 to 8.00.
 
 **Scores still below 7 after the pass** (named, not fixed, with the reason):
 
 | View | Criterion | After | Why it stays |
 |---|---|---:|---|
-| Chat: answering and answer | N3 user control and freedom | 6 | An in-flight question cannot be stopped. A real cancel must abort the provider call and settle the daily allowance; that touches `ask_question` and resource reconciliation, which another workstream owns. |
 | Profile | N10 help and documentation | 6 | One hint per card, but no link explaining how the curriculum term is determined. That needs official registrar copy, not invented text. |
 | Courses | N10 help and documentation | 6 | The transcript upload has no linked help on which export to use. Outside this pass. |
 
@@ -171,29 +174,29 @@ Norman constraints) were already sound and were not the subject of the requests.
 |---|---:|---:|---|
 | Nielsen 1 · Visibility of system status | 4 | 9 | A generic "adviSU düşünüyor…" for up to ~10 s became the real steps, live from the server. |
 | Nielsen 2 · Match with the real world | 6 | 9 | Steps in student language ("Programına ve ders geçmişine bakıyorum"), no machinery. |
-| Nielsen 3 · User control and freedom | 6 | 6 | An in-flight question still cannot be cancelled (not in scope; see limitations). |
+| Nielsen 3 · User control and freedom | 6 | 8 | Polish: while an answer is prepared or streamed the send button becomes a labelled "Durdur"; Stop aborts the request and the server stops the work (was 6: no way to stop). Not 9: a stopped question cannot be re-asked or edited in one action. |
 | Nielsen 4 · Consistency and standards | 7 | 8 | Table headers and admin source list moved from mono caps to the normal type scale. |
 | Nielsen 5 · Error prevention | 7 | 7 | Unchanged. |
 | Nielsen 6 · Recognition rather than recall | 7 | 8 | "N adımda hazırlandı" lets the student re-open what the answer was based on. |
-| Nielsen 7 · Flexibility and efficiency | 7 | 7 | Unchanged. |
+| Nielsen 7 · Flexibility and efficiency | 7 | 8 | Polish: a graduation-status answer offers the degree-audit workbook ("Excel olarak indir") in one click; the export had no entry point after the audit left Profile. |
 | Nielsen 8 · Aesthetic and minimalist design | 7 | 8 | Steps fold into one line as soon as the answer streams. |
-| Nielsen 9 · Recognise, diagnose, recover from errors | 6 | 7 | A failure after streaming started now ends in a clear error instead of a silent partial answer. |
+| Nielsen 9 · Recognise, diagnose, recover from errors | 6 | 8 | Polish: failures read in plain language ("Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın? Profilin ve ders geçmişin olduğu gibi duruyor."), say what is unaffected and what to do; no status codes or machinery. Not 9: no one-tap "ask again". |
 | Nielsen 10 · Help and documentation | 6 | 7 | The steps tell the student what was consulted. |
 | Shneiderman 1 · Strive for consistency | 7 | 8 | Same step vocabulary on web and mobile. |
 | Shneiderman 2 · Universal usability | 5 | 8 | The whole thread used to be `aria-live` (streamed text read character by character); now polite step and "Yanıt hazır" announcements only. |
 | Shneiderman 3 · Informative feedback | 4 | 9 | Informative feedback for every pipeline stage that actually runs. |
-| Shneiderman 4 · Dialogs that yield closure | 6 | 8 | Explicit closure: the last step ticks, "Yanıt hazır" is announced, the steps fold. |
+| Shneiderman 4 · Dialogs that yield closure | 6 | 9 | Polish: every outcome closes honestly: "N adımda hazırlandı" only for an answer, "Yanıt hazırlanamadı" for an abstention or failure, "Durduruldu" after Stop, each announced once. |
 | Shneiderman 5 · Prevent errors | 7 | 7 | Unchanged. |
 | Shneiderman 6 · Easy reversal of actions | 7 | 7 | Unchanged. |
-| Shneiderman 7 · Internal locus of control | 5 | 7 | Waiting is explained; stopping is still not possible. |
+| Shneiderman 7 · Internal locus of control | 5 | 8 | Polish: the student can stop a question; a question stopped before the answer was being written does not use the daily allowance. |
 | Shneiderman 8 · Reduce short-term memory load | 7 | 8 | Completed steps stay visible while the next runs. |
-| Norman · Affordances | 7 | 7 | Unchanged. |
+| Norman · Affordances | 7 | 8 | Polish: send and Stop share one place and morph into each other, so the control just used is the one that stops. |
 | Norman · Signifiers | 6 | 8 | Disclosure carries a check, the count and a chevron. |
 | Norman · Mapping | 7 | 9 | Step order is the order the work started; nothing is invented. |
 | Norman · Feedback | 4 | 9 | Same evidence as S3. |
 | Norman · Constraints | 7 | 7 | Unchanged. |
 | Norman · Conceptual model | 5 | 8 | Students see that answers come from their program, their history and official sources. |
-| Fitts's law | 7 | 7 | Unchanged. |
+| Fitts's law | 7 | 8 | Polish: Stop appears exactly where the pointer or thumb already is (the send position), about 92x40 px, no re-aim. |
 | Hick's law | 7 | 7 | Unchanged. |
 | Gestalt grouping | 7 | 8 | Steps grouped above the answer, separated by a hairline. |
 | WCAG 2.2 AA | 5 | 8 | Live-region noise fixed (4.1.3); reduced motion stops ring and shimmer; shimmer colours stay AA. |
@@ -348,6 +351,20 @@ Coordinator follow-ups: `dev.methodBody` (TR/EN) now says the stage scores come 
 2026-12 benchmark reports linked on the page; `docs/evaluation_summary_202612.md` §6 is filled
 from this document.
 
+### 5.2 Polish pass (stop, honest outcome, plain-language failures, mobile parity)
+
+| # | Request | Change | Evidence |
+|---|---|---|---|
+| P1 | Mobile parity | Mobile Profile = program, entry term, year, account (appearance, language, sign-out); the degree-audit card and its `/degree-audit` request are gone. First chat starter "Mezuniyete ne kaldı?" / "What's left until I graduate?". Mono upper-case eyebrows replaced by a sentence-case kicker everywhere. History was already a closed-by-default sheet; there is no avatar. | `mobile/lib/screens/profile.dart`, `widgets/ui.dart`; Flutter `widget_test` / `onboarding_test` |
+| P2 | No machinery in failure copy | Every `errors.*`, `confidence.*`, `limits.request`, `guardrails.unsafe_output` / `input_too_long` message rewritten (TR/EN, same keys), e.g. "Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın? Profilin ve ders geçmişin olduğu gibi duruyor." Web and mobile fallbacks no longer show HTTP codes. A test bans "model", "provider", "evidence", "HTTP" and similar terms from these keys. | `server/modules/localization.py`; `test_student_facing_failure_messages_name_no_machinery` |
+| P3 | Honest steps | Additive `state: "incomplete"` closes the running stage when the question was not answered (abstention, provider failure or rate limit, error, pipeline exception). Web and mobile show a neutral mark and "Yanıt hazırlanamadı" (or "Durduruldu") instead of "N adımda hazırlandı". | `test_stream_progress.py` (provider failure, abstention after search, exception), `hci.test.tsx`, Flutter `widget_test` |
+| P4 | Real-time steps | Intent classification and retrieval/reranking run in a worker thread under `/ask/stream`, behind one lock (they stay one-at-a-time, as on the loop before), so "Resmî kaynaklarda arıyorum" flushes when retrieval starts. `/ask/` keeps the inline call. The reporter and the admission lease are unaffected (tested). | `test_cpu_bound_step_flushes_its_status_while_it_still_runs_and_ask_stays_inline`, `test_abstention_after_search_…_off_the_event_loop` |
+| P5 | Stop | Send becomes a labelled "Durdur" / "Stop" while answering (web: `AbortController`; mobile: subscription cancel + abortable request). A client disconnect cancels the server pipeline; nothing is persisted; the reservation is reconciled in `finally`. **Allowance rule:** a stopped question counts only if the provider had already been called (tokens may have been spent; the pre-call estimate is charged); stopped earlier it costs nothing; an answer already complete when the student stops is kept and counted. Verified live: stopped during the profile step, the meter stayed at 200/200. | `test_stop_before_the_provider_is_called_costs_no_question`, `test_stop_after_the_provider_was_called_counts_the_question`; `hci.test.tsx`; Flutter `api_test` / `widget_test` |
+| P6 | Audit Excel | Graduation-status answers (`intent=graduation_status`, `structured_content.kind=degree_audit`) offer "Excel olarak indir" / "Download as Excel": the same localized multi-sheet workbook the Profile button produced (`exportAuditXlsx` over `GET /users/{u}/degree-audit`). Mobile has no export path, so none was added. | `ChatMessages.tsx`; `hci.test.tsx` |
+
+Score changes (all on "Chat: answering and answer"): N3 6→8, N7 7→8, N9 7→8, S4 8→9, S7 7→8,
+Norman affordances 7→8, Fitts 7→8; justifications in §4.
+
 ### 5.1 Step labels (TR / EN)
 
 | Stage | Reported when | TR | EN |
@@ -369,7 +386,7 @@ from this document.
 | Removed | From | Function now |
 |---|---|---|
 | Degree-audit card (ring, category bars, credit metrics, status pill, empty state) | Profile | Chat: the starter "Mezuniyete ne kaldı?" or any graduation question runs the same deterministic audit (`graduation_status`). |
-| "Denetimi çalıştır" button and the audit Excel export button | Profile | The audit runs from chat. The client-side audit export (`exportAuditXlsx`) has no web entry point any more; course and schedule exports are unchanged. |
+| "Denetimi çalıştır" button and the audit Excel export button | Profile | The audit runs from chat; the Excel export is offered on graduation-status answers (§5.2 P6). Course and schedule exports are unchanged. |
 | Curriculum-contract note ("Müfredat dönemin mezuniyet sözleşmendir; …") | Profile | — (request 5) |
 | Audit-scope note ("Mezuniyet denetimi yalnızca kaydettiğin program …") | Profile | — (request 5) |
 | Hero paragraph and eyebrow | Profile | Title "Profil" / "Profile" in the title bar. |
@@ -390,6 +407,11 @@ from this document.
   `npm run build` passes.
 - Mobile: `flutter analyze` clean; `flutter test` 95 passed, 14 skipped.
 - `git diff --check` clean.
+- Polish pass (§5.2): Python 652 passed; web `npm test -- --run` 85 tests, `npm run build`
+  passes; mobile `flutter analyze` clean, `flutter test` 100 passed, 14 skipped. Live check on a
+  temporary backend: a Stop during the profile step logged "ask stream stopped by the client"
+  and left the allowance unchanged; a forced provider timeout ended with "Yanıtı yazıyorum"
+  marked incomplete and the plain-language message.
 
 ## 8. Screenshots
 
@@ -405,27 +427,34 @@ from this document.
 | Schedule, panel open / collapsed | `schedule-light-d`, `schedule-dark-d`, `schedule-collapsed-light-d`, `schedule-collapsed-dark-d`, `schedule-light-m` |
 | Courses | `courses-light-d`, `courses-dark-d`, `courses-light-m`, `courses-dark-m` |
 | Public | `welcome-light-d`, `login-light-d` |
+| Polish: Stop while preparing, then stopped | `chat-stop-light-d`, `chat-stopped-light-d` |
+| Polish: provider failure, steps folded / open | `chat-failure-light-d`, `chat-failure-light-d-steps-open`, `chat-failure-light-m` |
+| Polish: mobile Profile (Flutter golden, converted) | `mobile-profile-light`, `mobile-profile-dark` |
 
 Captured from a production build against a temporary local backend with a throwaway account
 (deleted afterwards). The progress screenshots come from one real provider call ("Staj yapmak
 zorunlu mu?"); the other views are deterministic. Other files in the folder are from the
-redesign and were not re-captured.
+redesign and were not re-captured. The polish captures used a temporary backend on port 8010 with
+`ADVISU_LAB_DENSE=false ADVISU_RERANK=off`; the failure capture additionally forced
+`LLM_TIMEOUT_SECONDS=0.01 LLM_MAX_RETRIES=0` so the provider call times out deterministically.
 
 ## 9. Limitations
 
 - **Self-assessment.** One reviewer, heuristic scoring; no task-based user study, no SUS, no
   external accessibility audit. Treat the numbers as a structured checklist, not as measured
   usability.
-- **No cancel.** A running question cannot be stopped (Chat N3 stays at 6).
-- **"Search" can surface late.** Retrieval runs synchronously on the event loop, so its status
-  line is flushed when the loop next yields, sometimes together with the following step. The
-  order stays correct; only the timing is coarse.
+- **Stop is not undo.** A stopped question cannot be re-asked or edited in one action, and a
+  provider call already running finishes in its worker thread (its result is discarded; the
+  conservative token estimate is charged). A provider failure (not a stop) still counts toward
+  the allowance, as before this pass, because the provider was called.
+- **Remaining blocking steps.** Intent classification and retrieval/reranking are off the event
+  loop under `/ask/stream`; the first vector-store open and the deterministic engines (fast) still
+  run on it.
 - **Fast answers.** Deterministic answers can finish well under a second; their steps appear
   briefly and fold at once. This is deliberate (no fake dwell); the disclosure keeps them.
 - **Schedule panel content swaps instantly** while the width animates; the inner content does not
   cross-fade.
-- **Mobile profile still shows the degree-audit card.** Mobile was brought to parity for the
-  answer steps (request 9); the mobile profile was not restructured.
-- **Audit Excel export** has no web entry point after the card's removal.
+- **No audit export on mobile.** The Flutter client has no file-export path; the workbook is
+  web-only.
 - **Before state** is the running app at `65a1a1c` and its committed screenshots, not a separate
   capture.
