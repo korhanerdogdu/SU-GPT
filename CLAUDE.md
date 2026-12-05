@@ -61,6 +61,8 @@ The order is load-bearing. In particular:
 
 - `server/main.py`: FastAPI routes and request orchestration
 - `server/modules/auth.py`: signed bearer tokens and principal checks
+- `server/modules/user_accounts.py`: unified e-mail sign-in/sign-up (`POST /auth/continue`),
+  scrypt hashes, NIST password policy, domain restriction (`docs/auth_flow.md`)
 - `server/modules/localization.py`: server-visible Turkish/English messages
 - `server/modules/language.py`: explainable TR/EN/mixed detection
 - `server/modules/intents.py`: canonical English intent vocabulary and legacy boundary
@@ -81,7 +83,15 @@ The order is load-bearing. In particular:
 - `server/modules/retrieval_modes.py`: evaluation-compatible retrieval contracts
 - `server/modules/catalog_retriever.py`: scoped structured/dense/BM25 fusion path
 - `server/modules/bm25_retriever.py`: lexical retrieval
-- `server/modules/reranker.py`: optional CrossEncoder reranking
+- `server/modules/lab_retriever.py`: production adapter for the benchmarked first stage and the
+  optional second stage (`ADVISU_LAB_*`, `ADVISU_RERANK`); degrades to BM25F, never cold-builds
+  embeddings in the server
+- `server/retrieval_lab/pipeline.py`: the one first-stage implementation (query variants, BM25F
+  + dense arms, RRF, source-aware metadata boost) shared by the benchmark and production
+- `server/retrieval_lab/rerank.py`: cross-encoder, RRF-fusion and source-gated rerankers
+- `server/retrieval_lab/build_cache.py`: offline dense-cache build per corpus fingerprint
+- `docs/retrieval_benchmark_202612.md`: current retrieval/reranking evidence and decisions
+  (frozen protocol: `docs/retrieval_v2_preregistration.md`)
 - `server/modules/load_vectorstore.py`: guarded public ingestion and Chroma access
 - `server/modules/source_indexer.py`: automatic public source indexing
 
@@ -138,10 +148,13 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 - `frontend/src/components/layout/AppShell.tsx`: the one frame for signed-in pages (rail, title bar,
   phone tab bar); pages must not draw their own header or navigation
 - `frontend/src/pages/LandingPage.tsx`: public landing page at `/welcome`; signed-out visitors land here
-- `frontend/src/pages/LoginPage.tsx`: branded responsive sign-in experience
+- `frontend/src/pages/LoginPage.tsx`: the one "continue" screen (e-mail + password) for sign-in
+  and sign-up; `/signup` redirects here
 - `frontend/src/pages/DevPage.tsx`: `/dev` developer guide — pipeline schema and technique audit,
   rendered from `frontend/src/data/pipelineAudit.json` and `pipelineStages.ts`
 - `frontend/src/pages/ChatPage.tsx`: streaming conversation surface and usage refresh
+- `frontend/src/components/chat/Onboarding.tsx`: deterministic first-run onboarding in the chat
+  (program, entry term, transcript) over existing endpoints; no model call
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
 - `frontend/src/pages/CoursesPage.tsx`: course history and admin upload
 - `frontend/src/pages/ProfilePage.tsx`: curriculum profile and degree audit

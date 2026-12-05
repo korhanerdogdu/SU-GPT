@@ -47,10 +47,18 @@ progress fills and step numerals — never for body text or large surfaces. Stat
 
 ## Voice and marketing
 
-- Promise: **"Mezuniyete ne kaldı? Tahmin değil, hesap."** / "How far to graduation? Computed,
-  not guessed." Lead with the student's question, then the differentiator.
+- Promise: **"Mezuniyete ne kaldı? Birlikte bakalım."** / "How far to graduation? Let's take a
+  look." Lead with the student's question, then answer it like a person would. No forced
+  antithesis, no overclaiming ("kesin", "hatasız").
 - Second person, short sentences, no hype. Every claim must be something the product contract
-  enforces (deterministic arithmetic, abstention on missing data, private chats stay private).
+  enforces, said in a student's words: official curriculum, your own course history, says so when
+  it is unsure, private chats stay private.
+- Student-facing surfaces never explain the machinery (AI vs. code vs. documents, pipelines,
+  benchmark numbers). That belongs on `/dev`, which is reachable by URL for administrators only.
+- Fallibility is stated calmly and visibly: "adviSU hata yapabilir. Önemli kararlardan önce
+  akademik danışmanınla teyit et." under every chat composer and once on the landing page.
+- Lists and grids never leave a single item alone in the last row: use equal cells (three across,
+  stacking evenly), or let an odd last item span the row.
 - Numbers only when true and checkable (programs, curriculum years). No invented testimonials,
   user counts or ratings.
 - One primary call to action per screen ("Hemen başla" → sign-in); secondary actions are outline.

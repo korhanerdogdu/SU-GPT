@@ -117,6 +117,59 @@ the demo account, richer answer cards (tables, sources) in typical conversations
 styling. The populated audit (progress ring, category bars) and a schedule with courses were
 not captured, because that would require saving data into the shared demo account.
 
+## 2a. Follow-up: trust copy, unified sign-in, chat onboarding (December 2026)
+
+Student feedback on the redesign: the interface explained its machinery ("AI does this, code
+does that"), the slogan "Tahmin değil, hesap." sounded forced, the hero checklist was plain and
+left one item alone on its own row, and sign-up was a separate, heavier flow. Changes:
+
+- **Copy.** Student surfaces no longer describe AI vs. code vs. documents, benchmark numbers or
+  data-file paths. Trust is said in a student's words (official curriculum, your own course
+  history, says so when unsure, private chats) plus one calm fallibility line — "adviSU hata
+  yapabilir. Önemli kararlardan önce akademik danışmanınla teyit et." — under every chat composer
+  and once on the landing page. `/dev` keeps the technical content and stays admin-only in
+  navigation.
+- **Hero.** "Mezuniyete ne kaldı? **Birlikte bakalım.**" / "How far to graduation? **Let's take a
+  look.**" The three trust items are now three equal cells (icon over label) in one bordered row
+  that keeps its shape at 390 px; no orphan.
+- **Sign-in.** One "continue" screen (e-mail + password, `/auth/continue`); `/signup` redirects
+  to it. Demo shortcuts render only in development builds. See `docs/auth_flow.md`.
+- **Onboarding.** A first sign-in with no program/entry term starts a three-step guided chat
+  (program chips, entry-term chips, optional transcript) that ends with three starters. No model
+  call; it uses the existing curricula, profile and transcript endpoints.
+- **Orphans.** Onboarding grids span an odd last option across the row; the course-review
+  aggregate grid does the same; starters are 4 (2×2) or 3 (one row of three).
+
+Scores for the changed views (same rubric; previous after → now):
+
+| Page | Bal | Wsp | Emp | Emo | Geo | Con | Uni | Hie | Rhy | The | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Landing `/welcome` | 93→94 | 92→93 | 94→94 | 93→93 | 92→93 | 93→93 | 93→94 | 94→94 | 92→92 | 93→93 | 93→**93** |
+| Continue `/login` | 92→92 | 93→93 | 92→94 | 91→90 | 92→92 | 94→94 | 93→93 | 93→94 | 91→91 | 93→93 | 92→**93** |
+| Chat, onboarding (new) | — | — | — | — | — | — | — | — | — | — | **90** |
+
+Justifications. **Landing:** Bal 94 — the hero copy column now ends in a solid three-cell block
+that matches the weight of the navy stage, instead of a ragged checklist; Wsp 93 — the loose gap
+under the CTA is filled by that block; Uni 94 — the trust band and hero speak the same plain
+language, and the fallibility callout uses the accent role correctly (amber fill, navy glyph).
+Emotion is unchanged at 93: warmer words, but the visual moments are the same.
+**Continue:** Emp 94 — one form, one filled button, and the demo block no longer competes in
+production; Hie 94 — title → one-line promise → two fields → action → consent; Emo 90 (−1) — the
+quieter form panel has more empty space below the consent line at 1440×900.
+**Chat onboarding (Bal 91 · Wsp 90 · Emp 91 · Emo 90 · Geo 91 · Con 93 · Uni 92 · Hie 90 ·
+Rhy 89 · The 91):** the chip grid is even (11 programs + "not listed" = 6×2) and the progress
+segments give a clear focal line; Rhy 89 because assistant turns and chip blocks alternate in
+two different widths; Hie 90 because the twelve program chips are visually equal (by design,
+no program is favoured).
+
+Screenshots (one capture run, reduced motion, `docs/screenshots/202612/after/`):
+`welcome-{light,dark}-{d,m}[-full].webp`, `en/welcome-*-en[-full].webp`,
+`login-{light,dark}-{d,m}.webp`, `chat-onboarding-{light,dark}-{d,m}.webp`,
+`chat-onboarding-term-light-d.webp`, `chat-onboarding-transcript-light-{d,m}.webp`. The
+onboarding captures use a throwaway local account that was deleted after the run (its greeting
+name, "Onboarding", comes from that address). In `chat-onboarding-transcript-light-m` the
+transcript choices sit just below the fold.
+
 ## 3. What changed
 
 - **Tokens:** one `tokens.json` (palette ramps, semantic light/dark roles, inverse mark colours,
