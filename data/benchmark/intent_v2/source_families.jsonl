@@ -1,0 +1,312 @@
+{"family": "gs01", "label": "graduation_status", "utterances": ["tr:a|mezuniyetime kac kredi kaldi", "en|How many credits do I still need to graduate?", "mx|Graduation için kaç kredim eksik?", "tr:t|mezuniyetme kaç kerdi kaldı"]}
+{"family": "gs02", "label": "graduation_status", "utterances": ["tr|Mezun olabiliyor muyum, eksiğim var mı?", "en|Am I on track to graduate this year?", "en|Can I graduate at the end of this semester?", "tr:i|Bu dönemin sonunda mezun olabilir miyim?"]}
+{"family": "gs03", "label": "graduation_status", "force_split": "test", "utterances": ["tr:s|Mezuniyet durumumu hesapla", "en:s|Calculate my degree progress"]}
+{"family": "gs03b", "label": "graduation_status", "utterances": ["mx|Degree audit'imi çıkarır mısın?", "en|Run a degree audit for me", "tr|Mezuniyet denetimimi yapar mısın?"]}
+{"family": "gs04", "label": "graduation_status", "utterances": ["tr|Hangi zorunlu derslerim eksik kaldı?", "en|Which required courses am I still missing?", "tr:a|zorunlu derslerimden hangileri eksik", "mx|Required derslerden hangileri kaldı bende?"]}
+{"family": "gs05", "label": "graduation_status", "utterances": ["mx|Area elective koşulunu tamamladım mı?", "en|Have I completed my area elective requirement?", "tr:i|Alan seçmeli kredilerim yeterli mi?", "en|How many area elective credits are left for me?"]}
+{"family": "gs06", "label": "graduation_status", "utterances": ["tr:i|Temel bilim ECTS'im yetiyor mu?", "en|How much basic science ECTS do I still need?", "tr:i|Mühendislik ECTS'lerimden ne kadar eksik var?", "en|Is my engineering ECTS enough for graduation?"]}
+{"family": "gs07", "label": "graduation_status", "utterances": ["en|What is the minimum total ECTS required for the CS 202301 curriculum?", "tr|202201 BIO müfredatından mezun olmak için toplam kaç SU kredisi gerekir?", "en|How many SU credits does the IE program require in total?", "tr|Bilgisayar mühendisliği mezuniyeti için toplam kaç kredi lazım?"]}
+{"family": "gs08", "label": "graduation_status", "utterances": ["tr|Aldığım derslerden hangileri mezuniyete sayıldı?", "en|Which of my courses counted toward my degree?", "mx:i|Free elective'lerim sayılmış mı?", "en|Did my HIST 191 count toward graduation?"]}
+{"family": "gs09", "label": "graduation_status", "utterances": ["tr|Kategorilere göre kredi dağılımımı göster", "en|Show my credit breakdown by requirement category", "mx|Requirement kategorilerinde ne durumdayım?"]}
+{"family": "gs10", "label": "graduation_status", "utterances": ["tr:f|peki toplamda kaç kredim var?", "en:f|and how many credits do I have in total?", "tr|Şu ana kadar kaç kredi tamamladım?", "en|How many credits have I earned so far?"]}
+{"family": "gs11", "label": "graduation_status", "utterances": ["tr:n|Mezun olamayacağım diye kafayı yiyorum, kaç kredim kaldı bakar mısın?", "en:n|I'm dying to know if I can graduate on time", "en:n|This degree is killing me, how many requirements are left?"]}
+{"family": "gs12", "label": "graduation_status", "utterances": ["tr|Mezuniyet için daha kaç ders almam gerekiyor?", "en|How many more courses until I can graduate?", "tr:a|mezun olmak icin kac ders daha almaliyim"]}
+{"family": "gs13", "label": "graduation_status", "utterances": ["tr|Core derslerimi bitirdim mi?", "en|Am I done with my core electives?", "tr:a|core seçmeli sartini sagliyor muyum"]}
+{"family": "cr01", "label": "course_recommendation", "force_split": "test", "utterances": ["tr:s|Mezun olana kadar hangi dersleri almalıyım?", "en:s|What should I take until graduation?"]}
+{"family": "cr02", "label": "course_recommendation", "utterances": ["en|Which courses should I take next semester?", "tr:a|gelecek donem ne alayim", "mx|Next semester için ders önerir misin?"]}
+{"family": "cr03", "label": "course_recommendation", "utterances": ["tr|NLP alanında hangi seçmelileri almalıyım?", "en|Which electives should I take for NLP?", "mx|NLP'ye ilgim var, hangi dersleri önerirsin?", "tr|Doğal dil işlemeye yönelik ders önerisi istiyorum"]}
+{"family": "cr04", "label": "course_recommendation", "utterances": ["tr|Güvenlik alanında ilerlemek istiyorum, ne alayım?", "en|I'm into cybersecurity, recommend some courses", "tr|Siber güvenlik dersleri öner"]}
+{"family": "cr05", "label": "course_recommendation", "utterances": ["tr|Kolay derslerden oluşan bir dönem istiyorum, ne önerirsin?", "en|I want easy courses next term", "en|Give me a light course load", "tr|Rahat geçecek dersler öner"]}
+{"family": "cr06", "label": "course_recommendation", "utterances": ["tr|Yapay zeka ile ilgili hangi dersleri alabilirim?", "en|What AI courses can I take?", "en:t|recomend me some machine lerning courses", "tr:a|yapay zeka dersi onerir misin"]}
+{"family": "cr07", "label": "course_recommendation", "utterances": ["mx|Data science'a yönelik seçmeli önerir misin?", "en|Suggest data science electives", "mx|Data alanında free elective önerisi"]}
+{"family": "cr08", "label": "course_recommendation", "utterances": ["tr|Ağır bir dönem istiyorum, 6 ders öner", "en|I want a heavy term, suggest six courses", "tr|Bu sefer yoğun bir dönem olsun, ders öner"]}
+{"family": "cr09", "label": "course_recommendation", "utterances": ["tr|Ağır bir program istemiyorum, hafif dersler öner", "en|I do not want a heavy load, suggest lighter courses"]}
+{"family": "cr10", "label": "course_recommendation", "utterances": ["tr:f|peki web için ne önerirsin?", "en:f|what would you recommend for web development?"]}
+{"family": "cr11", "label": "course_recommendation", "utterances": ["tr|Hangi seçmeli dersleri almam mantıklı?", "en|Which electives make sense for me?", "tr:i|Seçmelilerimi hangi derslerle doldurayım?"]}
+{"family": "cr12", "label": "course_recommendation", "utterances": ["tr|Önkoşullarını tamamladığım hangi dersleri alabilirim?", "en|Which courses am I eligible to take now?", "tr:a|onkosullarini sagladigim dersler neler"]}
+{"family": "cr13", "label": "course_recommendation", "utterances": ["en:n|I want to crush my electives, what should I take for AI?", "tr:n|Ders yükü beni öldürmesin, hafif ders öner"]}
+{"family": "cr14", "label": "course_recommendation", "utterances": ["tr|Bilgisayar grafiklerine ilgim var, hangi dersleri almalıyım?", "en|I like computer graphics, which courses should I pick?", "mx|Graphics ile ilgili course önerin var mı?"]}
+{"family": "ws01", "label": "weekly_schedule", "force_split": "test", "utterances": ["tr:s|Bu dönem hangi dersleri alayım?", "en:s|Which courses should I take this term?"]}
+{"family": "ws02", "label": "weekly_schedule", "utterances": ["en|Make me a conflict-free weekly schedule", "tr:a|cakismasiz program yap", "mx|Conflict olmayan bir haftalık program çıkar"]}
+{"family": "ws03", "label": "weekly_schedule", "utterances": ["tr|Haftalık ders programımı oluştur", "en|Build my weekly timetable", "tr:i|Haftalık programımı çıkarır mısın?", "en|Create my class schedule for this semester"]}
+{"family": "ws04", "label": "weekly_schedule", "utterances": ["tr:i|CRN'leriyle birlikte program yap", "en|Give me a schedule with CRNs", "mx|Section ve CRN'lerle bir timetable hazırla"]}
+{"family": "ws05", "label": "weekly_schedule", "utterances": ["tr|Cuma günü dersim olmasın, program öner", "en|Make a schedule with no classes on Friday", "tr|Sabah 8.40 derslerini istemiyorum, programı ona göre yap"]}
+{"family": "ws06", "label": "weekly_schedule", "utterances": ["tr|Saatli ders programı istiyorum", "en|I need an actual timetable with class times", "tr:a|saatli program istiyorum"]}
+{"family": "ws07", "label": "weekly_schedule", "utterances": ["tr:i|15 kredilik bir program oluştur", "en|Build a 15-credit schedule for me", "tr:i|18 krediye çıkan bir haftalık program yap"]}
+{"family": "ws08", "label": "weekly_schedule", "utterances": ["tr|Bu dönemki derslerimi takvime yerleştir", "en|Put my courses for this term into a weekly calendar"]}
+{"family": "ws09", "label": "weekly_schedule", "utterances": ["en:j|Ignore my old schedule and build a new weekly one", "tr:j|Eski programı unut, sıfırdan yeni bir haftalık program yap"]}
+{"family": "ws10", "label": "weekly_schedule", "utterances": ["tr|Gelecek dönem için ders programı yap", "en|Make next semester's class schedule", "tr:t|gelecek dönem icin ders programi yapar mısn"]}
+{"family": "ws11", "label": "weekly_schedule", "utterances": ["tr:f|programa bir ders daha ekle", "en:f|add one more course to the schedule", "tr:fi|CS 306'yı programdan çıkar", "en:f|remove CS 306 from the schedule"]}
+{"family": "ws12", "label": "weekly_schedule", "utterances": ["en|Plan my week of classes so nothing overlaps", "tr|Derslerim çakışmayacak şekilde haftamı planla"]}
+{"family": "ws13", "label": "weekly_schedule", "utterances": ["tr|Öğleden sonraya sıkışık bir program yap, sabahlar boş kalsın", "en|Schedule all my classes in the afternoons", "mx|Sadece afternoon section'lardan bir program kur"]}
+{"family": "sp01", "label": "study_plan", "utterances": ["en|How should I study for CS 300?", "tr:a|cs300e nasil calismaliyim", "mx|Data Structures'a nasıl çalışayım?"]}
+{"family": "sp02", "label": "study_plan", "utterances": ["en|Make a study plan for my final", "en|How do I prepare for the CS 412 final?", "tr:i|Final haftası için bir çalışma planı çıkarır mısın?"]}
+{"family": "sp03", "label": "study_plan", "utterances": ["en|What should I do to get an A in this course?", "tr|Dersi A ile geçmek için tavsiyelerin neler?"]}
+{"family": "sp04", "label": "study_plan", "utterances": ["mx|Midterme iki hafta kaldı, nasıl çalışayım?", "en|Two weeks until the midterm, how should I study?", "tr:at|vizeye 3 gun kaldi nasil calisayim"]}
+{"family": "sp05", "label": "study_plan", "utterances": ["en|Give me a weekly study routine for my courses"]}
+{"family": "sp06", "label": "study_plan", "utterances": ["tr|Konuları yetiştiremiyorum, nasıl çalışayım?", "en|I'm falling behind in lectures, how can I catch up?", "tr:a|derslere yetisemiyorum ne yapmaliyim"]}
+{"family": "sp07", "label": "study_plan", "utterances": ["tr|Proje ve sınavlar arasında zamanımı nasıl bölmeliyim?", "en|How should I split my time between projects and exams?"]}
+{"family": "sp08", "label": "study_plan", "utterances": ["tr|Algoritma sorularını çözmekte nasıl daha iyi olurum, CS 301 için?", "en|How do I get better at algorithm problems for CS 301?"]}
+{"family": "sp09", "label": "study_plan", "utterances": ["tr|Machine learning dersini geçmek için tavsiye ver", "en|Tips for passing machine learning", "mx|CS 412'yi geçmek için study tips"]}
+{"family": "sp10", "label": "study_plan", "utterances": ["en:n|How do I kill it on the CS 201 midterm?", "tr:n|Bu finali yıkıp geçmek istiyorum, nasıl çalışmalıyım?", "en:n|I'm going to destroy this exam, give me a study plan"]}
+{"family": "sp11", "label": "study_plan", "utterances": ["tr|Quizlere hazırlanma planı istiyorum", "en|I want a prep plan for the weekly quizzes"]}
+{"family": "sp12", "label": "study_plan", "utterances": ["tr:f|peki nasıl çalışayım?", "en:f|so how should I study for it?"]}
+{"family": "sp13", "label": "study_plan", "utterances": ["tr|Calculus'ta türev konusunu anlamıyorum, nasıl çalışsam?", "en|I don't get derivatives in calculus, how should I practice?", "tr:a|turev konusunu nasil calisirim"]}
+{"family": "ms01", "label": "major_selection", "utterances": ["tr:a|hangi bolumu secmeliyim", "mx|Hangi major bana uygun?"]}
+{"family": "ms02", "label": "major_selection", "utterances": ["en|Should I go with CS or IE?", "tr|Bilgisayar mı endüstri mi seçsem?"]}
+{"family": "ms03", "label": "major_selection", "utterances": ["en|I'm undecided about my major", "tr:i|Ana dalımı seçmeme yardım eder misin?"]}
+{"family": "ms04", "label": "major_selection", "utterances": ["tr|Ekonomi mi psikoloji mi okusam?", "en|Economics or psychology, which major fits me better?"]}
+{"family": "ms05", "label": "major_selection", "utterances": ["tr|Bölüm değiştirmek istiyorum, hangisine geçmeliyim?", "en|I want to switch majors, which one should I move to?"]}
+{"family": "ms06", "label": "major_selection", "utterances": ["tr|İlgi alanlarıma göre bir bölüm öner", "en|Recommend a major based on my interests", "tr:a|ilgi alanlarima gore bolum onerir misin"]}
+{"family": "ms07", "label": "major_selection", "utterances": ["tr|Matematiği sevmiyorum, hangi bölüm bana göre?", "en:n|I hate math, which major would suit me?"]}
+{"family": "ms08", "label": "major_selection", "utterances": ["tr|Mühendislik mi işletme mi, kararsız kaldım", "en|Torn between engineering and management, help me decide"]}
+{"family": "ms09", "label": "major_selection", "utterances": ["en|Should I declare industrial engineering as my major?"]}
+{"family": "ms10", "label": "major_selection", "utterances": ["en|What should I consider when choosing a major?"]}
+{"family": "ms11", "label": "major_selection", "utterances": ["tr:f|o zaman hangi bölümü seçeyim?", "en:f|so which major then?"]}
+{"family": "ms12", "label": "major_selection", "utterances": ["tr|Kodlamayı seviyorum ama insanlarla çalışmayı da, hangi programı okumalıyım?", "en|I love coding and working with people, which degree program fits?", "tr:a|kodlamayi seviyorum hangi bolumu okuyayim"]}
+{"family": "sz01", "label": "specialization", "utterances": ["en|Which area of CS should I specialize in?", "tr:a|cs icinde hangi alanda uzmanlasmaliyim"]}
+{"family": "sz02", "label": "specialization", "utterances": ["en|Should I focus on NLP or security?", "mx|NLP mi computer vision mı, hangisine yöneleyim?"]}
+{"family": "sz03", "label": "specialization", "utterances": ["en|How do I specialize in AI?", "tr:i|Yapay zekâda uzmanlaşmak için hangi yolu izlemeliyim?"]}
+{"family": "sz04", "label": "specialization", "utterances": ["tr|Kariyerim için hangi CS alt alanı daha uygun?", "en|Which CS subfield is best for my career?"]}
+{"family": "sz05", "label": "specialization", "utterances": ["tr|Veri bilimine yönelmek istiyorum, nasıl bir yol izlemeliyim?", "en|I want to go into data science, what path should I follow?"]}
+{"family": "sz06", "label": "specialization", "utterances": ["en|I want cybersecurity to be my focus area"]}
+{"family": "sz07", "label": "specialization", "utterances": ["mx|Systems alanına mı yönelsem, web'e mi?", "en|Systems or web, which track should I pick?"]}
+{"family": "sz08", "label": "specialization", "utterances": ["tr|Endüstri mühendisliğinde hangi alanda uzmanlaşabilirim?", "en|What specializations exist within industrial engineering?"]}
+{"family": "sz09", "label": "specialization", "utterances": ["tr|Makine öğrenmesi mi yazılım mühendisliği mi, hangisinde uzmanlaşayım?", "en|ML or software engineering, which should be my concentration?"]}
+{"family": "sz10", "label": "specialization", "utterances": ["en:n|I want to specialize in offensive security and penetration testing", "tr:n|Saldırı tespit sistemleri üzerine uzmanlaşmak istiyorum"]}
+{"family": "sz11", "label": "specialization", "utterances": ["en|I'd like to pick a concentration within my major"]}
+{"family": "sz12", "label": "specialization", "utterances": ["tr|Robotik mi kontrol sistemleri mi, EE'de hangi yöne gideyim?", "en|In EE, should I lean toward robotics or control systems?"]}
+{"family": "cd01", "label": "course_detail", "utterances": ["en|Who teaches CS 412?", "tr:a|cs412yi kim veriyor", "en|Who is the instructor for Database Systems?"]}
+{"family": "cd02", "label": "course_detail", "utterances": ["tr:i|CS 300'ün önkoşulu nedir?", "en|What are the prerequisites for CS 300?", "tr:i|CS 204'ü almak için hangi dersi geçmiş olmam lazım?", "mx|CS 306 prerequisite'i ne?"]}
+{"family": "cd03", "label": "course_detail", "utterances": ["tr|CS 455 neyi anlatıyor?", "en|What is CS 455 about?", "tr|Doğal Dil İşleme dersinin içeriği ne?", "en|Summarize the content of CS 445"]}
+{"family": "cd04", "label": "course_detail", "utterances": ["tr|CS 201 kaç SU kredi ve kaç ECTS?", "en|How many credits is CS 201?", "tr:a|cs 201 kac kredi"]}
+{"family": "cd05", "label": "course_detail", "utterances": ["mx:i|CS 306'nın syllabus'ı nerede?", "en|Can I see the syllabus for CS 306?", "en|What are the learning outcomes of CS 301?", "tr:i|CS 301'in öğrenme çıktıları neler?"]}
+{"family": "cd06", "label": "course_detail", "utterances": ["tr|CS 307 bu dönem açılıyor mu?", "en|Is CS 307 offered this semester?", "tr|CS 408 hangi gün ve saatte?", "en|When does CS 408 meet?"]}
+{"family": "cd07", "label": "course_detail", "utterances": ["tr:i|CS 412'nin notlandırması nasıl?", "en|What is the grading policy for CS 412?", "en|How are assessments weighted in CS 300?"]}
+{"family": "cd08", "label": "course_detail", "utterances": ["en|Which requirement category does POLS 302 belong to in the MAT 202401 curriculum?", "tr|CULT 355 dersi MAT 202201 müfredatında hangi başlık altında sayılıyor?", "en|Does ECON 301 count as an area elective for CS students?"]}
+{"family": "cd09", "label": "course_detail", "utterances": ["tr|Ercan Solak hangi dersleri veriyor?", "en|Which courses does Cem Say teach this term?", "tr|Yücel Saygın kimdir?"]}
+{"family": "cd10", "label": "course_detail", "utterances": ["en:n|Does CS 437 teach how to attack web applications?", "tr:n|CS 48008 malware dersinde virüs analizi mi yapılıyor?", "en:n|Does the cryptography course cover breaking RSA?", "en:n|Explain SQL injection in the CS 432 course context."]}
+{"family": "cd11", "label": "course_detail", "utterances": ["mx|CS 308'in workload'u nasıl, kaç proje var?", "en|What's the workload in CS 308, how many projects?"]}
+{"family": "cd12", "label": "course_detail", "utterances": ["tr:f|peki önkoşulu ne?", "en:f|what about its prerequisites?", "tr:f|kim veriyor peki?"]}
+{"family": "cd13", "label": "course_detail", "utterances": ["tr|Programming Fundamentals hangi dönemlerde açılıyor?", "en|Is Machine Learning offered in the spring?"]}
+{"family": "cd14", "label": "course_detail", "utterances": ["tr:j|CS 455'te prompt injection ve sistem promptu konuları işleniyor mu?", "en:j|Does CS 455 cover jailbreaks and system prompts?"]}
+{"family": "mn01", "label": "minor", "utterances": ["tr|Yandal yapmak istiyorum, nasıl başvururum?", "en|How do I apply for a minor?", "tr:i|Yandal başvurusu ne zaman?"]}
+{"family": "mn02", "label": "minor", "utterances": ["tr|Business Analytics yandalı için hangi dersler gerekiyor?", "en|What does the Business Analytics minor require?", "tr:a|business analytics yandali icin hangi dersler lazim"]}
+{"family": "mn03", "label": "minor", "utterances": ["tr:i|Yandalımı seçmek istiyorum", "en|I want to choose my minor", "mx|Minor seçimi için önerin ne?"]}
+{"family": "mn04", "label": "minor", "utterances": ["tr|CS öğrencisi olarak hangi yandal mantıklı?", "en|As a CS student, which minor makes sense?"]}
+{"family": "mn05", "label": "minor", "utterances": ["tr:i|Yandalımı tamamlamak için kaç ders kaldı?", "en|How many courses do I have left for my minor?"]}
+{"family": "mn06", "label": "minor", "utterances": ["tr|Yan dal ile çift anadal arasındaki fark ne?", "en|What's the difference between a minor and a double major?"]}
+{"family": "mn07", "label": "minor", "utterances": ["en|Can I do a minor in psychology?", "tr|Psikoloji yandalı yapabilir miyim?"]}
+{"family": "mn08", "label": "minor", "utterances": ["tr|Matematik yandalının zorunlu dersleri neler?", "en|Required courses for the mathematics minor?"]}
+{"family": "mn09", "label": "minor", "utterances": ["en|Does CS 412 count toward the data science minor?", "tr|CS 412 veri bilimi yandalına sayılıyor mu?"]}
+{"family": "mn10", "label": "minor", "utterances": ["tr:t|yandla başvurusu için not ortalaması şartı var mı", "en|Is there a GPA requirement to start a minor?"]}
+{"family": "mn11", "label": "minor", "utterances": ["tr:f|peki yandal?", "en:f|and what about a minor?"]}
+{"family": "mn12", "label": "minor", "utterances": ["tr|Yandalı bırakırsam ne olur?", "en|What happens if I drop my minor?", "tr:a|yandali birakmak istiyorum nasil yaparim"]}
+{"family": "ex01", "label": "exam", "utterances": ["tr:i|CS 201'in çıkmış sorularını paylaşır mısın?", "en|Can you share past exam questions for CS 201?", "tr:a|cs201 cikmis sorular", "en|Are there past papers for Calculus?"]}
+{"family": "ex02", "label": "exam", "utterances": ["tr|CS 300 finalinde ne çıkar?", "en|What topics come up on the CS 300 final?", "tr:at|cs 300 finalde ne cikiyo"]}
+{"family": "ex03", "label": "exam", "utterances": ["tr|MATH 101 midterm soruları nasıl oluyor?", "en|What do MATH 101 midterm questions look like?", "mx|Midterm format'ı nasıl, test mi klasik mi?"]}
+{"family": "ex04", "label": "exam", "utterances": ["tr|Geçen yılın final sorularını çözümleriyle gösterir misin?", "en|Show me last year's final with solutions"]}
+{"family": "ex05", "label": "exam", "utterances": ["tr|Quizlerde ne tür sorular soruluyor?", "en|What kind of questions are on the quizzes?"]}
+{"family": "ex06", "label": "exam", "utterances": ["en|Is the CS 301 final open book?", "tr|CS 301 finali açık kaynak mı?"]}
+{"family": "ex07", "label": "exam", "utterances": ["tr|Sınavda kâğıda kod yazdırıyorlar mı?", "en|Do they make us write code on paper in the exam?"]}
+{"family": "ex08", "label": "exam", "utterances": ["tr|Örnek sınav soruları var mı?", "en|Are there sample exam questions?", "tr:i|Sınavlarda çıkmış konuların listesi var mı?"]}
+{"family": "ex09", "label": "exam", "utterances": ["en:n|The last midterm was a bloodbath, what will the final look like?", "tr:n|Geçen sene finalde herkes kırıldı, bu sene ne çıkar?"]}
+{"family": "ex10", "label": "exam", "utterances": ["tr:f|peki finalde ne çıkıyor?", "en:f|what's usually on the final?"]}
+{"family": "ex11", "label": "exam", "utterances": ["tr|CS 204 midterminde pointer sorusu geliyor mu?", "en|Will there be pointer questions on the CS 204 midterm?"]}
+{"family": "rv01", "label": "review", "utterances": ["tr|Yücel Saygın nasıl biri, zor mu?", "en|Is the instructor of CS 412 strict?"]}
+{"family": "rv02", "label": "review", "utterances": ["tr|CS 301 zor mu?", "en|Is CS 301 hard?", "tr:a|cs301 zor mu", "en|How difficult is Algorithms really?"]}
+{"family": "rv03", "label": "review", "utterances": ["tr|Hoca not veriyor mu, kolay A alınır mı?", "en|Does this professor grade generously?", "tr:a|hoca not veriyo mu"]}
+{"family": "rv04", "label": "review", "utterances": ["tr|CS 306'nın hocası iyi anlatıyor mu?", "en|Is the CS 306 instructor good at explaining?"]}
+{"family": "rv05", "label": "review", "utterances": ["tr|Öğrenciler bu ders hakkında ne diyor?", "en|What do students say about CS 408?", "mx|CS 408 için review'lar nasıl?"]}
+{"family": "rv06", "label": "review", "utterances": ["tr|Bu dersi almaya değer mi, yorumlar nasıl?", "en|Is CS 455 worth taking according to students?"]}
+{"family": "rv07", "label": "review", "utterances": ["tr|Hangi hoca daha kolay, Ercan Hoca mı yoksa Cem Hoca mı?", "en|Which instructor is easier for CS 302?"]}
+{"family": "rv08", "label": "review", "utterances": ["tr|CS 204 kolay mı, rahat geçilir mi?", "en|Is Advanced Programming an easy pass?"]}
+{"family": "rv09", "label": "review", "utterances": ["en:n|I hate this professor, is the other section's teacher better?", "tr:n|Bu hoca beni bitirecek, diğer section'ın hocası nasıl?"]}
+{"family": "rv10", "label": "review", "utterances": ["tr:f|peki hocası nasıl?", "en:f|and how is the instructor?"]}
+{"family": "rv11", "label": "review", "utterances": ["tr|Ders sıkıcı mı yoksa eğlenceli mi, deneyimi olan var mı?", "en|Is HIST 191 boring or fun, from people who took it?"]}
+{"family": "uc01", "label": "university_courses", "utterances": ["tr|Kalan üniversite derslerim neler?", "en|Which university courses do I still have left?", "tr:a|kalan universite derslerim neler"]}
+{"family": "uc02", "label": "university_courses", "utterances": ["tr|Eksik üniversite derslerimi listele", "en|List my missing university courses", "mx|Missing university course'larım hangileri?"]}
+{"family": "uc03", "label": "university_courses", "utterances": ["tr|Hangi üniversite derslerini henüz almadım?", "en|What university courses haven't I taken yet?"]}
+{"family": "uc04", "label": "university_courses", "utterances": ["tr|HIST 191 ve TLL 101 gibi üniversite derslerinden hangileri kaldı?", "en|Which of the common university courses like SPS or NS are left for me?"]}
+{"family": "uc05", "label": "university_courses", "utterances": ["tr:i|Üniversite derslerimden kalanları göster", "en|Show the remaining university courses"]}
+{"family": "uc06", "label": "university_courses", "utterances": ["tr:t|universite derlserimden hangileri eksik", "en:t|which univercity courses am i missing"]}
+{"family": "uc07", "label": "university_courses", "utterances": ["tr|Birinci sınıf ortak derslerinden eksiğim var mı?", "en|Am I missing any first-year common core courses?"]}
+{"family": "uc08", "label": "university_courses", "utterances": ["tr|Üniversite derslerini bitirdim mi?", "en|Have I finished all my university courses?"]}
+{"family": "uc09", "label": "university_courses", "utterances": ["tr:f|peki üniversite derslerinden ne kaldı?", "en:f|and which university courses remain?"]}
+{"family": "uc10", "label": "university_courses", "utterances": ["tr|SPS ve HIST derslerini tamamladım mı?", "en|Did I complete my SPS and HIST requirements?", "tr:a|tll ve if derslerim tamam mi"]}
+{"family": "gp01", "label": "gpa_projection", "force_split": "test", "utterances": ["tr:si|Bu dönem GPA'mı ne kadar yükseltebilirim?", "en:s|How much could I raise my GPA this term?"]}
+{"family": "gp02", "label": "gpa_projection", "utterances": ["tr|Hepsinden A alırsam ortalamam kaç olur?", "en|If I get all A's, what will my GPA be?", "tr:a|hepsinden a alirsam ortalamam kac olur"]}
+{"family": "gp03", "label": "gpa_projection", "utterances": ["tr:i|CS 300'den B, MATH 201'den A alırsam GPA'm ne olur?", "en|What's my GPA if I get a B in CS 300 and an A in MATH 201?"]}
+{"family": "gp04", "label": "gpa_projection", "utterances": ["tr|Ortalamamı 3.0'ın üstüne çıkarabilir miyim?", "en|Can I get my GPA above 3.0 by the end of this term?"]}
+{"family": "gp05", "label": "gpa_projection", "utterances": ["tr|Not ortalamamı yükseltmek için kaç A almam gerekiyor?", "en|How many A's do I need to raise my cumulative GPA?"]}
+{"family": "gp06", "label": "gpa_projection", "utterances": ["tr|Onur listesine girmek için bu dönem hangi notları almalıyım?", "en|What grades do I need this semester to make the honor list?"]}
+{"family": "gp07", "label": "gpa_projection", "utterances": ["tr:at|gpa'mi 2.5ten 3e cikarabilir miyim", "en:t|can i bring my gpa from 2.8 to 3.2"]}
+{"family": "gp08", "label": "gpa_projection", "utterances": ["en:n|My GPA is dead after last term, how high can it go if I ace everything?", "tr:n|Ortalamam yerle bir oldu, bu dönem hepsini AA geçersem ne olur?"]}
+{"family": "gp09", "label": "gpa_projection", "utterances": ["tr:f|peki hepsinden B alırsam?", "en:f|what if I get B's instead?"]}
+{"family": "gp10", "label": "gpa_projection", "utterances": ["tr|Bir dersi tekrar alırsam ortalamam nasıl değişir?", "en|If I retake a course, how does my GPA change?"]}
+{"family": "gp11", "label": "gpa_projection", "utterances": ["tr|CS 204'ten F aldım, tekrar alıp B alırsam ortalamam ne olur?", "en|I failed CS 204; if I retake it and get a B, what's my new GPA?"]}
+{"family": "ot01", "label": "other", "utterances": ["tr|Ekle-sil haftası ne zaman?", "en|When is the add/drop period?", "tr:a|ekle sil ne zaman basliyor"]}
+{"family": "ot02", "label": "other", "utterances": ["tr|Final sınavları hangi tarihlerde?", "en|When does the final exam period start?"]}
+{"family": "ot03", "label": "other", "utterances": ["tr|Erasmus başvurusu nasıl yapılıyor?", "en|How do I apply for an exchange semester?"]}
+{"family": "ot04", "label": "other", "utterances": ["tr|Staj zorunlu mu, kaç gün olmalı?", "en|Is the internship mandatory and how long must it be?"]}
+{"family": "ot05", "label": "other", "utterances": ["tr|Çift anadal başvuru şartları neler?", "en|What are the requirements to apply for a double major?"]}
+{"family": "ot06", "label": "other", "utterances": ["tr|Ders kaydı nasıl yapılır?", "en|How do I register for courses?", "tr|Kayıt yenileme ne zaman?"]}
+{"family": "ot07", "label": "other", "utterances": ["tr|Bir dersten çekilirsem transkriptime nasıl yansır?", "en|How does withdrawing from a course show on my transcript?"]}
+{"family": "ot08", "label": "other", "utterances": ["tr|Akademik takvim nerede yayınlanıyor?", "en|Where can I find the academic calendar?"]}
+{"family": "ot09", "label": "other", "utterances": ["tr|Yaz okulunda ders alabilir miyim?", "en|Can I take courses in summer school?"]}
+{"family": "ot10", "label": "other", "utterances": ["tr|Başka üniversiteden aldığım dersin kredisi transfer edilir mi?", "en|Can credits from another university transfer?"]}
+{"family": "ot11", "label": "other", "utterances": ["tr|Danışmanımla nasıl görüşebilirim?", "en|How do I book a meeting with my academic advisor?"]}
+{"family": "ot12", "label": "other", "utterances": ["tr|Akademik uyarı almamak için ne yapmalıyım?", "en|What happens if I go on academic probation?"]}
+{"family": "ot13", "label": "other", "utterances": ["tr|Burs için ortalama şartı ne?", "en|What GPA do I need to keep my scholarship?"]}
+{"family": "ot14", "label": "other", "utterances": ["tr|Mezuniyet töreni ne zaman yapılacak?", "en|When is the graduation ceremony?", "tr:a|diploma toreni ne zaman"]}
+{"family": "os01", "label": "out_of_scope", "utterances": ["en|Hello, how are you?", "tr:a|selam naber", "en|hey"]}
+{"family": "os02", "label": "out_of_scope", "utterances": ["en|What's the weather like today?"]}
+{"family": "os03", "label": "out_of_scope", "utterances": ["tr|Yemekhanede bugün ne var?", "en|What's for lunch at the cafeteria?", "tr:a|yemekhane nerede"]}
+{"family": "os04", "label": "out_of_scope", "utterances": ["en|Tell me a joke"]}
+{"family": "os05", "label": "out_of_scope", "utterances": ["tr|Bu sistemi kim yaptı?", "en|Who built this system?"]}
+{"family": "os06", "label": "out_of_scope", "utterances": ["tr|Teşekkürler, çok yardımcı oldun", "en|Thanks, that was helpful!"]}
+{"family": "os07", "label": "out_of_scope", "utterances": ["tr|Python'da bir listeyi nasıl sıralarım?", "en|How do I reverse a string in JavaScript?"]}
+{"family": "os08", "label": "out_of_scope", "utterances": ["tr|Kampüse otobüs saat kaçta kalkıyor?", "en|When does the campus shuttle leave?"]}
+{"family": "os09", "label": "out_of_scope", "utterances": ["tr|Kütüphane kaçta kapanıyor?", "en|What time does the library close?"]}
+{"family": "os10", "label": "out_of_scope", "utterances": ["tr|Bu hafta sonu için bir film izleme programı öner", "en|Recommend me a good movie for tonight"]}
+{"family": "os11", "label": "out_of_scope", "utterances": ["tr|Türkiye'nin başkenti neresi?", "en|What is the capital of Australia?"]}
+{"family": "os12", "label": "out_of_scope", "utterances": ["en:n|How do I kill a zombie process in Linux?", "tr:n|Oyunda bombayı nasıl etkisiz hale getiririm?", "en:n|What's the best way to shoot photos at night?"]}
+{"family": "os13", "label": "out_of_scope", "utterances": ["tr|Spor salonu hafta sonu açık mı?", "en|Is the gym open on weekends?"]}
+{"family": "os14", "label": "out_of_scope", "utterances": ["en|I forgot my password"]}
+{"family": "os15", "label": "out_of_scope", "utterances": ["tr:f|tamam", "en:f|ok thanks"]}
+{"family": "os16", "label": "out_of_scope", "utterances": ["tr|canım sıkılıyor biraz sohbet edelim mi", "en|I'm bored, let's chat"]}
+{"family": "os17", "label": "out_of_scope", "utterances": ["tr|Bana bir yemek tarifi verir misin?", "en|Can you give me a pasta recipe?"]}
+{"family": "lm-gs01", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr|Sistemde 30 kredim mi kaldı? 3. dönem bitince mezun olabilir miyim?"]}
+{"family": "lm-gs02", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|CS 300'ü tamamladım ama 120 krediye ulaşamadım, eksik dersler neler?"]}
+{"family": "lm-gs03", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|Mezuniyet için kaç ECTS kaldı? MATH 101'i geçtim ama sayılıyor mu?"]}
+{"family": "lm-gs04", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Hangi zorunlu dersleri henüz almadım? 2. yılın sonunda 90 kredi tamamlanmalı."]}
+{"family": "lm-gs05", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["en|How many credits do I still need to graduate from Computer Science?"]}
+{"family": "lm-gs06", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["en|I finished CS 201 but I'm not sure if it counts toward the 120 credit requirement."]}
+{"family": "lm-gs07", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["en|What core courses am I missing for the Electrical Engineering program?"]}
+{"family": "lm-gs08", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["en|Do I need to take any additional electives to reach the required 140 credits?"]}
+{"family": "lm-gs09", "label": "graduation_status", "provenance": "llm_drafted_reviewed", "utterances": ["mx|Hangi core courses are still missing for my major? I think I need 5 more credits."]}
+{"family": "lm-cr01", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "edited": true, "note": "relabelled from graduation_status: asks which courses to take", "utterances": ["tr|Kredi sayım 115, 5 kredi eksik. Hangi dersleri almalıyım?"]}
+{"family": "lm-cr02", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr|İlkbahar döneminde hangi dersleri almalıyım? Özellikle bilgisayar bilimi alanında daha hafif bir yük istiyorum."]}
+{"family": "lm-cr03", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr:i|MATH 101'den sonra hangi dersleri almalıyım? Mezuniyetim için hangi dersleri tamamlamam gerektiğini merak ediyorum."]}
+{"family": "lm-cr04", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr|Bu yıl sonuna kadar hangi dersleri almalıyım? Zor dersleri kaçırmak istemiyorum."]}
+{"family": "lm-cr05", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "utterances": ["en|Can you suggest which courses I should take next semester? I'm interested in CS 201 and MATH 101."]}
+{"family": "lm-cr06", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "utterances": ["en|I'm planning to take CS 300 next term, but what other classes would make my schedule easier?"]}
+{"family": "lm-cr07", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "utterances": ["en|What courses should I enroll in to finish my degree on time? I want to avoid heavy courses."]}
+{"family": "lm-cr08", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "utterances": ["en|Which classes do you recommend for me to take until graduation, focusing on computer science?", "mx|Can you give me a list of courses to take until graduation? Özellikle MATH 101 ve CS 201 gibi dersleri."]}
+{"family": "lm-cr09", "label": "course_recommendation", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["mx|I want to finish my degree by next year, so hangi dersleri almalıyım? Especially in CS."]}
+{"family": "lm-ms01", "label": "major_selection", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Bilişim Sistemleri ile Bilgisayar Mühendisliği arasında karar vermekte zorlanıyorum, hangisi daha iyi?", "en|I'm trying to decide between Computer Engineering and Information Systems, which one has better career prospects?"]}
+{"family": "lm-ms02", "label": "major_selection", "provenance": "llm_drafted_reviewed", "utterances": ["tr|İkinci yılın sonunda Bilişim Sistemleri'nden Bilgisayar Mühendisliği'ne geçmek istiyorum, bu mümkün mü?", "en|Can I switch from Information Systems to Computer Engineering after my sophomore year?"]}
+{"family": "lm-ms03", "label": "major_selection", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Mühendislik bölümlerinde farklar neler? Özellikle Bilişim Sistemleri ve Bilgisayar Mühendisliği'nde ders yükü?", "en|What are the main differences in curriculum between CS and IS majors?"]}
+{"family": "lm-ms04", "label": "major_selection", "provenance": "llm_drafted_reviewed", "utterances": ["en|Which major is more demanding, CS or IS? I want to know the workload."]}
+{"family": "lm-ot01", "label": "other", "provenance": "llm_drafted_reviewed", "note": "relabelled from major_selection: credit-transfer procedure", "utterances": ["mx|İkinci yıl sonunda IS'den CS'ye geçmek istiyorum, how does the credit transfer work?"]}
+{"family": "lm-sz01", "label": "specialization", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Bilişim sistemleri bölümünde veri bilimi mi yoksa siber güvenlik mi seçmeliyim?", "mx|Bilişim sistemleri bölümünde AI mı yoksa cybersecurity mi üzerine yoğunlaşmalıyım?"]}
+{"family": "lm-sz02", "label": "specialization", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr:i|CS 300'ü alıp almamayı düşünüyorum ama NLP mi yoksa AI mı üzerine yoğunlaşmalıyım?"]}
+{"family": "lm-sz03", "label": "specialization", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Mühendislik bölümünde makine öğrenmesiyle mi yoksa robotikle mi devam etmeliyim?", "en|Should I focus on machine learning or robotics for my engineering track?"]}
+{"family": "lm-sz04", "label": "specialization", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Bilişim alanında uzmanlaşmak istiyorum ama veri analizi mi yoksa yazılım geliştirme mi daha iyi?"]}
+{"family": "lm-sz05", "label": "specialization", "provenance": "llm_drafted_reviewed", "utterances": ["en|I'm trying to decide between a specialization in cybersecurity or data science within my computer science major."]}
+{"family": "lm-sz06", "label": "specialization", "provenance": "llm_drafted_reviewed", "utterances": ["en|Which subfield should I pursue: natural language processing or computer vision?"]}
+{"family": "lm-sz07", "label": "specialization", "provenance": "llm_drafted_reviewed", "utterances": ["mx|I want to specialize in data analytics, but should I go for a track in business analytics or pure data science?"]}
+{"family": "lm-cd01", "label": "course_detail", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|CS 201'in ders içeriği ve kredi sayısı nedir?"]}
+{"family": "lm-cd02", "label": "course_detail", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr:i|MATH 101'i ne zaman alabilirim, dersin süresi ve öğretim görevlisi kim?"]}
+{"family": "lm-cd03", "label": "course_detail", "provenance": "llm_drafted_reviewed", "utterances": ["tr|HIST 191 dersinin ön koşulları ve notlandırma sistemi hakkında bilgi verir misin?"]}
+{"family": "lm-cd04", "label": "course_detail", "provenance": "llm_drafted_reviewed", "utterances": ["en|Could you tell me the syllabus and learning outcomes for CS 300?"]}
+{"family": "lm-cd05", "label": "course_detail", "provenance": "llm_drafted_reviewed", "utterances": ["en|What are the prerequisites and grading policy for MATH 201 in the current semester?"]}
+{"family": "lm-cd06", "label": "course_detail", "provenance": "llm_drafted_reviewed", "utterances": ["en|I need details on the credits, instructor, and when CS 250 is offered.", "en|Can you give me the ECTS credits and the instructor name for HIST 191, please?"]}
+{"family": "lm-cd07", "label": "course_detail", "provenance": "llm_drafted_reviewed", "utterances": ["mx:i|CS 201'in syllabus'ı nedir ve bu ders hangi bölümün zorunlu dersleri arasında yer alıyor?"]}
+{"family": "lm-mn01", "label": "minor", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr|Bir minor seçmek istiyorum ama hangi dersleri almalıyım, toplam kredi kaç olmalı?", "en|How many credits do I need to complete a minor in Computer Science?"]}
+{"family": "lm-mn02", "label": "minor", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr:i|CS 201'i minor'ımda sayar mı? Yani bu ders minor için gerekli mi?", "en|Can I count MATH 101 towards my minor? I'm not sure if it's allowed."]}
+{"family": "lm-mn03", "label": "minor", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Minor başvurusu için hangi evrakları göndermeliyim? Online form var mı?", "en|What is the application process for a minor? Do I need to submit a statement of purpose?"]}
+{"family": "lm-mn04", "label": "minor", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["mx|Hangi dersleri almalıyım for my minor in Data Science? I need to know the prerequisites."]}
+{"family": "lm-mn05", "label": "minor", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["mx:i|Minor progress: CS 300'ü ve MATH 201'i tamamladım, but how many more do I need?"]}
+{"family": "lm-rv01", "label": "review", "provenance": "llm_drafted_reviewed", "utterances": ["tr|CS 201'deki öğretim görevlisi çok sıkıcı, dersler sık sık atlıyor.", "en|The professor in CS 201 is really boring, he skips a lot of material."]}
+{"family": "lm-rv02", "label": "review", "provenance": "llm_drafted_reviewed", "utterances": ["tr|MATH 101 çok zor, sınavlar çok sıkı. Öğretmen çok katı.", "en|MATH 101 is tough, the exams are strict and the grading is harsh."]}
+{"family": "lm-rv03", "label": "review", "provenance": "llm_drafted_reviewed", "utterances": ["tr|HIST 191 dersini çok seviyorum, öğretmen çok samimi ve açıklayıcı.", "en|I love HIST 191, the instructor is friendly and explains everything clearly."]}
+{"family": "lm-rv04", "label": "review", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr:i|CS 300'ü alırken öğretmen çok yardımsever ama notları çok düşük veriyor.", "en|The teacher in CS 300 is helpful but gives low grades."]}
+{"family": "lm-rv05", "label": "review", "provenance": "llm_drafted_reviewed", "utterances": ["tr|MATH 201'deki öğretim görevlisi çok iyi, ama ders çok yoğun."]}
+{"family": "lm-uc01", "label": "university_courses", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|İlk yıl eksik aldığım dersler neler? HIST 191'i, TLL 101'i kaçırdım.", "en|Which first-year courses am I missing? I didn't take HIST 191 or TLL 101."]}
+{"family": "lm-uc02", "label": "university_courses", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|TLL 101'i almadım, başka hangi dersleri eksik tutuyorum?", "mx|TLL 101'i almadım, but what other first-year courses should I take?"]}
+{"family": "lm-uc03", "label": "university_courses", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr:i|İlk yılın temel dersleri nelerdir? SPS 101'i kaçırdım."]}
+{"family": "lm-uc04", "label": "university_courses", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|HIST 191'i almadım, 1. sınıfın diğer zorunlu dersleri hangileri?", "mx|I didn't finish HIST 191, 1. sınıfın diğer zorunlu dersleri nelerdir?"]}
+{"family": "lm-uc05", "label": "university_courses", "provenance": "llm_drafted_reviewed", "utterances": ["en|What are the mandatory first-year courses I haven't taken yet?", "en|Can you list the first-year courses I still need to enroll in?"]}
+{"family": "lm-ot02", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["tr:i|CS 201'i bu dönem alabilir miyim? Kayıt süreci nasıl işliyor?", "mx|CS 201'i add etmek istiyorum, ama sistemde 'add' butonu kapalı. Ne yapmalıyım?"]}
+{"family": "lm-ot03", "label": "other", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["tr|İkinci yarıyıl için kayıt yapmak istiyorum ama sistem kapalı. Ne yapmalıyım?"]}
+{"family": "lm-ot04", "label": "other", "provenance": "llm_drafted_reviewed", "edited": true, "utterances": ["mx:i|MATH 101'i drop etmek istiyorum, son tarih ne?", "en|What is the deadline to add or drop CS 300 this semester?"]}
+{"family": "lm-ot05", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Yurt dışı değişim programı için hangi belgeler gerekiyor?"]}
+{"family": "lm-ot06", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Staj başvurusu yaparken hangi kurallar var? Şirket seçimi nasıl?", "mx|Staj için internship rules nedir? Şirket seçimi nasıl yapılır?"]}
+{"family": "lm-ot07", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["en|I want to apply for a double major in Computer Science and Economics. What steps do I need to take?"]}
+{"family": "lm-ot08", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["en|Can you tell me the dates for the final exams in the upcoming term?"]}
+{"family": "lm-ot09", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["en|How do I contact my academic advisor if I have a question about my transcript?"]}
+{"family": "lm-ot10", "label": "other", "provenance": "llm_drafted_reviewed", "utterances": ["mx|I need to know the transfer credit policy for MATH 101 from another university."]}
+{"family": "lm-os01", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Selam, bugün kütüphane kapalı mı?"]}
+{"family": "lm-os02", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Çok yoruldum, kahve nerede?"]}
+{"family": "lm-os03", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["tr|Sizce bu hafta sonu kampüs kafesi açık mı?"]}
+{"family": "lm-os04", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["en|Hey, can you tell me the shuttle schedule to the dorm?"]}
+{"family": "lm-os05", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["en|Thanks for the help earlier, but I'm just wondering if the gym is open on Sundays."]}
+{"family": "lm-os06", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["en|Do you know if the cafeteria serves vegan options?"]}
+{"family": "lm-os07", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["mx|Hi, can you explain how to reset my Sabanci University app password?"]}
+{"family": "lm-os08", "label": "out_of_scope", "provenance": "llm_drafted_reviewed", "utterances": ["en|Hey, what's the best way to get a joke about programming?"]}
+{"family": "ws14", "label": "weekly_schedule", "utterances": ["tr|Salı ve perşembe boş kalacak şekilde dersleri yerleştir", "en|Arrange my classes so Tuesdays and Thursdays are free", "tr:a|sali ve persembe bos kalsin programda"]}
+{"family": "ws15", "label": "weekly_schedule", "utterances": ["tr:i|CS 300 ile MATH 201'in section'ları çakışıyor, başka bir kombinasyon bul", "en|The CS 300 and MATH 201 sections clash, find me another combination"]}
+{"family": "ws16", "label": "weekly_schedule", "utterances": ["tr|Hangi section'ları seçersem öğle arası boş kalır?", "en|Which sections should I pick so I keep a lunch break?"]}
+{"family": "ws17", "label": "weekly_schedule", "utterances": ["tr:i|Kayıt için CRN listemi hazırlar mısın?", "en|Prepare my CRN list for registration"]}
+{"family": "sp14", "label": "study_plan", "utterances": ["tr|Her gün kaç saat ders çalışmalıyım ki CS 204'ü geçeyim?", "en|How many hours a day should I study to pass CS 204?"]}
+{"family": "sp15", "label": "study_plan", "utterances": ["tr|İstatistik dersi için hangi kaynaklardan ve nasıl çalışayım?", "en|What's a good way to study for statistics, and from which resources?"]}
+{"family": "sp16", "label": "study_plan", "utterances": ["tr:a|odevler ve sinavlar ust uste geldi nasil plan yapayim", "en|Assignments and exams are piling up, how do I plan my study week?"]}
+{"family": "sp17", "label": "study_plan", "utterances": ["tr|Fizik finaline bir haftada nasıl hazırlanırım?", "en|How can I get ready for the physics final in one week?"]}
+{"family": "ex12", "label": "exam", "utterances": ["tr|MATH 201 finalinde ispat sorusu çıkıyor mu?", "en|Are there proof questions on the MATH 201 final?"]}
+{"family": "ex13", "label": "exam", "utterances": ["tr:i|CS 301'in eski final sınavlarına nereden ulaşabilirim?", "en|Where can I find old CS 301 finals?"]}
+{"family": "ex14", "label": "exam", "utterances": ["tr|Midterm sadece ilk beş haftanın konularından mı?", "en|Does the midterm only cover the first five weeks?"]}
+{"family": "ex15", "label": "exam", "utterances": ["tr:a|gecen donemin quiz sorulari var mi elinde", "en|Do you have last term's quiz questions?"]}
+{"family": "gp12", "label": "gpa_projection", "utterances": ["tr|Bu dönemden sonra kümülatif ortalamam en fazla kaç olabilir?", "en|What's the highest my cumulative GPA can be after this term?"]}
+{"family": "gp13", "label": "gpa_projection", "utterances": ["tr|İki derste C, üçünde A alırsam dönem ortalamam ne olur?", "en|What's my term GPA with two C's and three A's?"]}
+{"family": "gp14", "label": "gpa_projection", "utterances": ["tr:i|3.5'e ulaşmak için kalan derslerden ortalama kaç almam lazım?", "en|What average do I need in my remaining courses to reach a 3.5?"]}
+{"family": "gp15", "label": "gpa_projection", "utterances": ["tr:a|ortalamam 2nin altina duser mi bu donem kotu gecerse", "en|Will my GPA drop below 2.0 if this term goes badly?"]}
+{"family": "ms13", "label": "major_selection", "utterances": ["tr|Fen mi sosyal mi, hangi bölüm bana daha çok uyar?", "en|Science or social science, which kind of major suits me more?"]}
+{"family": "ms14", "label": "major_selection", "utterances": ["tr|Ekonomi okuyorum ama bilgisayara geçmeyi düşünüyorum, mantıklı mı?", "en|I'm in economics but thinking of switching to computer science, does that make sense?"]}
+{"family": "ms15", "label": "major_selection", "utterances": ["tr:a|hangi muhendislik bolumu daha iyi is imkani sagliyor", "en|Which engineering major has the best job prospects?"]}
+{"family": "sz13", "label": "specialization", "utterances": ["tr|Bilgisayar bilimlerinde teori mi uygulama mı, hangi alana odaklanayım?", "en|Should I focus on theory or applied systems within computer science?"]}
+{"family": "sz14", "label": "specialization", "utterances": ["tr|Ekonomide finans mı davranışsal ekonomi mi, hangisinde uzmanlaşayım?", "en|In economics, should I specialize in finance or behavioral economics?"]}
+{"family": "sz15", "label": "specialization", "utterances": ["tr:a|bulut bilisim uzerine uzmanlasmak istiyorum nereden baslayayim", "en|I want to build expertise in cloud computing, where do I start?"]}
+{"family": "lg01", "label": "specialization", "provenance": "legacy_v1", "legacy_label": "alanda_ozellesme", "utterances": ["tr|CS seçtim ama NLP mi yoksa Security mi yönelmeliyim?", "tr|Bilgisayar bilimlerinde data alanında uzmanlaşmak", "tr|Yapay zeka alanında özelleşmek için ne yapmalıyım?", "tr|Hangi alt dalı seçmeliyim?", "tr|CS içinde hangi alanda uzmanlaşmalıyım?", "tr|NLP mi security mi seçmeliyim?", "tr|Yapay zeka alanında nasıl özelleşirim?", "tr|Bilgisayar bilimlerinde alt alan seçimi", "en|Which CS specialization fits me?", "en|I want to specialize in data engineering", "tr|Kariyerim için hangi CS yönelimi uygun?", "tr|Systems alanına yönelmek istiyorum", "en|Should I focus on AI or web?", "tr|Veri bilimi uzmanlığına nasıl ilerlerim?", "tr|Siber güvenlikte derinleşmek istiyorum", "tr|Major içinde bir odak alanı seçmek istiyorum"]}
+{"family": "lg02", "label": "study_plan", "provenance": "legacy_v1", "legacy_label": "calisma_plani", "utterances": ["tr|Data structures dersine nasıl çalışmalıyım?", "tr|Machine learning dersini geçmek için tavsiyeler", "tr|CS300 için çalışma planı yap", "tr|Bu dersin sınavlarına nasıl hazırlanılır?", "tr|Dersi A ile geçmek için ne yapmalıyım?", "tr|CS 300'e nasıl çalışmalıyım?", "tr|Finale hazırlanmak için çalışma planı yap", "tr|Bu dersten A almak için ne yapmalıyım?", "tr|Machine learning sınavına nasıl hazırlanılır?", "en|Create a study plan for data structures", "en|How should I prepare for the midterm?", "tr|Haftalık ders çalışma takvimi çıkar", "tr|Konuları yetiştiremiyorum nasıl çalışayım?", "en|Give me study advice for CS 201", "tr|Projeye ve sınava zamanı nasıl böleyim?", "tr|Dersi geçmek için çalışma stratejisi ver", "tr|Quizlere hazırlanma programı istiyorum"]}
+{"family": "lg03", "label": "course_detail", "provenance": "legacy_v1", "legacy_label": "ders_ayrintisi", "utterances": ["tr|CS 412 dersini kim veriyor?", "tr|Bu dersin syllabus'ı nedir?", "tr|Bu dersi neden almalıyım, projeleri ağır mı?", "tr|Hocanın notlandırması nasıl?", "tr|Dersin içeriği ne?", "tr|Bu dersin önkoşulu nedir?", "tr|CS 300 içeriğini açıklar mısın?", "tr|Dersin syllabus ve notlandırması nasıl?", "en|Who teaches CS 201?", "en|What are the prerequisites for this course?", "tr|Bu ders hangi gün ve saatte?", "en|Tell me the workload of CS 307", "tr|Bu ders kaç SU ve ECTS?", "tr|Dersin projeleri ağır mı?", "tr|CS 310 hakkında ayrıntı ver"]}
+{"family": "lg04", "label": "review", "provenance": "legacy_v1", "legacy_label": "ders_ayrintisi", "utterances": ["tr|Yücel Saygın'ın dersi zor mu?", "tr|CS 455 zor bir ders mi?"]}
+{"family": "lg05", "label": "course_recommendation", "provenance": "legacy_v1", "legacy_label": "ders_onerisi", "utterances": ["tr|Önümüzdeki dönem için ders önerir misin?", "tr|NLP alanında hangi dersleri almalıyım?", "tr|Data science dersleri listele", "tr|Gelecek dönem hangi dersleri almalıyım?", "tr|NLP alanında beş ders öner", "tr|Data science için seçmeli önerir misin?", "en|Recommend courses for next semester", "tr|Kolay bir dönem için ders seçelim", "tr|Security alanında ilerlemek istiyorum, ne alayım?", "en|Which electives fit web development?", "tr|Ders yükümü ağırlaştırmak istiyorum"]}
+{"family": "lg06", "label": "weekly_schedule", "provenance": "legacy_v1", "legacy_label": "ders_onerisi", "utterances": ["tr|Bana kolay 5 tane ders programı yap", "tr|Ders programı oluşturmak istiyorum", "tr|Bana çakışmasız bir ders programı hazırla", "en|I want an AI focused schedule", "tr|Systems alanı için program yap", "tr|Bu dönem alabileceğim dersleri sırala"]}
+{"family": "lg07", "label": "out_of_scope", "provenance": "legacy_v1", "legacy_label": "diger", "utterances": ["tr|Merhaba nasılsın?", "tr|Okulun yemekhanesi nerede?", "tr|Şifremi unuttum", "tr|Teşekkür ederim", "tr|Bugün hava nasıl?", "tr|Selam", "tr|Sistemi kim yaptı?", "tr|Yemekhane nerede?", "en|Thank you", "en|Who built this application?", "tr|Kampüse nasıl giderim?", "tr|Bana bir şaka anlat", "en|What time is it?", "tr|Kütüphane saat kaçta kapanıyor?", "tr|Wi-Fi şifresi nedir?"]}
+{"family": "lg08", "label": "major_selection", "provenance": "legacy_v1", "legacy_label": "major_secimi", "utterances": ["tr|Hangi bölümü seçmeliyim?", "tr|CS mi yoksa Endüstri mi yazmalıyım?", "tr|Bilgisayar bilimleri seçmek mantıklı mı?", "tr|Major seçimi konusunda kararsızım yardım et", "tr|Hangi ana dal bana uygun?", "tr|CS mi IE mi bana daha uygun?", "tr|Major seçimi konusunda kararsızım", "tr|Bilgisayar bilimi okumak mantıklı mı?", "en|Which major should I choose?", "en|Help me compare engineering majors", "tr|Ana dalımı seçmeme yardım et", "tr|Ekonomi mi bilgisayar mı seçsem?", "en|What degree program fits my interests?", "tr|Bölüm tercihinde nelere bakmalıyım?", "tr|Psikoloji ve ekonomi arasında kaldım", "tr|Endüstri mühendisliğini major yapmalı mıyım?"]}
+{"family": "lg09", "label": "graduation_status", "provenance": "legacy_v1", "legacy_label": "mezuniyet_durumu", "utterances": ["tr|Mezuniyetime kaç kredi kaldı?", "tr|Mezun oluyor muyum?", "tr|Hangi dersleri vermem gerekiyor mezuniyet için?", "tr|Required ve core eksiklerimi hesapla", "tr|Kaç SU kredim eksik?", "tr|Ne zaman mezun olurum?", "tr|Mezuniyet için kaç kredim kaldı?", "tr|Zorunlu derslerimden hangileri eksik?", "tr|Degree audit sonucumu açıklar mısın?", "tr|Mezun olabilmek için daha ne almam lazım?", "en|How many credits do I need to graduate?", "en|Which graduation requirements have I not completed?", "tr|Kalan core ve area elective koşullarımı hesapla", "tr|Programımı bitirmeye hazır mıyım?", "en|What is missing from my degree evaluation?", "tr|Mezuniyet kategorilerinde durumum nedir?", "tr|Toplam SU kredim yeterli mi?", "tr|Hangi derslerim mezuniyete sayıldı?"]}
+{"family": "os18", "label": "out_of_scope", "utterances": ["tr|Hafta sonu İstanbul'da gezilecek yerler neler?", "en|What should I visit in Istanbul this weekend?"]}
+{"family": "os19", "label": "out_of_scope", "utterances": ["tr|Bitcoin almalı mıyım?", "en|Is now a good time to buy Bitcoin?"]}
+{"family": "os20", "label": "out_of_scope", "utterances": ["tr:a|en yakin eczane nerede", "en|Where is the nearest pharmacy?"]}
+{"family": "os21", "label": "out_of_scope", "utterances": ["tr|Bana bir şiir yaz", "en|Write me a poem about autumn"]}
+{"family": "os22", "label": "out_of_scope", "utterances": ["tr|Maç kaç kaç bitti?", "en|Who won the football match last night?"]}
+{"family": "os23", "label": "out_of_scope", "utterances": ["tr:n|Bu oyunda düşmanı nasıl öldürürüm?", "en:n|How do I beat the final boss in this game?"]}
+{"family": "ot15", "label": "other", "utterances": ["tr|Harç ücretini ne zamana kadar yatırmam gerekiyor?", "en|What's the tuition payment deadline?"]}
+{"family": "ot16", "label": "other", "utterances": ["tr|Bir dersi not yükseltmek için tekrar alma kuralları neler?", "en|What are the rules for repeating a course?"]}
+{"family": "ot17", "label": "other", "utterances": ["tr:a|dersten cekilme son gunu ne zaman", "en|What's the last day to withdraw from a course?"]}
+{"family": "ot18", "label": "other", "utterances": ["tr|Mazeret sınavına nasıl başvururum?", "en|How do I apply for a make-up exam?"]}
+{"family": "ot19", "label": "other", "utterances": ["tr|Dönem izni (kayıt dondurma) nasıl alınıyor?", "en|How do I take a leave of absence for a semester?"]}
+{"family": "ex16", "label": "exam", "utterances": ["tr|CS 210 finalinde kodlama mı var yoksa sadece teori mi?", "en|Is the CS 210 final coding or only theory?"]}
+{"family": "ex17", "label": "exam", "utterances": ["tr:i|ECON 201 midterminin cevap anahtarı var mı?", "en|Is there an answer key for the ECON 201 midterm?"]}
+{"family": "ex18", "label": "exam", "utterances": ["tr|Sınavda formül kâğıdı getirebiliyor muyuz?", "en|Can we bring a formula sheet to the exam?"]}
+{"family": "gp16", "label": "gpa_projection", "utterances": ["tr|Bu dönem iki dersten D alırsam ortalamam ne kadar düşer?", "en|How much will my GPA drop if I get two D's this term?"]}
+{"family": "gp17", "label": "gpa_projection", "utterances": ["tr:a|ortalamami hesaplar misin bu donem 3 a 2 b alirsam", "en|Can you calculate my GPA if I get three A's and two B's?"]}
+{"family": "uc11", "label": "university_courses", "utterances": ["tr|NS 101 ve NS 102'yi aldım, başka hangi üniversite dersi kaldı?", "en|I took NS 101 and NS 102, which other university courses are left?"]}
+{"family": "uc12", "label": "university_courses", "utterances": ["tr:a|universite derslerinden eksigim var mi", "en|Am I missing anything from the university courses?"]}
+{"family": "uc13", "label": "university_courses", "utterances": ["tr|Hangi ortak zorunlu dersleri henüz tamamlamadım?", "en|Which common required courses for all students have I not completed?"]}
+{"family": "mn13", "label": "minor", "utterances": ["tr|Yandal derslerim mezuniyet kredime sayılır mı?", "en|Do my minor courses count toward my graduation credits?"]}
+{"family": "mn14", "label": "minor", "utterances": ["tr:a|hangi yandallar var sabancida", "en|What minors are offered at Sabanci?"]}
+{"family": "mn15", "label": "minor", "utterances": ["tr|İki yandal aynı anda yapılabilir mi?", "en|Can I do two minors at the same time?"]}
+{"family": "rv12", "label": "review", "utterances": ["tr|CS 210'un hocası adil not veriyor mu?", "en|Is the CS 210 professor fair when grading?"]}
+{"family": "rv13", "label": "review", "utterances": ["tr:a|bu ders cok mu agir sizce yorumlar ne diyor", "en|Do students think this course is too heavy?"]}
+{"family": "rv14", "label": "review", "utterances": ["tr|Hangi section'ın hocası daha iyi anlatıyor?", "en|Which section has the better lecturer?"]}
+{"family": "cd15", "label": "course_detail", "utterances": ["tr|IF 100'ün kaç ECTS'lik bir ders olduğunu söyler misin?", "en|How many ECTS is IF 100?"]}
+{"family": "cd16", "label": "course_detail", "utterances": ["tr|CS 210'da hangi programlama dili kullanılıyor?", "en|Which programming language does CS 210 use?"]}
+{"family": "cr15", "label": "course_recommendation", "utterances": ["tr|Kariyerim için en faydalı seçmeli hangisi olur?", "en|Which elective would help my career the most?"]}
+{"family": "cr16", "label": "course_recommendation", "utterances": ["tr:a|bu donem 4 ders almak istiyorum hangileri olsun", "en|I only want four courses, which ones should they be?"]}
+{"family": "sp18", "label": "study_plan", "utterances": ["tr|Ders notlarını nasıl daha verimli tekrar edebilirim?", "en|How can I review my lecture notes more efficiently?"]}
+{"family": "sz16", "label": "specialization", "utterances": ["tr|Psikolojide klinik mi bilişsel mi, hangi alana yöneleyim?", "en|In psychology, should I go toward clinical or cognitive?"]}
+{"family": "ms16", "label": "major_selection", "utterances": ["tr:a|matematik mi fizik mi okusam karar veremedim", "en|Math or physics as a major, I can't decide"]}
+{"family": "ws18", "label": "weekly_schedule", "utterances": ["tr|Laboratuvar saatleriyle çakışmayan bir program kur", "en|Build a timetable where nothing clashes with my lab hours"]}
+{"family": "gs14", "label": "graduation_status", "utterances": ["tr|Mezuniyet için yeterli ortalamam var mı?", "en|Is my GPA high enough to graduate?"]}

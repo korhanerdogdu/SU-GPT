@@ -1,0 +1,131 @@
+{
+  "dataset": "intent_v2",
+  "near_duplicate_ratio": 0.85,
+  "legacy_contaminated_families_forced_to_train": [
+    "cd01",
+    "cr03",
+    "cr04",
+    "cr07",
+    "gs01",
+    "gs04",
+    "ms01",
+    "os03",
+    "os05",
+    "os09",
+    "sp01",
+    "sp06",
+    "sp09",
+    "sp11",
+    "sz01"
+  ],
+  "leakage_audit": {
+    "dev": {
+      "max_similarity_to_train": 0.8,
+      "mean_nearest_similarity": 0.5691,
+      "n_at_or_above_near_duplicate_ratio": 0
+    },
+    "test": {
+      "max_similarity_to_train": 0.8354,
+      "mean_nearest_similarity": 0.5754,
+      "n_at_or_above_near_duplicate_ratio": 0
+    }
+  },
+  "guidelines_version": "intent-v2-guidelines-2026-12-05",
+  "split_salt": "advisu-intent-v2-split-1",
+  "split_unit": "paraphrase family (stratified by label)",
+  "labels": [
+    "graduation_status",
+    "course_recommendation",
+    "weekly_schedule",
+    "study_plan",
+    "major_selection",
+    "specialization",
+    "course_detail",
+    "minor",
+    "exam",
+    "review",
+    "university_courses",
+    "gpa_projection",
+    "other",
+    "out_of_scope"
+  ],
+  "source_sha256": "9286e862cc567b246539e6dcbb25e21182d024df012e9d0387839a8e2264c6b7",
+  "utterances_sha256": "b37e8534de78b8bc579c19c8d4a80506a9941929ff7f5084d43146c89a31d961",
+  "n_families": 312,
+  "n_utterances": 760,
+  "split_sizes": {
+    "train": 448,
+    "dev": 152,
+    "test": 160
+  },
+  "label_counts_by_split": {
+    "train": {
+      "course_detail": 45,
+      "course_recommendation": 41,
+      "exam": 21,
+      "gpa_projection": 17,
+      "graduation_status": 52,
+      "major_selection": 36,
+      "minor": 20,
+      "other": 27,
+      "out_of_scope": 45,
+      "review": 20,
+      "specialization": 36,
+      "study_plan": 43,
+      "university_courses": 18,
+      "weekly_schedule": 27
+    },
+    "dev": {
+      "course_detail": 13,
+      "course_recommendation": 11,
+      "exam": 10,
+      "gpa_projection": 8,
+      "graduation_status": 12,
+      "major_selection": 10,
+      "minor": 11,
+      "other": 14,
+      "out_of_scope": 12,
+      "review": 11,
+      "specialization": 10,
+      "study_plan": 8,
+      "university_courses": 10,
+      "weekly_schedule": 12
+    },
+    "test": {
+      "course_detail": 13,
+      "course_recommendation": 14,
+      "exam": 10,
+      "gpa_projection": 10,
+      "graduation_status": 14,
+      "major_selection": 9,
+      "minor": 11,
+      "other": 13,
+      "out_of_scope": 12,
+      "review": 12,
+      "specialization": 9,
+      "study_plan": 8,
+      "university_courses": 10,
+      "weekly_schedule": 15
+    }
+  },
+  "language_counts": {
+    "tr": 401,
+    "en": 316,
+    "mixed": 43
+  },
+  "phenomena_counts": {
+    "ascii_no_diacritics": 47,
+    "code_switch": 43,
+    "typo": 10,
+    "turkish_inflection": 48,
+    "starter_chip": 8,
+    "short_followup": 27,
+    "safety_near_miss": 26,
+    "injection_near_miss": 4
+  },
+  "provenance_counts": {
+    "agent_authored": 554,
+    "llm_drafted_reviewed": 90,
+    "legacy_v1": 116
+  }
+}

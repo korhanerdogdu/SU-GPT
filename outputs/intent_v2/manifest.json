@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-05T15:49:21.641889+00:00",
+  "base_commit": "d66cc73582ebbbbb04a995b1b544aacd092b7e33",
+  "working_tree_dirty": true,
+  "note": "Bounded synthetic benchmark; not a production certification.",
+  "runner": "server/evaluation/benchmark_intent_v2.py",
+  "runner_sha256": "3be45ae151c986eba2ead75f8c78e865d6e44e2b6efc5c36ad4ef056b89e9b02",
+  "routing_stack_sha256": "18cdc4dd4aeacb0688ec00c6ae5c19355e786614645c833c4d28d50b1b5da530",
+  "dataset_manifest_sha256": "92be1b11d39bddbc80e0598be1aadd9de7e8bc3a2107f505e7dd1b7a288b5055",
+  "dataset_utterances_sha256": "b37e8534de78b8bc579c19c8d4a80506a9941929ff7f5084d43146c89a31d961",
+  "selection_sha256": "30f4a7de77ea941e2ecb329c3831fc368c914240bf2a837b5ec644a7ca4ce62b",
+  "dev_results_sha256": "a1c2d6f8b6c6f3008efb79afe47c29fcea7abf99b28715220d2dc549a6bb65b5",
+  "test_results_sha256": "f21f4fcbe29a94c0245094b0a85f3e28d1b34f7bea403830f599b44ecaee4b30",
+  "artifact_sha256": "760df1cab55c23ef0bf9d4052975b29ae9499683f32b45edc4fe889353261753",
+  "encoders": {
+    "minilm": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "e5-small": "intfloat/multilingual-e5-small",
+    "e5-base": "intfloat/multilingual-e5-base"
+  },
+  "seeds": [
+    13,
+    42,
+    2026
+  ],
+  "bootstrap": {
+    "resamples": 2000,
+    "unit": "paraphrase family"
+  },
+  "llm_reference": {
+    "requested_provider": "groq",
+    "requested_model": "openai/gpt-oss-20b",
+    "temperature": 0.0,
+    "maximum_output_tokens": 1024
+  },
+  "llm_calls_used_total": 193,
+  "versions": {
+    "python": "3.12.9",
+    "sklearn": "1.9.1",
+    "sentence_transformers": "6.3.0",
+    "torch": "2.15.0"
+  },
+  "contents": "metrics, row ids and digests only; no utterance text, prompts or model output"
+}

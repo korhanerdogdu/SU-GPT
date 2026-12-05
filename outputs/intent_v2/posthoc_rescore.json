@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-12-05T14:07:39.548726+00:00",
+  "exploratory": true,
+  "not_a_held_out_estimate": true,
+  "change": "main._course_history_command: advice phrasing about taking a course is not an enrolment (_ADVICE_TAKING_RE); a command inside a question is not standalone",
+  "test_as_evaluated": {
+    "stack_macro_f1": 0.7792,
+    "stack_accuracy": 0.7625
+  },
+  "after_fix": {
+    "dev": {
+      "stack_macro_f1": 0.86,
+      "stack_accuracy": 0.8553,
+      "course_command_hits": 0
+    },
+    "test": {
+      "stack_macro_f1": 0.7805,
+      "stack_accuracy": 0.7688,
+      "course_command_hits": 0
+    }
+  },
+  "main_py_sha256": "928823dbaa649e4df96e25b6efb6a03d295ac5b140525c9bcd75f591e4d49f37"
+}
