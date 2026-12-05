@@ -118,5 +118,8 @@ void main() {
       '2 ders · 6 SU',
     );
     expect(translate('en', 'missing-key'), 'missing-key');
+    // Eyebrows upper-case with the interface locale: Turkish keeps the dotted İ.
+    expect(upperFor('tr', 'Akademik danışman'), 'AKADEMİK DANIŞMAN');
+    expect(upperFor('en', 'Academic advisor'), 'ACADEMIC ADVISOR');
   });
 }

@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../design/icons.dart';
+import '../design/theme.dart';
+import '../design/tokens.dart';
 import '../state.dart';
+import '../widgets/ui.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
@@ -13,6 +17,7 @@ class CoursesScreen extends StatefulWidget {
 }
 
 class _CoursesScreenState extends State<CoursesScreen> {
+  final _query = TextEditingController();
   List<Course> _saved = [];
   List<Course> _results = [];
   double? _gpa;
@@ -32,6 +37,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _query.dispose();
     super.dispose();
   }
 
@@ -62,10 +68,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   void _search(String query) {
     _debounce?.cancel();
-    if (query.trim().length < 2) {
-      setState(() => _results = []);
-      return;
-    }
+    final short = query.trim().length < 2;
+    setState(() {
+      if (short) _results = [];
+    });
+    if (short) return;
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       final app = AppScope.of(context);
       try {
@@ -75,6 +82,11 @@ class _CoursesScreenState extends State<CoursesScreen> {
         app.handleAuthFailure(error);
       }
     });
+  }
+
+  void _clearSearch() {
+    _query.clear();
+    _search('');
   }
 
   Future<void> _persist(List<Course> next) async {
@@ -91,8 +103,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
       if (app.handleAuthFailure(error)) return;
       if (mounted) {
         setState(() => _saved = previous);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(app.t('error'))));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(app.t('error'))));
       }
     }
   }
@@ -100,168 +111,153 @@ class _CoursesScreenState extends State<CoursesScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final theme = Theme.of(context);
-    final totalSu = _saved.fold<num>(
-      0,
-      (sum, course) => sum + course.suCredits,
-    );
+    final c = context.colors;
+    final totalSu = _saved.fold<num>(0, (sum, course) => sum + course.suCredits);
     final savedIds = {for (final course in _saved) course.id};
     return Scaffold(
-      appBar: AppBar(title: Text(app.t('coursesTitle'))),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        app.t('coursesCount', {
-                          'count': _saved.length,
-                          'su': totalSu,
-                        }),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                    if (_gpa != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.12,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          app.t('gpa', {'value': _gpa!.toStringAsFixed(2)}),
-                          style: TextStyle(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const Key('course-search'),
-                  onChanged: _search,
-                  decoration: InputDecoration(
-                    hintText: app.t('coursesSearch'),
-                    prefixIcon: const Icon(Icons.search_rounded),
-                  ),
-                ),
-                for (final course in _results)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      course.code,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      course.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: savedIds.contains(course.id)
-                        ? Text(
-                            app.t('added'),
-                            style: TextStyle(
-                              color: theme.colorScheme.secondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          )
-                        : OutlinedButton(
-                            onPressed: () => _persist([..._saved, course]),
-                            child: Text(app.t('add')),
-                          ),
-                  ),
-                const SizedBox(height: 16),
-                if (_saved.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.inbox_outlined,
-                            size: 32,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            app.t('coursesEmpty'),
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            app.t('coursesEmptyBody'),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else
-                  Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
+      body: SafeArea(
+        bottom: false,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : PageBody(
+                children: [
+                  PageIntro(eyebrow: app.t('coursesEyebrow'), title: app.t('coursesTitle'), lede: app.t('coursesLede')),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s5, vertical: AdvisuSpace.s4),
+                    child: Row(
                       children: [
-                        for (var i = 0; i < _saved.length; i++) ...[
-                          if (i > 0) const Divider(),
-                          ListTile(
-                            dense: true,
-                            leading: Icon(
-                              Icons.check_rounded,
-                              color: theme.colorScheme.secondary,
-                            ),
-                            title: Text(
-                              _saved[i].code,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                            subtitle: Text(
-                              _saved[i].title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '${_saved[i].suCredits} SU${_saved[i].grade == null ? '' : ' · ${_saved[i].grade}'}',
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: app.t('remove'),
-                                  icon: const Icon(
-                                    Icons.close_rounded,
-                                    size: 18,
-                                  ),
-                                  onPressed: () =>
-                                      _persist([..._saved]..removeAt(i)),
-                                ),
-                              ],
-                            ),
+                        Expanded(child: Stat(value: '${_saved.length}', label: app.t('statCourses'))),
+                        Expanded(child: Stat(value: '$totalSu', label: app.t('statCredits'))),
+                        Expanded(
+                          child: Stat(
+                            value: _gpa == null ? '—' : _gpa!.toStringAsFixed(2),
+                            label: app.t('statGpa'),
+                            valueKey: const Key('gpa'),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
-              ],
+                  const SizedBox(height: AdvisuSpace.s6),
+                  TextField(
+                    key: const Key('course-search'),
+                    controller: _query,
+                    onChanged: _search,
+                    textInputAction: TextInputAction.search,
+                    autocorrect: false,
+                    decoration: InputDecoration(
+                      hintText: app.t('coursesSearch'),
+                      prefixIcon: const AdvisuIcon(AdvisuIcons.search, size: AdvisuIconMetrics.sizeMd),
+                      suffixIcon: _query.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: app.t('cancel'),
+                              onPressed: _clearSearch,
+                              icon: const AdvisuIcon(AdvisuIcons.close, size: AdvisuIconMetrics.sizeMd),
+                            ),
+                    ),
+                  ),
+                  if (_results.isNotEmpty) ...[
+                    const SizedBox(height: AdvisuSpace.s4),
+                    Eyebrow(app.t('searchResults')),
+                    const SizedBox(height: AdvisuSpace.s2),
+                    SurfaceCard(
+                      padding: const EdgeInsets.symmetric(vertical: AdvisuSpace.s1),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < _results.length; i++) ...[
+                            if (i > 0) const Divider(indent: AdvisuSpace.s4, endIndent: AdvisuSpace.s4),
+                            _CourseTile(
+                              course: _results[i],
+                              trailing: savedIds.contains(_results[i].id)
+                                  ? StatusChip(label: app.t('added'), tone: Tone.success, icon: AdvisuIcons.check)
+                                  : OutlinedButton.icon(
+                                      onPressed: () => _persist([..._saved, _results[i]]),
+                                      icon: const AdvisuIcon(AdvisuIcons.plus, size: AdvisuIconMetrics.sizeSm),
+                                      label: Text(app.t('add')),
+                                    ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AdvisuSpace.s6),
+                  if (_saved.isEmpty)
+                    EmptyState(icon: AdvisuIcons.inbox, title: app.t('coursesEmpty'), body: app.t('coursesEmptyBody'))
+                  else ...[
+                    Eyebrow(app.t('savedCourses')),
+                    const SizedBox(height: AdvisuSpace.s2),
+                    SurfaceCard(
+                      padding: const EdgeInsets.symmetric(vertical: AdvisuSpace.s1),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < _saved.length; i++) ...[
+                            if (i > 0) const Divider(indent: AdvisuSpace.s4, endIndent: AdvisuSpace.s4),
+                            _CourseTile(
+                              course: _saved[i],
+                              leading: AdvisuIcon(AdvisuIcons.check, size: AdvisuIconMetrics.sizeMd, color: c.secondaryEmphasis),
+                              meta: '${_saved[i].suCredits} SU${_saved[i].grade == null ? '' : ' · ${_saved[i].grade}'}',
+                              trailing: IconButton(
+                                tooltip: '${app.t('remove')} ${_saved[i].code}',
+                                icon: const AdvisuIcon(AdvisuIcons.close, size: AdvisuIconMetrics.sizeMd),
+                                onPressed: () => _persist([..._saved]..removeAt(i)),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _CourseTile extends StatelessWidget {
+  const _CourseTile({required this.course, required this.trailing, this.leading, this.meta});
+  final Course course;
+  final Widget trailing;
+  final Widget? leading;
+  final String? meta;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 64),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AdvisuSpace.s4, AdvisuSpace.s2, AdvisuSpace.s2, AdvisuSpace.s2),
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: AdvisuSpace.s3)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(course.code, style: AdvisuType.data.copyWith(color: c.foreground, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    course.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AdvisuType.bodySm.copyWith(color: c.foregroundMuted),
+                  ),
+                  if (meta != null) ...[
+                    const SizedBox(height: 2),
+                    Text(meta!, style: AdvisuType.caption.copyWith(color: c.foregroundMuted)),
+                  ],
+                ],
+              ),
             ),
+            const SizedBox(width: AdvisuSpace.s2),
+            trailing,
+          ],
+        ),
+      ),
     );
   }
 }

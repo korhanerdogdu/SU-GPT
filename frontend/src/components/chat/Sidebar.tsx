@@ -1,13 +1,13 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
-  ChevronLeft,
-  MessageSquarePlus,
-  Pencil,
-  Pin,
-  PinOff,
-  Trash2,
-  X,
-} from "lucide-react";
+  IconChevronLeft,
+  IconClose,
+  IconNewChat,
+  IconPencil,
+  IconPin,
+  IconPinOff,
+  IconTrash,
+} from "@/components/icons";
 import type { ConversationSummary } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
 import { translate, type Locale } from "@/localization/resources";
@@ -112,28 +112,26 @@ export default function Sidebar({
     <>
       {mobileOpen && (
         <button
-          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          className="fixed inset-0 z-30 bg-night/50 backdrop-blur-[2px] animate-in fade-in md:hidden"
           onClick={onCloseMobile}
           aria-label={t("sidebar.closeMenu")}
         />
       )}
       <aside
         style={{ width }}
-        className={`fixed inset-y-0 left-0 z-40 flex max-w-[86vw] shrink-0 flex-col border-r border-border bg-shell shadow-xl transition-transform md:relative md:z-10 md:shadow-none ${
+        className={`fixed inset-y-0 left-0 z-40 flex max-w-[86vw] shrink-0 flex-col border-r border-border bg-card shadow-lg transition-transform duration-moderate ease-standard md:relative md:z-10 md:bg-card/60 md:shadow-none ${
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between px-4">
-          <h2 className="font-display text-[0.95rem] font-semibold tracking-[-0.01em] text-foreground">
-            {t("sidebar.history")}
-          </h2>
+        <div className="flex h-14 shrink-0 items-center justify-between px-4 pt-2">
+          <h2 className="eyebrow">{t("sidebar.history")}</h2>
           <button
             type="button"
             onClick={mobileOpen ? onCloseMobile : onToggle}
             aria-label={t("sidebar.hideHistory")}
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="util-btn w-9"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+            {mobileOpen ? <IconClose className="h-[18px] w-[18px]" /> : <IconChevronLeft className="h-[18px] w-[18px]" />}
           </button>
         </div>
 
@@ -141,16 +139,16 @@ export default function Sidebar({
           <button
             type="button"
             onClick={onNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110"
+            className="flex w-full items-center gap-2.5 rounded-xl border border-border-strong bg-card px-3 py-2.5 text-sm font-semibold text-foreground shadow-xs transition-[background-color,border-color,transform] duration-fast hover:border-primary/50 hover:bg-primary-subtle active:scale-[0.98]"
           >
-            <MessageSquarePlus className="h-4 w-4" />
+            <IconNewChat className="h-[18px] w-[18px] text-primary-emphasis" />
             {t("sidebar.newChat")}
           </button>
         </div>
 
         <div className="mt-5 flex-1 overflow-y-auto px-3 pb-4 scrollbar-thin">
           {conversations.length === 0 ? (
-            <p className="px-2 text-xs leading-relaxed text-muted-foreground">
+            <p className="mx-1 rounded-xl border border-dashed border-border-strong/70 px-3 py-4 text-caption leading-relaxed text-muted-foreground">
               {t("sidebar.empty")}
             </p>
           ) : (
@@ -160,8 +158,8 @@ export default function Sidebar({
                 return (
                   <li
                     key={item.session_id}
-                    className={`group rounded-xl transition-colors ${
-                      active ? "bg-primary/10" : "hover:bg-muted/70"
+                    className={`group relative rounded-xl transition-colors duration-fast ${
+                      active ? "bg-primary-subtle" : "hover:bg-muted/70"
                     }`}
                   >
                     <div className="flex items-start">
@@ -185,7 +183,7 @@ export default function Sidebar({
                           />
                         ) : (
                           <span className="flex items-center gap-1.5">
-                            {item.pinned && <Pin className="h-3 w-3 shrink-0 text-primary-emphasis" />}
+                            {item.pinned && <IconPin className="h-3.5 w-3.5 shrink-0 text-accent-emphasis" />}
                             <span className={`block truncate text-[0.9rem] ${active ? "font-medium text-primary-emphasis" : "text-foreground"}`}>
                               {item.title}
                             </span>
@@ -202,25 +200,25 @@ export default function Sidebar({
                           type="button"
                           onClick={() => onPinChat(item.session_id, !item.pinned)}
                           aria-label={item.pinned ? t("sidebar.unpin") : t("sidebar.pin")}
-                          className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
+                          className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground"
                         >
-                          {item.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                          {item.pinned ? <IconPinOff className="h-3.5 w-3.5" /> : <IconPin className="h-3.5 w-3.5" />}
                         </button>
                         <button
                           type="button"
                           onClick={() => beginRename(item)}
                           aria-label={t("sidebar.rename")}
-                          className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:bg-background hover:text-foreground"
+                          className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <IconPencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setPendingDelete(item)}
                           aria-label={t("sidebar.delete")}
-                          className="grid h-7 w-7 place-items-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive-emphasis"
+                          className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive-emphasis"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <IconTrash className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>

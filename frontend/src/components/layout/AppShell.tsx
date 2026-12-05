@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import {
-  BookOpen,
-  CalendarDays,
-  GraduationCap,
-  LogOut,
-  MessagesSquare,
-  MoreVertical,
-  Workflow,
-  type LucideIcon,
-} from "lucide-react";
-import { LogoMark, Wordmark } from "@/components/brand/Logo";
+import { LogoMark } from "@/components/brand/Logo";
 import HelpButton from "@/components/HelpButton";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
+import {
+  IconBook,
+  IconCalendar,
+  IconCap,
+  IconChat,
+  IconMore,
+  IconPipeline,
+  IconSignOut,
+  type IconComponent,
+} from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import type { TranslationKey } from "@/localization/resources";
@@ -22,25 +22,24 @@ import { cn } from "@/lib/utils";
 /**
  * The one frame every signed-in page lives in.
  *
- * Desktop: a fixed navigation rail on the left and a title bar on top. Mobile: the same title
- * bar and a bottom tab bar inside thumb reach. Pages used to each draw their own header with a
- * "back to chat" link, which made the product read as four separate tools; one shell with a
- * persistent, always-in-the-same-place navigation makes it one.
+ * Desktop: a navy navigation rail (the brand's night tile, identical in both themes) and a quiet
+ * title bar. Phone: the same title bar and a navy tab bar in thumb reach. The navy edge is the
+ * product's signature: wherever you are, the mark and the four destinations sit on it.
  */
 
 interface NavItem {
   to: string;
-  icon: LucideIcon;
+  icon: IconComponent;
   label: TranslationKey;
   adminOnly?: boolean;
 }
 
-const NAV: NavItem[] = [
-  { to: "/", icon: MessagesSquare, label: "nav.chat" },
-  { to: "/schedule", icon: CalendarDays, label: "nav.schedule" },
-  { to: "/courses", icon: BookOpen, label: "nav.courses" },
-  { to: "/profile", icon: GraduationCap, label: "nav.profile" },
-  { to: "/dev", icon: Workflow, label: "nav.dev", adminOnly: true },
+export const NAV: NavItem[] = [
+  { to: "/", icon: IconChat, label: "nav.chat" },
+  { to: "/schedule", icon: IconCalendar, label: "nav.schedule" },
+  { to: "/courses", icon: IconBook, label: "nav.courses" },
+  { to: "/profile", icon: IconCap, label: "nav.profile" },
+  { to: "/dev", icon: IconPipeline, label: "nav.dev", adminOnly: true },
 ];
 
 interface AppShellProps {
@@ -62,18 +61,27 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
   const { t } = useLocale();
   const items = NAV.filter((item) => !item.adminOnly || user?.role === "admin");
   const initial = (user?.username ?? "?").charAt(0).toUpperCase();
+  const roleLabel = user?.role === "admin" ? t("common.admin") : t("common.student");
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        {t("shell.skip")}
+      </a>
+
       {/* ── Desktop rail */}
       <nav
         aria-label={t("nav.primary")}
-        className="hidden w-[84px] shrink-0 flex-col items-center border-r border-border bg-shell py-4 md:flex"
+        className="relative hidden w-rail shrink-0 flex-col items-center bg-shell pb-4 pt-4 text-shell-foreground md:flex"
       >
-        <NavLink to="/" aria-label="adviSU" className="rounded-xl p-1.5">
-          <LogoMark className="h-9 w-9" />
+        <NavLink to="/" aria-label="adviSU" className="mark-press grid h-14 w-14 place-items-center rounded-2xl">
+          <LogoMark tone="inverse" interactive className="h-10 w-10" title="" />
         </NavLink>
-        <ul className="mt-6 flex w-full flex-1 flex-col items-center gap-1.5 px-2">
+        <span aria-hidden="true" className="mt-4 h-px w-8 bg-shell-border" />
+        <ul className="mt-4 flex w-full flex-1 flex-col items-center gap-1 px-2">
           {items.map(({ to, icon: Icon, label }) => (
             <li key={to} className="w-full">
               <NavLink
@@ -81,10 +89,8 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
                 end={to === "/"}
                 className={({ isActive }) =>
                   cn(
-                    "group relative flex w-full flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[0.66rem] font-medium leading-tight transition-colors",
-                    isActive
-                      ? "bg-primary/10 text-primary-emphasis"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    "group relative flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-[0.6875rem] font-medium leading-tight transition-colors duration-fast",
+                    isActive ? "text-white" : "text-shell-muted hover:text-white",
                   )
                 }
               >
@@ -93,11 +99,18 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "absolute -left-2 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full brand-gradient transition-opacity",
-                        isActive ? "opacity-100" : "opacity-0",
+                        "absolute -left-2 top-3 h-6 w-1 rounded-r-full bg-accent transition-[opacity,transform] duration-base ease-spring",
+                        isActive ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0",
                       )}
                     />
-                    <Icon className="h-5 w-5" strokeWidth={isActive ? 2.2 : 1.8} />
+                    <span
+                      className={cn(
+                        "grid h-8 w-14 place-items-center rounded-full transition-[background-color,transform] duration-base ease-standard group-active:scale-95",
+                        isActive ? "bg-white/[0.14]" : "group-hover:bg-white/[0.07]",
+                      )}
+                    >
+                      <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2 : 1.75} />
+                    </span>
                     <span className="text-center">{t(label)}</span>
                   </>
                 )}
@@ -107,8 +120,8 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
         </ul>
         <div className="flex flex-col items-center gap-2">
           <span
-            title={`${user?.username ?? ""} · ${user?.role === "admin" ? t("common.admin") : t("common.student")}`}
-            className="grid h-9 w-9 place-items-center rounded-full bg-primary/15 font-display text-sm font-bold text-primary-emphasis"
+            title={`${user?.username ?? ""} · ${roleLabel}`}
+            className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-400 to-blue-700 font-display text-sm font-bold text-white ring-2 ring-white/10"
           >
             {initial}
           </span>
@@ -117,52 +130,54 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
             onClick={signOut}
             aria-label={t("sidebar.signOut")}
             title={t("sidebar.signOut")}
-            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="grid h-9 w-9 place-items-center rounded-xl text-shell-muted transition-colors hover:bg-white/10 hover:text-white"
           >
-            <LogOut className="h-[1.1rem] w-[1.1rem]" />
+            <IconSignOut className="h-[18px] w-[18px]" />
           </button>
         </div>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* ── Title bar */}
-        <header className="z-20 shrink-0 border-b border-border bg-shell/90 backdrop-blur-xl">
-          <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
+        <header className="z-20 shrink-0 border-b border-border bg-background/85 backdrop-blur-xl">
+          <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 md:h-title-bar md:px-6">
             {leading}
-            <NavLink to="/" aria-label="adviSU" className="md:hidden">
-              <LogoMark className="h-7 w-7" />
+            <NavLink to="/" aria-label="adviSU" className={cn("mark-press md:hidden", leading && "max-[399px]:hidden")}>
+              <LogoMark className="h-8 w-8" interactive title="" />
             </NavLink>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate font-display text-[1.02rem] font-semibold leading-tight tracking-[-0.015em]">
+              <h1 className="truncate font-display text-[1.0625rem] font-semibold leading-tight tracking-[-0.015em] md:text-title-lg">
                 {title}
               </h1>
-              {subtitle && (
-                <p className="hidden truncate text-xs text-muted-foreground sm:block">{subtitle}</p>
-              )}
+              {subtitle && <p className="hidden truncate text-caption text-muted-foreground sm:block">{subtitle}</p>}
             </div>
             {actions}
             <div className="flex items-center gap-1.5">
-              <HelpButton />
-              <div className="hidden items-center gap-1.5 md:flex">
-                <LanguageToggle />
-                <ThemeToggle />
+              <div className="util-capsule">
+                <HelpButton />
+                <span className="hidden items-center gap-0.5 md:flex">
+                  <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
+                  <LanguageToggle />
+                  <ThemeToggle />
+                </span>
+                <MobileMenu name={user?.username ?? ""} role={roleLabel} />
               </div>
-              <MobileMenu />
             </div>
           </div>
           {banner}
         </header>
 
-        <main className={cn("min-h-0 flex-1", fill ? "overflow-hidden" : "overflow-y-auto scrollbar-thin")}>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={cn("min-h-0 flex-1 focus:outline-none", fill ? "overflow-hidden" : "overflow-y-auto scrollbar-thin")}
+        >
           {children}
         </main>
 
-        {/* ── Mobile tab bar */}
-        <nav
-          aria-label={t("nav.primary")}
-          className="pb-safe z-20 shrink-0 border-t border-border bg-shell/95 backdrop-blur-xl md:hidden"
-        >
-          <ul className="flex items-stretch justify-around px-1">
+        {/* ── Phone tab bar */}
+        <nav aria-label={t("nav.primary")} className="pb-safe z-20 shrink-0 bg-shell text-shell-foreground md:hidden">
+          <ul className="flex h-tab-bar items-stretch justify-around px-1">
             {items.map(({ to, icon: Icon, label }) => (
               <li key={to} className="flex-1">
                 <NavLink
@@ -170,21 +185,28 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
                   end={to === "/"}
                   className={({ isActive }) =>
                     cn(
-                      "relative flex min-h-[3.5rem] flex-col items-center justify-center gap-1 text-[0.68rem] font-medium",
-                      isActive ? "text-primary-emphasis" : "text-muted-foreground",
+                      "group flex h-full flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium",
+                      isActive ? "text-white" : "text-shell-muted",
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <span
-                        aria-hidden="true"
                         className={cn(
-                          "absolute top-0 h-[3px] w-8 rounded-b-full brand-gradient transition-opacity",
-                          isActive ? "opacity-100" : "opacity-0",
+                          "relative grid h-7 w-12 place-items-center rounded-full transition-colors duration-base group-active:scale-95",
+                          isActive && "bg-white/[0.14]",
                         )}
-                      />
-                      <Icon className="h-[1.35rem] w-[1.35rem]" strokeWidth={isActive ? 2.2 : 1.8} />
+                      >
+                        <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2 : 1.75} />
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute -top-[7px] h-[3px] w-6 rounded-b-full bg-accent transition-opacity",
+                            isActive ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                      </span>
                       {t(label)}
                     </>
                   )}
@@ -198,8 +220,8 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
   );
 }
 
-/** Phone-only overflow: language, theme and sign-out, so the title keeps its room. */
-function MobileMenu() {
+/** Phone-only overflow: account, language, theme and sign-out, so the title keeps its room. */
+function MobileMenu({ name, role }: { name: string; role: string }) {
   const { signOut } = useAuth();
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -227,23 +249,38 @@ function MobileMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("shell.more")}
-        className="rounded-lg border border-border bg-background p-2 text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+        className={cn("util-btn w-9", open && "bg-muted text-foreground")}
       >
-        <MoreVertical className="h-4 w-4" />
+        <IconMore className="h-[18px] w-[18px]" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-52 space-y-2 rounded-xl border border-border bg-card p-2.5 shadow-xl">
-          <div className="flex items-center gap-2">
-            <LanguageToggle className="flex-1 justify-center py-2" />
-            <ThemeToggle />
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right animate-in fade-in zoom-in-95 rounded-2xl border border-border bg-popover p-2 shadow-lg duration-base"
+        >
+          <div className="flex items-center gap-3 px-2 pb-3 pt-2">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-400 to-blue-700 font-display text-sm font-bold text-white">
+              {name.charAt(0).toUpperCase()}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold capitalize">{name}</span>
+              <span className="block text-caption text-muted-foreground">{role}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2 border-t border-border px-1 pt-2">
+            <span className="mr-auto pl-1 text-caption text-muted-foreground">{t("shell.preferences")}</span>
+            <span className="util-capsule">
+              <LanguageToggle />
+              <ThemeToggle />
+            </span>
           </div>
           <button
             type="button"
             role="menuitem"
             onClick={signOut}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-foreground hover:bg-muted"
+            className="mt-2 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
           >
-            <LogOut className="h-4 w-4 text-muted-foreground" /> {t("sidebar.signOut")}
+            <IconSignOut className="h-[18px] w-[18px] text-muted-foreground" /> {t("sidebar.signOut")}
           </button>
         </div>
       )}
@@ -251,20 +288,28 @@ function MobileMenu() {
   );
 }
 
-/** Standard page intro: eyebrow, display headline, one-sentence lede. */
-export function PageIntro({ eyebrow, title, body, aside }: { eyebrow: string; title: string; body?: string; aside?: ReactNode }) {
+/** Standard page intro: eyebrow, display headline, one-sentence lede, optional aside. */
+export function PageIntro({
+  eyebrow,
+  title,
+  body,
+  aside,
+  className,
+}: {
+  eyebrow: string;
+  title: string;
+  body?: string;
+  aside?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
+    <div className={cn("mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-10", className)}>
+      <div className="max-w-2xl animate-rise-in">
         <p className="eyebrow">{eyebrow}</p>
-        <h2 className="mt-2 text-[1.6rem] font-extrabold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[1.9rem]">
-          {title}
-        </h2>
-        {body && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>}
+        <h2 className="mt-3 text-headline text-foreground md:text-display-sm">{title}</h2>
+        {body && <p className="mt-3 max-w-prose text-body text-muted-foreground md:text-body-lg">{body}</p>}
       </div>
       {aside}
     </div>
   );
 }
-
-export { Wordmark };

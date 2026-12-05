@@ -61,6 +61,8 @@ flutter:
 
   assets:
     - assets/icon.png
+    # Brand illustrations copied from frontend/public/brand/generated (see assets/README.md).
+    - assets/brand/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

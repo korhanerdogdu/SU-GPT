@@ -73,6 +73,7 @@ class Answer {
     required this.verified,
     this.tables = const [],
     this.crns = const [],
+    this.sources = const [],
     this.kind,
   });
   final String text;
@@ -80,6 +81,9 @@ class Answer {
   final bool verified;
   final List<AnswerTable> tables;
   final List<String> crns;
+
+  /// Source labels the server attached to the answer (`sources`), shown as-is.
+  final List<String> sources;
   final String? kind;
 
   factory Answer.fromJson(Map<String, dynamic> json) {
@@ -90,6 +94,10 @@ class Answer {
       intent: (json['intent'] ?? '') as String,
       verified: confidence is Map && confidence['status'] == 'verified',
       kind: structured is Map ? structured['kind'] as String? : null,
+      sources: [
+        for (final source in (json['sources'] as List? ?? const []))
+          ?_sourceLabel(source),
+      ],
       crns: structured is Map
           ? [
               for (final crn in (structured['crns'] as List? ?? const []))
@@ -104,6 +112,15 @@ class Answer {
           : const [],
     );
   }
+}
+
+String? _sourceLabel(Object? source) {
+  if (source is Map) {
+    final label = source['title'] ?? source['source'] ?? source['name'];
+    return label == null ? null : '$label';
+  }
+  final text = source == null ? '' : '$source'.trim();
+  return text.isEmpty ? null : text;
 }
 
 class Usage {
@@ -322,6 +339,61 @@ class ApiClient {
       });
     final response = await http.Response.fromStream(await _http.send(request));
     return Answer.fromJson(Map<String, dynamic>.from(_decode(response) as Map));
+  }
+
+  /// The same contract as [ask], over `/ask/stream` (NDJSON: one `metadata` event, then
+  /// `token` events, then `done`). [onToken] receives each text delta as it arrives; the
+  /// returned [Answer] carries the full text and metadata. A server that answers with a plain
+  /// JSON body (for example an early refusal) is handled like [ask].
+  Future<Answer> askStream({
+    required String username,
+    required String question,
+    required String sessionId,
+    required void Function(String delta) onToken,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri('/ask/stream'))
+      ..headers.addAll({
+        ..._headers,
+        'Accept': 'application/x-ndjson, application/json',
+      })
+      ..fields.addAll({
+        'question': question,
+        'session_id': sessionId,
+        'username': username,
+      });
+    final response = await _http.send(request);
+    final type = response.headers['content-type'] ?? '';
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        !type.contains('ndjson')) {
+      final full = await http.Response.fromStream(response);
+      return Answer.fromJson(Map<String, dynamic>.from(_decode(full) as Map));
+    }
+    var metadata = <String, dynamic>{};
+    final text = StringBuffer();
+    final lines = response.stream
+        .transform(utf8.decoder)
+        .transform(const LineSplitter());
+    await for (final line in lines) {
+      if (line.trim().isEmpty) continue;
+      final event = jsonDecode(line);
+      if (event is! Map) continue;
+      switch (event['type']) {
+        case 'metadata':
+          if (event['data'] is Map) {
+            metadata = Map<String, dynamic>.from(event['data'] as Map);
+          }
+        case 'token':
+          final delta = '${event['text'] ?? ''}';
+          if (delta.isEmpty) continue;
+          text.write(delta);
+          onToken(delta);
+        case 'error':
+          // The server stops replaying at its deadline; keep what arrived.
+          break;
+      }
+    }
+    return Answer.fromJson({...metadata, 'response': text.toString()});
   }
 
   Future<Usage> usage(String username) async => Usage.fromJson(

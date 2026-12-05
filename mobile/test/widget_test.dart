@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:advisu_mobile/main.dart';
 import 'package:advisu_mobile/state.dart';
 import 'package:flutter/material.dart';
@@ -26,16 +24,6 @@ Future<AppState> pumpApp(
   return state;
 }
 
-Map<String, Object> signedIn({int? expiresAt}) => {
-  'session': jsonEncode({
-    'username': 'student',
-    'role': 'student',
-    'access_token': 'token-1',
-    'expires_at':
-        expiresAt ?? DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
-  }),
-};
-
 void main() {
   testWidgets(
     'signed-out users see the login screen and empty fields are rejected locally',
@@ -44,7 +32,7 @@ void main() {
       await pumpApp(tester, backend);
 
       expect(find.byKey(const Key('sign-in')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('sign-in')));
+      await tapVisible(tester, find.byKey(const Key('sign-in')));
       await tester.pump();
 
       expect(find.byKey(const Key('login-error')), findsOneWidget);
@@ -58,10 +46,7 @@ void main() {
     final backend = FakeBackend()..rejectLogin = true;
     await pumpApp(tester, backend);
 
-    await tester.enterText(find.byKey(const Key('username')), 'student');
-    await tester.enterText(find.byKey(const Key('password')), 'nope');
-    await tester.tap(find.byKey(const Key('sign-in')));
-    await tester.pumpAndSettle();
+    await signInWith(tester, 'student', 'nope');
 
     expect(find.text('Bilgiler geçersiz.'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
@@ -73,24 +58,21 @@ void main() {
       final backend = FakeBackend();
       await pumpApp(tester, backend);
 
-      await tester.enterText(find.byKey(const Key('username')), 'student');
-      await tester.enterText(find.byKey(const Key('password')), 'student');
-      await tester.tap(find.byKey(const Key('sign-in')));
-      await tester.pumpAndSettle();
+      await signInWith(tester, 'student', 'student');
 
       expect(find.byType(NavigationDestination), findsNWidgets(4));
       expect(find.text('Merhaba, Student'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('starter-0')));
+      await tapVisible(tester, find.byKey(const Key('starter-0')));
       await tester.pumpAndSettle();
 
       expect(find.text('Mezuniyet durumumu hesapla'), findsOneWidget);
       expect(find.text('Doğrulandı'), findsOneWidget);
       expect(find.text("CRN'leri kopyala"), findsOneWidget);
-      expect(
-        backend.requests.where((r) => r.url.path == '/ask/'),
-        hasLength(1),
-      );
+      // Chat streams over /ask/stream with the same multipart contract as /ask/.
+      final asks = backend.requests.where((r) => r.url.path == '/ask/stream');
+      expect(asks, hasLength(1));
+      expect(asks.single.headers['content-type'], startsWith('multipart/form-data'));
     },
   );
 

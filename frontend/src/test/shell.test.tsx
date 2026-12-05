@@ -37,22 +37,29 @@ describe("AppShell navigation", () => {
 });
 
 describe("routing", () => {
-  it("sends signed-out visitors to the landing page, whose primary action leads to sign-in", () => {
+  it("sends signed-out visitors to the landing page, whose primary action leads to sign-in", async () => {
     renderApp(<App />, { route: "/profile" });
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mezuniyete ne kaldı?");
+    // Routes are code-split, so the page arrives after its chunk loads.
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toHaveTextContent("Mezuniyete ne kaldı?");
     const cta = screen.getAllByRole("link", { name: /Hemen başla/ });
     expect(cta.length).toBeGreaterThan(0);
     for (const link of cta) expect(link).toHaveAttribute("href", "/login");
   });
 
-  it("treats an expired token as signed out", () => {
+  it("treats an expired token as signed out", async () => {
     localStorage.setItem(
       "su-gpt-auth",
       JSON.stringify({ username: "student", role: "student", accessToken: "t", expiresAt: 1000 }),
     );
     renderApp(<App />, { route: "/" });
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Mezuniyete ne kaldı?");
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toHaveTextContent("Mezuniyete ne kaldı?");
     expect(localStorage.getItem("su-gpt-auth")).toBeNull();
+  });
+
+  it("shows a branded loading state while a route chunk loads, then the sign-in form", async () => {
+    renderApp(<App />, { route: "/login" });
+    expect(await screen.findByRole("heading", { level: 2, name: "Tekrar hoş geldin" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByLabelText("Kullanıcı adı")).toBeInTheDocument();
   });
 });
 

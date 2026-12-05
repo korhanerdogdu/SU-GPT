@@ -1,19 +1,23 @@
-import { Moon, Sun } from "lucide-react";
+import { IconAuto, IconMoon, IconSun } from "@/components/icons";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLocale } from "@/contexts/LocaleContext";
+import { cn } from "@/lib/utils";
+import type { TranslationKey } from "@/localization/resources";
 
-export default function ThemeToggle({ className = "" }: { className?: string }) {
-  const { resolvedTheme, cycleTheme, preference } = useTheme();
+/** Cycles system → light → dark; the glyph shows the current preference, not just the result. */
+export default function ThemeToggle({ className = "", inverse = false }: { className?: string; inverse?: boolean }) {
+  const { cycleTheme, preference } = useTheme();
   const { t } = useLocale();
+  const Glyph = preference === "system" ? IconAuto : preference === "dark" ? IconMoon : IconSun;
   return (
     <button
       type="button"
       onClick={cycleTheme}
-      title={t("theme.title", { preference })}
+      title={t("theme.title", { preference: t(`theme.${preference}` as TranslationKey) })}
       aria-label={t("theme.change")}
-      className={`rounded-lg border border-border bg-background p-2 text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground ${className}`}
+      className={cn("util-btn w-9", inverse && "util-btn-inverse", className)}
     >
-      {resolvedTheme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+      <Glyph key={preference} className="h-[18px] w-[18px] animate-in fade-in spin-in-45 duration-moderate" />
     </button>
   );
 }

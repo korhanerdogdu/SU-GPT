@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowDown, ArrowRight, CornerDownRight, FileCode2, Lock, ShieldX } from "lucide-react";
+import { IconArrowDown, IconArrowRight, IconChevronDown, IconCornerDownRight, IconFileCode, IconLock, IconShieldX } from "@/components/icons";
 import AppShell, { PageIntro } from "@/components/layout/AppShell";
 import { useLocale } from "@/contexts/LocaleContext";
 import audit from "@/data/pipelineAudit.json";
@@ -82,10 +82,10 @@ function Node({ stage, score, last }: { stage: StageInfo; score: number | null; 
     <li className="relative flex">
       <a
         href={`#stage-${stage.id}`}
-        className="group flex w-full flex-col rounded-xl border border-border bg-background p-2.5 transition hover:-translate-y-px hover:border-primary/50 hover:shadow-md"
+        className="group flex w-full flex-col rounded-xl border border-border bg-card p-2.5 transition-[transform,box-shadow,border-color] duration-base ease-standard hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="grid h-6 w-6 place-items-center rounded-md bg-primary/10 font-ledger text-[0.7rem] font-semibold text-primary-emphasis">
+          <span className="grid h-6 w-6 place-items-center rounded-md bg-primary-subtle font-ledger text-[0.7rem] font-semibold text-primary-emphasis">
             {stage.id}
           </span>
           <span className="flex items-center gap-1.5 font-ledger text-[0.7rem] tabular-nums text-muted-foreground">
@@ -96,23 +96,22 @@ function Node({ stage, score, last }: { stage: StageInfo; score: number | null; 
         <span className="mt-2 text-[0.8rem] font-semibold leading-snug text-foreground">{stage.title[locale]}</span>
         {(stage.id === 4 || stage.id === 5) && (
           <span className="mt-1.5 inline-flex items-center gap-1 text-[0.66rem] font-medium text-destructive-emphasis">
-            <ShieldX className="h-3 w-3" /> {t("dev.refuse")}
+            <IconShieldX className="h-3.5 w-3.5" /> {t("dev.refuse")}
           </span>
         )}
         {stage.id === 9 && (
           <span className="mt-1.5 inline-flex items-center gap-1 text-[0.66rem] font-medium text-success">
-            <CornerDownRight className="h-3 w-3" /> {t("dev.earlyExit")}
+            <IconCornerDownRight className="h-3.5 w-3.5" /> {t("dev.earlyExit")}
           </span>
         )}
         {stage.id === 15 && (
           <span className="mt-1.5 inline-flex items-center gap-1 text-[0.66rem] font-medium text-warning">
-            <CornerDownRight className="h-3 w-3" /> {t("dev.abstain")}
+            <IconCornerDownRight className="h-3.5 w-3.5" /> {t("dev.abstain")}
           </span>
         )}
       </a>
       {!last && (
-        <ArrowRight
-          aria-hidden="true"
+        <IconArrowRight
           className="absolute -right-[0.85rem] top-1/2 z-10 hidden h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground sm:block"
         />
       )}
@@ -126,7 +125,7 @@ function Schema({ scores }: { scores: Map<number, number | null> }) {
   return (
     <section aria-labelledby="schema-title" className="surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="schema-title" className="font-display text-lg font-semibold tracking-[-0.015em]">
+        <h3 id="schema-title" className="text-title-lg">
           {t("dev.diagramTitle")}
         </h3>
         <p className="text-xs text-muted-foreground">{t("dev.diagramHint")}</p>
@@ -139,7 +138,7 @@ function Schema({ scores }: { scores: Map<number, number | null> }) {
               <div
                 className={cn(
                   "rounded-2xl border p-3",
-                  phase === "online" ? "border-primary/30 bg-primary/[0.04]" : "border-dashed border-border bg-muted/30",
+                  phase === "online" ? "border-primary/30 bg-primary-subtle/60" : "border-dashed border-border-strong bg-muted/40",
                 )}
               >
                 <p className="eyebrow">{PHASES[phase].title[locale]}</p>
@@ -157,7 +156,7 @@ function Schema({ scores }: { scores: Map<number, number | null> }) {
                 </ol>
               </div>
               {index < phases.length - 1 && (
-                <ArrowDown aria-hidden="true" className="mx-auto my-1 h-4 w-4 text-muted-foreground" />
+                <IconArrowDown className="mx-auto my-1.5 h-4 w-4 text-muted-foreground" />
               )}
             </div>
           );
@@ -183,14 +182,14 @@ function Schema({ scores }: { scores: Map<number, number | null> }) {
 function TechniqueRow({ item }: { item: Technique }) {
   const { t } = useLocale();
   return (
-    <details className="group rounded-xl border border-border bg-background open:bg-card open:shadow-sm">
+    <details className="group rounded-xl border border-border bg-background transition-shadow open:bg-card open:shadow-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-3 [&::-webkit-details-marker]:hidden">
         <span className={cn("rounded-full border px-2 py-0.5 text-[0.66rem] font-semibold", STATUS_CLS[item.status])}>
           {t(STATUS_KEY[item.status])}
         </span>
         <span className="min-w-0 flex-1 basis-56 text-sm font-medium leading-snug text-foreground">{item.technique}</span>
         <ScoreBar score={item.score} />
-        <ArrowDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        <IconChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-base group-open:rotate-180" />
       </summary>
       <div className="space-y-3 border-t border-border px-3.5 py-3.5 text-[0.82rem] leading-relaxed">
         <div>
@@ -238,12 +237,12 @@ function StageSection({ stage, items, score }: { stage: StageInfo; items: Techni
   return (
     <li id={`stage-${stage.id}`} className="relative scroll-mt-4 pl-11 sm:pl-14">
       {/* The numbered stop on the line. */}
-      <span className="absolute left-0 top-0 grid h-8 w-8 place-items-center rounded-full border-2 border-primary-emphasis bg-background font-ledger text-xs font-semibold text-primary-emphasis sm:h-9 sm:w-9">
+      <span className="absolute left-0 top-0 grid h-8 w-8 place-items-center rounded-full bg-shell font-ledger text-xs font-semibold text-white ring-4 ring-background sm:h-9 sm:w-9">
         {stage.id}
       </span>
       <div className="surface p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <h3 className="font-display text-[1.15rem] font-semibold leading-tight tracking-[-0.015em] text-foreground">
+          <h3 className="text-title-lg text-foreground">
             {stage.title[locale]}
           </h3>
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -254,7 +253,7 @@ function StageSection({ stage, items, score }: { stage: StageInfo; items: Techni
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {stage.files.map((file) => (
             <li key={file} className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-ledger text-[0.68rem] text-muted-foreground [overflow-wrap:anywhere]">
-              <FileCode2 className="h-3 w-3 shrink-0" /> {file}
+              <IconFileCode className="h-3.5 w-3.5 shrink-0" /> {file}
             </li>
           ))}
         </ul>
@@ -308,9 +307,9 @@ export default function DevPage() {
 
           <dl className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {stats.map(([label, value, cls]) => (
-              <div key={label} className="surface px-4 py-3 last:col-span-2 sm:last:col-span-1">
-                <dt className="eyebrow">{label}</dt>
-                <dd className={cn("mt-1 font-display text-2xl font-extrabold tabular-nums tracking-[-0.02em]", cls)}>{value}</dd>
+              <div key={label} className="surface px-5 py-4 last:col-span-2 sm:last:col-span-1">
+                <dt className="eyebrow eyebrow-plain">{label}</dt>
+                <dd className={cn("mt-2 font-display text-[2rem] font-extrabold leading-none tabular-nums tracking-[-0.03em]", cls)}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -318,8 +317,9 @@ export default function DevPage() {
           <Schema scores={scores} />
 
           {(["offline", "online", "eval"] as Phase[]).map((phase) => (
-            <section key={phase} className="mt-10">
-              <h3 className="font-display text-[1.35rem] font-extrabold tracking-[-0.02em]">{PHASES[phase].title[locale]}</h3>
+            <section key={phase} className="mt-14">
+              <p className="eyebrow">{t("dev.phase")}</p>
+              <h3 className="mt-2 text-headline">{PHASES[phase].title[locale]}</h3>
               <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{PHASES[phase].body[locale]}</p>
               {/* The line the question travels along; each stage is a stop on it. */}
               <ol className="relative mt-5 space-y-4 before:absolute before:bottom-2 before:left-4 before:top-2 before:w-px before:bg-border sm:before:left-[1.1rem]">
@@ -331,12 +331,12 @@ export default function DevPage() {
           ))}
 
           <section className="mt-12" aria-labelledby="roadmap-title">
-            <h3 id="roadmap-title" className="font-display text-[1.35rem] font-extrabold tracking-[-0.02em]">{t("dev.roadmapTitle")}</h3>
+            <h3 id="roadmap-title" className="text-headline">{t("dev.roadmapTitle")}</h3>
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{t("dev.roadmapBody")}</p>
             <ol className="mt-5 grid gap-3 md:grid-cols-2">
               {ROADMAP.map((item, index) => (
                 <li key={item.title.en} className="surface flex gap-3.5 p-4">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg brand-gradient font-ledger text-sm font-semibold text-[#081A33]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent font-ledger text-sm font-semibold text-accent-foreground">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
@@ -350,7 +350,7 @@ export default function DevPage() {
                       <span>{t("dev.effort")} {item.effort}</span>
                       {item.blocked && (
                         <span className="inline-flex items-center gap-1 text-warning">
-                          <Lock className="h-3 w-3" /> {t("dev.blocked")}
+                          <IconLock className="h-3.5 w-3.5" /> {t("dev.blocked")}
                         </span>
                       )}
                     </p>

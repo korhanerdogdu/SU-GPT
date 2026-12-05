@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { IconArrowUp } from "@/components/icons";
+import { usePrefersReducedMotion } from "@/hooks/motion";
+import { cn } from "@/lib/utils";
 import { useLocale } from "@/contexts/LocaleContext";
 import { sampleQuestions } from "@/lib/sample-questions";
 
@@ -64,21 +66,8 @@ function useTypedQuestion(questions: readonly string[], enabled: boolean) {
   return { text, index };
 }
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
 /** The signature: the product's own composer, asking the product's own questions. */
-export default function AskDemo() {
+export default function AskDemo({ inverse = false, showLabel = true }: { inverse?: boolean; showLabel?: boolean }) {
   const { locale, t } = useLocale();
   const reduced = usePrefersReducedMotion();
   const questions = useMemo(() => sampleQuestions(locale), [locale]);
@@ -90,23 +79,28 @@ export default function AskDemo() {
 
   return (
     <div className="w-full max-w-xl">
-      <p className="font-ledger text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">
-        {t("login.askLabel")}
-      </p>
+      {showLabel && (
+        <p className={cn("eyebrow", inverse && "text-inverse-muted")}>{t("login.askLabel")}</p>
+      )}
 
-      <div className="mt-3 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-lg shadow-black/5">
-        <p className="flex min-h-[2.75rem] min-w-0 flex-1 items-center text-[1.02rem] leading-snug text-foreground">
+      <div
+        className={cn(
+          "mt-3 flex items-center gap-3 rounded-2xl border px-4 py-3",
+          inverse ? "border-white/10 bg-white/[0.06] backdrop-blur" : "border-border bg-card shadow-md",
+        )}
+      >
+        <p className={cn("flex min-h-[2.75rem] min-w-0 flex-1 items-center text-[1.02rem] leading-snug", inverse ? "text-white" : "text-foreground")}>
           {text}
           <span
             aria-hidden="true"
-            className="ml-[3px] inline-block h-[1.15em] w-[2px] translate-y-[0.22em] bg-brand-amber motion-safe:animate-pulse"
+            className="ml-[3px] inline-block h-[1.15em] w-[2px] translate-y-[0.22em] bg-accent motion-safe:animate-pulse"
           />
         </p>
         <span
           aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"
+          className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", inverse ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground")}
         >
-          <ArrowUp className="h-4 w-4" />
+          <IconArrowUp className="h-4 w-4" strokeWidth={2} />
         </span>
       </div>
 
@@ -117,9 +111,10 @@ export default function AskDemo() {
         {questions.map((question, dot) => (
           <span
             key={question}
-            className={`h-[3px] rounded-full transition-all duration-300 ${
-              dot === index ? "w-6 bg-brand-amber" : "w-2.5 bg-border"
-            }`}
+            className={cn(
+              "h-[3px] rounded-full transition-all duration-moderate ease-standard",
+              dot === index ? "w-6 bg-accent" : inverse ? "w-2.5 bg-white/20" : "w-2.5 bg-border-strong",
+            )}
           />
         ))}
       </div>
@@ -128,7 +123,10 @@ export default function AskDemo() {
         {upNext.map((question) => (
           <span
             key={question}
-            className="max-w-full truncate rounded-full border border-border bg-card/60 px-3 py-1.5 text-[0.78rem] text-muted-foreground backdrop-blur-sm"
+            className={cn(
+              "max-w-full truncate rounded-full border px-3 py-1.5 text-[0.78rem]",
+              inverse ? "border-white/10 bg-white/[0.04] text-inverse-muted" : "border-border bg-card/60 text-muted-foreground",
+            )}
           >
             {question}
           </span>

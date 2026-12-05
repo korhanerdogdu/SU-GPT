@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../design/icons.dart';
+import '../design/motion.dart';
+import '../design/theme.dart';
+import '../design/tokens.dart';
 import '../state.dart';
 import '../widgets/answer_view.dart';
 import '../widgets/logo.dart';
+import '../widgets/ui.dart';
 
 /// The deterministic schedule planner, one tap away. The timetable is built by the backend's
 /// schedule engine (no model call); this screen only asks for it and lays out the result.
@@ -36,11 +41,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       if (mounted) setState(() => _answer = answer);
     } on ApiException catch (error) {
       if (app.handleAuthFailure(error)) return;
-      if (mounted) {
-        setState(
-          () => _error = app.t(error.status == 429 ? 'limitReached' : 'error'),
-        );
-      }
+      if (mounted) setState(() => _error = app.t(error.status == 429 ? 'limitReached' : 'error'));
     } catch (_) {
       if (mounted) setState(() => _error = app.t('offline'));
     } finally {
@@ -51,84 +52,82 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final theme = Theme.of(context);
+    final c = context.colors;
     final answer = _answer;
-    return Scaffold(
-      appBar: AppBar(title: Text(app.t('scheduleTitle'))),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+    final button = FilledButton(
+      key: const Key('build-schedule'),
+      onPressed: _busy ? null : _build,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (answer == null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        Icons.calendar_month_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      app.t('scheduleEmpty'),
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      app.t('scheduleEmptyBody'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: AnswerView(text: answer.text, answer: answer),
-              ),
-            ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-          ],
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            key: const Key('build-schedule'),
-            onPressed: _busy ? null : _build,
-            icon: _busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.auto_awesome_rounded),
-            label: Text(
-              app.t(answer == null ? 'scheduleBuild' : 'scheduleRebuild'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Center(child: Eyebrow(app.t('deterministic'))),
+          _busy ? const ButtonSpinner() : AdvisuIcon(answer == null ? AdvisuIcons.spark : AdvisuIcons.reset, size: 20),
+          const SizedBox(width: AdvisuSpace.s2),
+          Flexible(child: Text(app.t(answer == null ? 'scheduleBuild' : 'scheduleRebuild'))),
         ],
+      ),
+    );
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: PageBody(
+          children: [
+            PageIntro(eyebrow: app.t('scheduleEyebrow'), title: app.t('scheduleTitle'), lede: app.t('scheduleLede')),
+            AnimatedSwitcher(
+              duration: Motion.of(context).fade(AdvisuMotion.base),
+              child: answer == null
+                  ? EmptyState(
+                      key: const Key('schedule-empty'),
+                      icon: AdvisuIcons.calendar,
+                      title: app.t('scheduleEmpty'),
+                      body: app.t('scheduleEmptyBody'),
+                    )
+                  : SurfaceCard(
+                      key: const Key('schedule-result'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              BrandMark(size: 24, thinking: _busy),
+                              const SizedBox(width: AdvisuSpace.s2),
+                              Text(
+                                'adviSU',
+                                style: AdvisuType.label.copyWith(color: c.foreground, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(width: AdvisuSpace.s2),
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: answer.verified
+                                      ? StatusChip(label: app.t('verified'), tone: Tone.success, icon: AdvisuIcons.shieldCheck)
+                                      : const SizedBox.shrink(),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AdvisuSpace.s3),
+                          AnswerView(text: answer.text, answer: answer),
+                        ],
+                      ),
+                    ),
+            ),
+            if (_error != null) ...[const SizedBox(height: AdvisuSpace.s4), InlineNotice(_error!)],
+            const SizedBox(height: AdvisuSpace.s5),
+            button,
+            const SizedBox(height: AdvisuSpace.s3),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AdvisuIcon(AdvisuIcons.shieldCheck, size: AdvisuIconMetrics.sizeSm, color: c.secondaryEmphasis),
+                const SizedBox(width: AdvisuSpace.s2),
+                Flexible(
+                  child: Text(app.t('deterministic'), style: AdvisuType.caption.copyWith(color: c.foregroundMuted)),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

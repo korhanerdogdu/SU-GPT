@@ -1,12 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ClipboardCheck, FileSpreadsheet, Layers, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import AppShell, { PageIntro } from "@/components/layout/AppShell";
+import { Bar, EmptyState, Metric, Pill, ProgressRing, SectionHeader } from "@/components/ui/kit";
+import {
+  IconArrowRight,
+  IconAudit,
+  IconChevronDown,
+  IconLayers,
+  IconSheet,
+  IconShieldCheck,
+  IconSpinner,
+} from "@/components/icons";
 import { useLocale } from "@/contexts/LocaleContext";
-import { exportAuditXlsx } from "@/lib/export-xlsx";
 import {
   getCurricula,
   getDegreeAudit,
@@ -16,9 +24,28 @@ import {
   type DegreeAudit,
 } from "@/lib/api";
 
-const selectCls =
-  "w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground outline-none " +
-  "focus:border-primary focus:ring-2 focus:ring-primary/15";
+function Select({ label, hint, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="text-label text-foreground">{label}</span>
+      <span className="relative mt-2 block">
+        <select
+          {...props}
+          className="h-11 w-full appearance-none rounded-xl border border-border-strong bg-card pl-3.5 pr-10 text-sm text-foreground shadow-xs outline-none transition-[border-color,box-shadow] duration-fast hover:border-primary/40 focus:border-ring focus:ring-4 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {children}
+        </select>
+        <IconChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      </span>
+      {hint && <span className="mt-1.5 block text-caption text-muted-foreground">{hint}</span>}
+    </label>
+  );
+}
+
+function prettyCategory(value: string) {
+  const text = value.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -46,15 +73,12 @@ export default function ProfilePage() {
       .catch(() => {});
   }, [username]);
 
-  const programs = useMemo(
-    () => Array.from(new Set(majors.map((m) => m.program))).sort(),
-    [majors],
-  );
+  const programs = useMemo(() => Array.from(new Set(majors.map((m) => m.program))).sort(), [majors]);
   const termsForMajor = useMemo(
     () => majors.filter((m) => m.program === major).sort((a, b) => a.curriculum_term.localeCompare(b.curriculum_term)),
     [majors, major],
   );
-  const degreeCode = termsForMajor.find((t) => t.curriculum_term === curriculumTerm)?.degree_code ?? null;
+  const degreeCode = termsForMajor.find((row) => row.curriculum_term === curriculumTerm)?.degree_code ?? null;
 
   async function handleSave() {
     if (!major || !curriculumTerm) {
@@ -89,172 +113,221 @@ export default function ProfilePage() {
     }
   }
 
+  async function exportAudit(current: DegreeAudit) {
+    const { exportAuditXlsx } = await import("@/lib/export-xlsx");
+    exportAuditXlsx(current, username);
+  }
+
+  const completed = audit?.completed_su_credits ?? 0;
+  const total = audit?.total_min_su_credits ?? 0;
+  const remaining = Math.max(0, total - completed);
+  const categories = audit?.categories ?? [];
+  const doneCategories = categories.filter((c) => !c.remaining_su_credits).length;
+
   return (
     <AppShell title={t("profile.title")}>
       <div className="brand-wash min-h-full">
-        <div className="mx-auto max-w-5xl px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+        <div className="mx-auto max-w-page px-4 pb-16 pt-8 sm:px-6 md:pt-12">
           <PageIntro eyebrow={t("profile.eyebrow")} title={t("profile.heroTitle")} body={t("profile.heroBody")} />
 
-          <div className="grid gap-6 md:grid-cols-2">
-        {/* Profile form */}
-        <section className="surface p-4 sm:p-5">
-          <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
-              <Layers className="h-4 w-4" />
-            </span>
-            {t("profile.curriculum")}
-          </h2>
-          <div className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium">{t("profile.major")}</label>
-              <select className={selectCls} value={major} onChange={(e) => { setMajor(e.target.value); setCurriculumTerm(""); }}>
-                <option value="">{t("profile.selectMajor")}</option>
-                {programs.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">{t("profile.term")}</label>
-              <select className={selectCls} value={curriculumTerm} onChange={(e) => setCurriculumTerm(e.target.value)} disabled={!major}>
-                <option value="">{t("profile.selectTerm")}</option>
-                {termsForMajor.map((t) => (
-                  <option key={t.curriculum_term} value={t.curriculum_term}>
-                    {t.admit_term_label || t.curriculum_term} · {t.total_min_su_credits} SU
-                  </option>
-                ))}
-              </select>
-              {degreeCode && <p className="mt-1 text-xs text-muted-foreground">{t("profile.degreeCode", { code: degreeCode })}</p>}
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">{t("profile.year")}</label>
-              <select
-                className={selectCls}
-                value={academicYear}
-                onChange={(e) => setAcademicYear(e.target.value)}
-              >
-                <option value="">{t("profile.yearUnknown")}</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8].map((year) => (
-                  <option key={year} value={year}>{year}</option>
-                ))}
-              </select>
-            </div>
-            <Button onClick={handleSave} disabled={saving} className="w-full">
-              {saving ? <Loader2 className="mr-2 animate-spin" size={16} /> : null} {t("profile.save")}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              {t("profile.contract")}
-            </p>
-          </div>
-        </section>
-
-        {/* Audit */}
-        <section className="surface p-4 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
-                <ClipboardCheck className="h-4 w-4" />
-              </span>
-              {t("profile.audit")}
-            </h2>
-            <div className="flex items-center gap-2">
-              {audit && audit.categories && (
-                <Button
-                  onClick={() => exportAuditXlsx(audit, username)}
-                  variant="outline"
-                  size="sm"
-                  className="border-success text-success hover:bg-success/10"
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+            {/* ── Curriculum: the contract the audit reads */}
+            <section className="surface p-5 sm:p-6 lg:sticky lg:top-6">
+              <SectionHeader icon={IconLayers} title={t("profile.curriculum")} hint={t("profile.curriculumHint")} />
+              <div className="mt-6 space-y-5">
+                <Select
+                  label={t("profile.major")}
+                  value={major}
+                  onChange={(e) => {
+                    setMajor(e.target.value);
+                    setCurriculumTerm("");
+                  }}
                 >
-                  <FileSpreadsheet className="mr-1.5" size={15} /> Excel
+                  <option value="">{t("profile.selectMajor")}</option>
+                  {programs.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  label={t("profile.term")}
+                  value={curriculumTerm}
+                  onChange={(e) => setCurriculumTerm(e.target.value)}
+                  disabled={!major}
+                  hint={degreeCode ? t("profile.degreeCode", { code: degreeCode }) : undefined}
+                >
+                  <option value="">{t("profile.selectTerm")}</option>
+                  {termsForMajor.map((row) => (
+                    <option key={row.curriculum_term} value={row.curriculum_term}>
+                      {row.admit_term_label || row.curriculum_term} · {row.total_min_su_credits} SU
+                    </option>
+                  ))}
+                </Select>
+                <Select label={t("profile.year")} value={academicYear} onChange={(e) => setAcademicYear(e.target.value)}>
+                  <option value="">{t("profile.yearUnknown")}</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </Select>
+                <Button onClick={handleSave} disabled={saving} variant="outline" className="w-full">
+                  {saving && <IconSpinner className="animate-spin" />} {t("profile.save")}
                 </Button>
-              )}
-              <Button onClick={handleAudit} disabled={auditing} variant="outline" className="border-primary-emphasis text-primary-emphasis">
-                {auditing ? <Loader2 className="mr-2 animate-spin" size={16} /> : null} {t("profile.runAudit")}
-              </Button>
-            </div>
-          </div>
-
-          {!audit && (
-            <p className="text-sm text-muted-foreground">
-              {t("profile.auditHelpBefore")}{" "}
-              <Link to="/courses" className="font-medium text-primary-emphasis underline">
-                {t("profile.auditHelpLink")}
-              </Link>{" "}
-              {t("profile.auditHelpAfter")}
-            </p>
-          )}
-
-          {audit && audit.reliability === "unavailable" && (
-            <p className="rounded-md bg-warning/10 p-3 text-sm text-warning">{audit.message}</p>
-          )}
-
-          {audit && audit.categories && (
-            <div className="space-y-3">
-              {/* Headline number first, then the bar: the one thing a student came to see. */}
-              <div className="rounded-xl border border-border bg-background p-4">
-                <div className="flex items-end gap-2">
-                  <span className="font-display text-[2.6rem] font-extrabold leading-none tracking-[-0.03em] text-foreground tabular-nums">
-                    {audit.completed_su_credits}
-                  </span>
-                  <span className="pb-1 text-sm text-muted-foreground">{t("profile.suCredits", { total: audit.total_min_su_credits ?? "—" })}</span>
-                  <span className={`mb-1 ml-auto rounded-full px-2.5 py-1 text-xs font-semibold ${audit.status === "complete" ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}>
-                    {audit.status === "complete" ? t("profile.statusComplete") : t("profile.statusIncomplete")}
-                  </span>
-                </div>
-                <div
-                  className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={audit.total_min_su_credits ?? 100}
-                  aria-valuenow={audit.completed_su_credits ?? 0}
-                >
-                  <div
-                    className="brand-gradient h-full rounded-full transition-[width] duration-500"
-                    style={{ width: `${Math.min(100, ((audit.completed_su_credits ?? 0) / (audit.total_min_su_credits || 1)) * 100)}%` }}
-                  />
-                </div>
+                <p className="flex gap-2 rounded-xl bg-muted/60 p-3 text-caption text-muted-foreground">
+                  <IconShieldCheck className="mt-px h-4 w-4 shrink-0 text-secondary-emphasis" />
+                  {t("profile.contract")}
+                </p>
               </div>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="py-2 font-medium">{t("profile.category")}</th><th className="text-right font-medium">{t("profile.done")}</th><th className="text-right font-medium">{t("profile.need")}</th><th className="text-right font-medium">{t("profile.remaining")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audit.categories.map((c) => (
-                    <tr key={c.category} className="border-b border-border/60">
-                      <td className="py-2 capitalize">{c.category.replace(/_/g, " ")}</td>
-                      <td className="text-right tabular-nums">{c.completed_su_credits}</td>
-                      <td className="text-right tabular-nums text-muted-foreground">{c.required_su_credits ?? "—"}</td>
-                      <td className={`text-right tabular-nums ${c.remaining_su_credits ? "font-semibold text-primary-emphasis" : "text-success"}`}>
-                        {c.remaining_su_credits ?? "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {audit.ects_requirements && audit.ects_requirements.length > 0 && (
-                <div className="space-y-1 rounded-xl bg-muted/50 px-3 py-2.5 text-sm">
-                  {audit.ects_requirements.map((e) => (
-                    <div key={e.category} className="flex justify-between">
-                      <span className="capitalize">{e.category.replace(/_/g, " ")} ECTS</span>
-                      <span>
-                        {e.completed_ects} / {e.required_ects}
-                        <span className={e.remaining_ects ? "ml-2 text-primary-emphasis" : "ml-2 text-success"}>
-                          ({t("profile.left", { count: e.remaining_ects })})
-                        </span>
-                      </span>
+            </section>
+
+            {/* ── Audit: the one number the student came for */}
+            <section className="surface overflow-hidden" aria-busy={auditing}>
+              <div className="border-b border-border p-5 sm:p-6">
+                <SectionHeader
+                  icon={IconAudit}
+                  title={t("profile.audit")}
+                  hint={t("profile.auditHint")}
+                  actions={
+                    <>
+                      {audit?.categories && (
+                        <Button onClick={() => void exportAudit(audit)} variant="ghost" size="sm">
+                          <IconSheet /> Excel
+                        </Button>
+                      )}
+                      <Button onClick={handleAudit} disabled={auditing} size="sm" className="group">
+                        {auditing ? <IconSpinner className="animate-spin" /> : null}
+                        {t("profile.runAudit")}
+                        {!auditing && <IconArrowRight className="transition-transform group-hover:translate-x-0.5" />}
+                      </Button>
+                    </>
+                  }
+                />
+              </div>
+
+              <div className="p-5 sm:p-6">
+                {!audit && !auditing && (
+                  <EmptyState
+                    icon={IconAudit}
+                    title={t("profile.auditEmptyTitle")}
+                    body={`${t("profile.auditHelpBefore")} ${t("profile.auditHelpLink")} ${t("profile.auditHelpAfter")}`}
+                    action={
+                      <Link to="/courses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-emphasis hover:underline">
+                        {t("profile.auditHelpLink")} <IconArrowRight className="h-4 w-4" />
+                      </Link>
+                    }
+                  />
+                )}
+
+                {auditing && (
+                  <div className="flex animate-pulse flex-col gap-6 sm:flex-row sm:items-center" role="status" aria-label={t("common.loading")}>
+                    <div className="h-[168px] w-[168px] rounded-full border-[14px] border-muted" />
+                    <div className="flex-1 space-y-3">
+                      <div className="h-3 w-1/3 rounded-full bg-muted" />
+                      <div className="h-10 w-1/2 rounded-xl bg-muted" />
+                      <div className="h-3 w-2/3 rounded-full bg-muted" />
                     </div>
-                  ))}
-                </div>
-              )}
-              {audit.missing_required_courses && audit.missing_required_courses.length > 0 && (
-                <p className="text-sm"><span className="font-medium">{t("profile.missing")}</span> {audit.missing_required_courses.join(", ")}</p>
-              )}
-              <p className="text-xs text-muted-foreground">{t("profile.reliability", { value: audit.reliability })}</p>
-            </div>
-          )}
-        </section>
+                  </div>
+                )}
+
+                {audit && audit.reliability === "unavailable" && (
+                  <p className="flex gap-2.5 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-foreground">
+                    <IconShieldCheck className="h-5 w-5 shrink-0 text-warning" />
+                    {audit.message}
+                  </p>
+                )}
+
+                {audit && audit.categories && (
+                  <div className="space-y-8 animate-rise-in">
+                    <div className="flex flex-col items-center gap-8 sm:flex-row sm:items-center">
+                      <ProgressRing value={completed} max={total || 1} label={t("profile.audit")}>
+                        <span>
+                          <span className="block font-display text-[2.75rem] font-extrabold leading-none tracking-[-0.04em] tabular">
+                            {completed}
+                          </span>
+                          <span className="mt-1 block font-ledger text-xs text-muted-foreground">/ {total || "—"} SU</span>
+                        </span>
+                      </ProgressRing>
+                      <div className="w-full flex-1">
+                        <Pill tone={audit.status === "complete" ? "success" : "accent"}>
+                          {audit.status === "complete" ? t("profile.statusComplete") : t("profile.statusIncomplete")}
+                        </Pill>
+                        <dl className="mt-5 grid grid-cols-2 gap-6">
+                          <Metric label={t("profile.remaining")} value={remaining} unit="SU" tone={remaining ? "primary" : "secondary"} />
+                          <Metric label={t("profile.categoriesDone")} value={`${doneCategories}/${categories.length}`} />
+                        </dl>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="eyebrow">{t("profile.category")}</p>
+                      <ul className="mt-4 divide-y divide-border">
+                        {categories.map((c) => {
+                          const need = c.required_su_credits ?? 0;
+                          const done = c.completed_su_credits ?? 0;
+                          return (
+                            <li key={c.category} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5">
+                              <span className="text-sm font-medium text-foreground">{prettyCategory(c.category)}</span>
+                              <span className="flex items-center gap-3 font-ledger text-xs tabular">
+                                <span className="text-muted-foreground">
+                                  {done}/{c.required_su_credits ?? "—"}
+                                </span>
+                                {c.remaining_su_credits ? (
+                                  <Pill tone="primary">{t("profile.left", { count: c.remaining_su_credits })}</Pill>
+                                ) : (
+                                  <Pill tone="secondary">{t("profile.statusComplete")}</Pill>
+                                )}
+                              </span>
+                              <div className="col-span-2">
+                                <Bar value={done} max={need || done || 1} tone={c.remaining_su_credits ? "brand" : "done"} />
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+
+                    {audit.ects_requirements && audit.ects_requirements.length > 0 && (
+                      <div className="rounded-2xl bg-muted/50 p-4">
+                        <p className="eyebrow eyebrow-plain">ECTS</p>
+                        <ul className="mt-3 space-y-2 text-sm">
+                          {audit.ects_requirements.map((e) => (
+                            <li key={e.category} className="flex justify-between gap-4">
+                              <span>{prettyCategory(e.category)}</span>
+                              <span className="font-ledger text-xs tabular">
+                                {e.completed_ects} / {e.required_ects}
+                                <span className={e.remaining_ects ? "ml-2 text-primary-emphasis" : "ml-2 text-secondary-emphasis"}>
+                                  ({t("profile.left", { count: e.remaining_ects })})
+                                </span>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {audit.missing_required_courses && audit.missing_required_courses.length > 0 && (
+                      <div>
+                        <p className="eyebrow">{t("profile.missing")}</p>
+                        <ul className="mt-3 flex flex-wrap gap-1.5">
+                          {audit.missing_required_courses.map((code) => (
+                            <li key={code} className="rounded-lg border border-border bg-card px-2 py-1 font-ledger text-xs text-foreground">
+                              {code}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <p className="flex items-center gap-2 border-t border-border pt-4 text-caption text-muted-foreground">
+                      <IconShieldCheck className="h-4 w-4 text-secondary-emphasis" />
+                      {t("profile.reliability", { value: audit.reliability })}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       </div>

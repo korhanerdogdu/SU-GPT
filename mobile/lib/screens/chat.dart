@@ -1,9 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../api.dart';
+import '../design/icons.dart';
+import '../design/motion.dart';
+import '../design/theme.dart';
+import '../design/tokens.dart';
 import '../state.dart';
 import '../widgets/answer_view.dart';
 import '../widgets/logo.dart';
+import '../widgets/ui.dart';
+import '../widgets/usage_meter.dart';
+
+const spotChatAsset = 'assets/brand/spot-chat.webp';
 
 class _Turn {
   _Turn({required this.fromUser, required this.text, this.pending = false});
@@ -20,7 +31,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateMixin {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Turn> _turns = [];
@@ -28,6 +39,15 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _busy = false;
   Usage? _usage;
   bool _loaded = false;
+
+  /// 0…1 "lift" of the app-bar mark: rises with scroll speed, springs back when scrolling stops.
+  late final AnimationController _lift = AnimationController(vsync: this);
+
+  @override
+  void initState() {
+    super.initState();
+    _input.addListener(_onInputChanged);
+  }
 
   @override
   void didChangeDependencies() {
@@ -40,9 +60,26 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
-    _input.dispose();
+    _input
+      ..removeListener(_onInputChanged)
+      ..dispose();
     _scroll.dispose();
+    _lift.dispose();
     super.dispose();
+  }
+
+  void _onInputChanged() => setState(() {});
+
+  bool _onScroll(ScrollNotification notification) {
+    if (!Motion.of(context).ambient || notification.depth != 0) return false;
+    if (notification is ScrollUpdateNotification && notification.scrollDelta != null) {
+      final target = math.min(1.0, notification.scrollDelta!.abs() / 14);
+      if (target > _lift.value) _lift.value = target;
+    } else if (notification is ScrollEndNotification ||
+        (notification is UserScrollNotification && notification.direction == ScrollDirection.idle)) {
+      _lift.animateTo(0, duration: AdvisuMotion.slow, curve: AdvisuMotion.spring);
+    }
+    return false;
   }
 
   Future<void> _refreshUsage() async {
@@ -72,10 +109,16 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _scrollToEnd();
     try {
-      final answer = await app.api.ask(
+      final answer = await app.api.askStream(
         username: session.username,
         question: question,
         sessionId: _sessionId,
+        onToken: (delta) {
+          if (!mounted) return;
+          final follow = _nearBottom;
+          setState(() => reply.text += delta);
+          if (follow) _scrollToEnd(jump: true);
+        },
       );
       reply
         ..text = answer.text
@@ -95,14 +138,18 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _scrollToEnd() {
+  bool get _nearBottom =>
+      !_scroll.hasClients || _scroll.position.maxScrollExtent - _scroll.offset < AdvisuSpace.s20;
+
+  void _scrollToEnd({bool jump = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
+      if (!mounted || !_scroll.hasClients) return;
+      final end = _scroll.position.maxScrollExtent;
+      final duration = Motion.of(context).moderate;
+      if (jump || duration == Duration.zero) {
+        _scroll.jumpTo(end);
+      } else {
+        _scroll.animateTo(end, duration: duration, curve: AdvisuMotion.decelerate);
       }
     });
   }
@@ -118,48 +165,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (session == null) return;
     final picked = await showModalBottomSheet<ConversationSummary>(
       context: context,
-      showDragHandle: true,
-      builder: (context) => FutureBuilder<List<ConversationSummary>>(
-        future: app.api.conversations(session.username),
-        builder: (context, snapshot) {
-          final items = snapshot.data ?? const <ConversationSummary>[];
-          return SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [
-                Text(
-                  app.t('history'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                if (snapshot.connectionState != ConnectionState.done)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(app.t('noHistory')),
-                  )
-                else
-                  for (final item in items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.chat_bubble_outline_rounded),
-                      title: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => Navigator.pop(context, item),
-                    ),
-              ],
-            ),
-          );
-        },
-      ),
+      isScrollControlled: true,
+      builder: (context) => _HistorySheet(app: app, future: app.api.conversations(session.username)),
     );
     if (picked == null || !mounted) return;
     try {
@@ -168,10 +175,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _sessionId = picked.sessionId;
         _turns
           ..clear()
-          ..addAll([
-            for (final message in messages)
-              _Turn(fromUser: message.fromUser, text: message.text),
-          ]);
+          ..addAll([for (final message in messages) _Turn(fromUser: message.fromUser, text: message.text)]);
       });
       _scrollToEnd();
     } catch (error) {
@@ -182,284 +186,366 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final theme = Theme.of(context);
-    final usage = _usage;
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 16,
-        title: const FittedBox(
+        title: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Logo(markSize: 30, fontSize: 21),
+          child: Logo(
+            markSize: 32,
+            fontSize: 20,
+            interactive: true,
+            thinking: _busy,
+            scrollProgress: _lift,
+            semanticLabel: app.t('logoLabel'),
+          ),
         ),
         actions: [
-          if (usage != null && !usage.exempt)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Center(
-                child: Tooltip(
-                  message: app.t('dailyLimit', {
-                    'remaining': usage.remaining,
-                    'limit': usage.limit,
-                  }),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: theme.colorScheme.outline),
-                    ),
-                    child: Text(
-                      '${usage.remaining}/${usage.limit}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          UsageMeter(usage: _usage),
           IconButton(
+            key: const Key('history'),
             tooltip: app.t('history'),
             onPressed: _openHistory,
-            icon: const Icon(Icons.history_rounded),
+            icon: const AdvisuIcon(AdvisuIcons.history),
           ),
           IconButton(
+            key: const Key('new-chat'),
             tooltip: app.t('newChat'),
-            onPressed: _newChat,
-            icon: const Icon(Icons.edit_square),
+            onPressed: _busy ? null : _newChat,
+            icon: const AdvisuIcon(AdvisuIcons.newChat),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: AdvisuSpace.s1),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(color: context.colors.border),
+        ),
       ),
       body: Column(
         children: [
           Expanded(
-            child: _turns.isEmpty ? _empty(app, theme) : _thread(app, theme),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: AnimatedSwitcher(
+                duration: Motion.of(context).fade(AdvisuMotion.base),
+                switchInCurve: AdvisuMotion.decelerate,
+                switchOutCurve: AdvisuMotion.accelerate,
+                child: _turns.isEmpty ? _empty(app) : _thread(app),
+              ),
+            ),
           ),
-          _composer(app, theme),
+          _composer(app),
         ],
       ),
     );
   }
 
-  Widget _empty(AppState app, ThemeData theme) {
+  Widget _empty(AppState app) {
+    final colors = context.colors;
     final name = app.session?.username ?? '';
-    final display = name.isEmpty
-        ? ''
-        : '${name[0].toUpperCase()}${name.substring(1)}';
-    const icons = [
-      Icons.school_outlined,
-      Icons.calendar_month_outlined,
-      Icons.checklist_rounded,
-      Icons.trending_up_rounded,
-    ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
+    final display = name.isEmpty ? '' : '${name[0].toUpperCase()}${name.substring(1)}';
+    const icons = [AdvisuIcons.audit, AdvisuIcons.listCheck, AdvisuIcons.calendar, AdvisuIcons.trend];
+    return PageBody(
+      key: const Key('chat-empty'),
       children: [
-        const Center(child: LogoMark(size: 60)),
-        const SizedBox(height: 16),
-        Text(
-          app.t('hello', {'name': display}),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineMedium,
+        const SizedBox(height: AdvisuSpace.s4),
+        const Center(child: PrintFrame(asset: spotChatAsset, aspectRatio: 1, maxHeight: 136, padding: AdvisuSpace.s1, zoom: 1.45)),
+        const SizedBox(height: AdvisuSpace.s6),
+        Semantics(
+          header: true,
+          child: Text(
+            app.t('hello', {'name': display}),
+            textAlign: TextAlign.center,
+            style: AdvisuType.headline.copyWith(color: colors.foreground),
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AdvisuSpace.s2),
         Text(
           app.t('helloSub'),
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            height: 1.4,
-          ),
+          style: AdvisuType.body.copyWith(color: colors.foregroundMuted),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AdvisuSpace.s8),
+        Eyebrow(app.t('startersHeading')),
+        const SizedBox(height: AdvisuSpace.s3),
         for (var i = 0; i < 4; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
-              color: theme.colorScheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.colorScheme.outline),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                key: Key('starter-$i'),
-                onTap: _busy ? null : () => _send(app.t('starter${i + 1}')),
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(
-                    icons[i],
-                    color: theme.colorScheme.primary,
-                    size: 20,
-                  ),
-                ),
-                title: Text(
-                  app.t('starter${i + 1}'),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-                trailing: Icon(
-                  Icons.north_east_rounded,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+            padding: const EdgeInsets.only(bottom: AdvisuSpace.s2),
+            child: _StarterCard(
+              key: Key('starter-$i'),
+              icon: icons[i],
+              label: app.t('starter${i + 1}'),
+              onTap: _busy ? null : () => _send(app.t('starter${i + 1}')),
             ),
           ),
+        const SizedBox(height: AdvisuSpace.s4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AdvisuIcon(AdvisuIcons.globe, size: AdvisuIconMetrics.sizeSm, color: colors.foregroundMuted),
+            const SizedBox(width: AdvisuSpace.s2),
+            Flexible(
+              child: Text(app.t('answerLanguage'), style: AdvisuType.caption.copyWith(color: colors.foregroundMuted)),
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  Widget _thread(AppState app, ThemeData theme) {
+  Widget _thread(AppState app) {
+    final margin = pageMargin(context);
     return ListView.builder(
+      key: const Key('chat-thread'),
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: EdgeInsets.fromLTRB(margin, AdvisuSpace.s4, margin, AdvisuSpace.s4),
       itemCount: _turns.length,
       itemBuilder: (context, index) {
         final turn = _turns[index];
-        if (turn.fromUser) {
-          return Align(
-            alignment: Alignment.centerRight,
-            child: Container(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width * 0.82,
-              ),
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(18),
-                  topRight: Radius.circular(18),
-                  bottomLeft: Radius.circular(18),
-                  bottomRight: Radius.circular(6),
-                ),
-              ),
-              child: Text(
-                turn.text,
-                style: TextStyle(
-                  color: theme.colorScheme.onPrimary,
-                  fontSize: 15,
-                  height: 1.35,
-                ),
-              ),
-            ),
-          );
-        }
-        return Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: theme.colorScheme.outline),
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AdvisuLayout.containerProse),
+            child: turn.fromUser ? _UserBubble(text: turn.text) : _AssistantCard(turn: turn),
           ),
-          child: turn.pending
-              ? Row(
-                  children: [
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      app.t('thinking'),
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const LogoMark(size: 22),
-                        const SizedBox(width: 8),
-                        Text(
-                          'adviSU',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (turn.answer?.verified ?? false) ...[
-                          const Spacer(),
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 16,
-                            color: theme.colorScheme.secondary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            app.t('verified'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              letterSpacing: 0.2,
-                              color: theme.colorScheme.secondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    AnswerView(text: turn.text, answer: turn.answer),
-                  ],
-                ),
         );
       },
     );
   }
 
-  Widget _composer(AppState app, ThemeData theme) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+  Widget _composer(AppState app) {
+    final c = context.colors;
+    final canSend = !_busy && _input.text.trim().isNotEmpty;
+    final margin = pageMargin(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.background,
+        border: Border(top: BorderSide(color: c.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(margin, AdvisuSpace.s3, margin, AdvisuSpace.s3),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AdvisuLayout.containerProse),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('composer'),
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 5,
+                      textInputAction: TextInputAction.send,
+                      textCapitalization: TextCapitalization.sentences,
+                      onSubmitted: _send,
+                      decoration: InputDecoration(hintText: app.t('ask'), fillColor: c.surface),
+                    ),
+                  ),
+                  const SizedBox(width: AdvisuSpace.s2),
+                  AnimatedScale(
+                    scale: canSend ? 1 : 0.92,
+                    duration: Motion.of(context).base,
+                    curve: AdvisuMotion.spring,
+                    child: IconButton.filled(
+                      key: const Key('send'),
+                      tooltip: app.t('send'),
+                      style: IconButton.styleFrom(
+                        backgroundColor: c.primary,
+                        foregroundColor: c.onPrimary,
+                        disabledBackgroundColor: c.surfaceSunken,
+                        disabledForegroundColor: c.foregroundMuted,
+                        minimumSize: const Size.square(52),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AdvisuRadius.control)),
+                      ),
+                      onPressed: canSend ? () => _send(_input.text) : null,
+                      icon: _busy ? const ButtonSpinner() : const AdvisuIcon(AdvisuIcons.arrowUp),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StarterCard extends StatelessWidget {
+  const _StarterCard({super.key, required this.icon, required this.label, required this.onTap});
+  final AdvisuIconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AdvisuRadius.card - 4),
+        side: BorderSide(color: c.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s3, vertical: AdvisuSpace.s3),
+            child: Row(
+              children: [
+                IconTile(icon),
+                const SizedBox(width: AdvisuSpace.s3),
+                Expanded(
+                  child: Text(label, style: AdvisuType.body.copyWith(color: c.foreground, fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: AdvisuSpace.s2),
+                AdvisuIcon(AdvisuIcons.arrowUpRight, size: AdvisuIconMetrics.sizeMd, color: c.foregroundMuted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UserBubble extends StatelessWidget {
+  const _UserBubble({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: FractionallySizedBox(
+        widthFactor: 0.86,
+        alignment: AlignmentDirectional.centerEnd,
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: AdvisuSpace.s4),
+            padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s4, vertical: AdvisuSpace.s3),
+            decoration: BoxDecoration(
+              color: c.primary,
+              borderRadius: const BorderRadiusDirectional.only(
+                topStart: Radius.circular(AdvisuRadius.card),
+                topEnd: Radius.circular(AdvisuRadius.card),
+                bottomStart: Radius.circular(AdvisuRadius.card),
+                bottomEnd: Radius.circular(AdvisuRadius.xs),
+              ),
+              boxShadow: context.advisu.shadows.sm,
+            ),
+            child: SelectableText(text, style: AdvisuType.body.copyWith(color: c.onPrimary)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AssistantCard extends StatelessWidget {
+  const _AssistantCard({required this.turn});
+  final _Turn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.colors;
+    final waiting = turn.pending && turn.text.isEmpty;
+    final streaming = turn.pending && turn.text.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AdvisuSpace.s5),
+      child: SurfaceCard(
+        padding: const EdgeInsets.fromLTRB(AdvisuSpace.s4, AdvisuSpace.s3, AdvisuSpace.s4, AdvisuSpace.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: TextField(
-                key: const Key('composer'),
-                controller: _input,
-                minLines: 1,
-                maxLines: 5,
-                textInputAction: TextInputAction.send,
-                onSubmitted: _send,
-                decoration: InputDecoration(
-                  hintText: app.t('ask'),
-                  fillColor: theme.colorScheme.surface,
+            Row(
+              children: [
+                BrandMark(size: 24, thinking: turn.pending),
+                const SizedBox(width: AdvisuSpace.s2),
+                Text('adviSU', style: AdvisuType.label.copyWith(color: c.foreground, fontWeight: FontWeight.w700)),
+                const SizedBox(width: AdvisuSpace.s2),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: (turn.answer?.verified ?? false)
+                        ? StatusChip(label: app.t('verified'), tone: Tone.success, icon: AdvisuIcons.shieldCheck)
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 50,
-              height: 50,
-              child: FilledButton(
-                key: const Key('send'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(50, 50),
-                  padding: EdgeInsets.zero,
-                ),
-                onPressed: _busy ? null : () => _send(_input.text),
-                child: const Icon(Icons.arrow_upward_rounded),
+            const SizedBox(height: AdvisuSpace.s3),
+            if (waiting)
+              Semantics(
+                liveRegion: true,
+                child: Text(app.t('thinking'), style: AdvisuType.body.copyWith(color: c.foregroundMuted)),
+              )
+            else
+              Semantics(
+                liveRegion: !streaming,
+                hint: streaming ? app.t('writing') : null,
+                child: AnswerView(text: turn.text, answer: turn.answer, streaming: streaming),
               ),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HistorySheet extends StatelessWidget {
+  const _HistorySheet({required this.app, required this.future});
+  final AppState app;
+  final Future<List<ConversationSummary>> future;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+        child: FutureBuilder<List<ConversationSummary>>(
+          future: future,
+          builder: (context, snapshot) {
+            final items = snapshot.data ?? const <ConversationSummary>[];
+            return ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(AdvisuSpace.s4, 0, AdvisuSpace.s4, AdvisuSpace.s4),
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(app.t('history'), style: AdvisuType.titleLg.copyWith(color: c.foreground)),
+                ),
+                const SizedBox(height: AdvisuSpace.s3),
+                if (snapshot.connectionState != ConnectionState.done)
+                  const Padding(
+                    padding: EdgeInsets.all(AdvisuSpace.s6),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AdvisuSpace.s4),
+                    child: Text(app.t('noHistory'), style: AdvisuType.body.copyWith(color: c.foregroundMuted)),
+                  )
+                else
+                  for (final item in items)
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s2),
+                      leading: const AdvisuIcon(AdvisuIcons.chat, size: AdvisuIconMetrics.sizeMd),
+                      title: Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: const AdvisuIcon(AdvisuIcons.arrowRight, size: AdvisuIconMetrics.sizeSm),
+                      onTap: () => Navigator.pop(context, item),
+                    ),
+              ],
+            );
+          },
         ),
       ),
     );
