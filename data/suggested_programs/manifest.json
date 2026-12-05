@@ -83,18 +83,18 @@
       "row_count": 57
     },
     {
-      "source_file": "dsa-suggested-course-plan_0.pdf",
-      "source_document": "suggested_programs/sources/dsa-suggested-course-plan_0.pdf",
-      "source_sha256": "661928d746bf4c5b9f40bccdcf800514029005ef1247f2adda1fa127aedc0d4c",
+      "source_file": "dsa-suggested-course-plan_3.pdf",
+      "source_document": "suggested_programs/sources/dsa-suggested-course-plan_3.pdf",
+      "source_sha256": "8919a2e486e9f8cc38eeb28359e7f620222f45cd34c0f155fde31f6d22bc4c3b",
       "source_pages": 1,
       "program": "DSA",
       "degree_code": "BSDSA",
       "program_name": "Data Science and Analytics",
       "plan_type": "standard",
       "track": "standard",
+      "source_url": "https://fens.sabanciuniv.edu/sites/fens.sabanciuniv.edu/files/2026-01/dsa-suggested-course-plan_3.pdf",
       "output_document": "suggested_programs/DSA/standard.jsonl",
-      "row_count": 54,
-      "source_url": null
+      "row_count": 54
     },
     {
       "source_file": "ECONBA_1.pdf",

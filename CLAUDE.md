@@ -281,7 +281,7 @@ Current accepted baseline:
 - 42-case layered input benchmark: recall 1.0, F1 1.0, false-refusal rate 0.0
 - Language benchmark: TR 100/100, EN 100/100, mixed 20/20
 - Bounded `/ask/` endpoint benchmark: 12/12
-- Suggested-program AEHR@5: 59/60 (98.33%); suggested-program dimensions: 52/52
+- Suggested-program AEHR@5: 55/60 (91.67%, target 90%; the earlier 59/60 figure predates the August run recorded in `outputs/retrieval_lab/suggested_programs/latest_summary.json`); suggested-program dimensions: 52/52
 - Frozen metadata-BM25F retrieval regression (v1 test): Recall@10 91.18% (re-measured 2026-12-05)
 - Retrieval v2 test, profile scope (scored once; `docs/retrieval_benchmark_202612.md`): first
   stage Hit@5 0.888, with the gated reranker Hit@1 0.800 / Hit@5 0.893; v2 test may not be used

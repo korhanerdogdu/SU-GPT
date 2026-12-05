@@ -31,9 +31,9 @@ class SuggestedProgramIngestionTests(unittest.TestCase):
         # Every check must pass. The only tolerated finding is a missing source PDF for a
         # program whose department page did not serve the original file when the sources were
         # recovered (2026-12: EE/ME/BIO sites under maintenance, ECON file page broken, PSIR not
-        # found, DSA now publishes a newer revision). That list is pinned, so a source that goes
+        # found). That list is pinned, so a source that goes
         # missing later, or any other validation error, still fails this test.
-        unavailable = {"BIO", "DSA", "ECON", "EE", "ME", "PSIR"}
+        unavailable = {"BIO", "ECON", "EE", "ME", "PSIR"}
         allowed = {
             f"suggested_programs/{spec.program}/{spec.output_stem}.jsonl: missing source PDF "
             f"suggested_programs/sources/{spec.filename}"
@@ -120,6 +120,18 @@ class SuggestedProgramIngestionTests(unittest.TestCase):
             if row["document_type"] == "suggested_program_course" and row["course_code"]
         }
         self.assertEqual(dsa_titles["DSA 301"], "Data Visualization")
+        dsa_courses = {
+            row["course_code"]: row
+            for row in _rows("DSA")
+            if row["document_type"] == "suggested_program_course" and row["course_code"]
+        }
+        # 2026 revision: DSA 301 now follows DSA 210 or CS 210, and the overprinted
+        # "University C." cells and spilled title tails are repaired.
+        self.assertEqual(dsa_courses["DSA 301"]["prerequisites"], "DSA 210 or CS210")
+        self.assertEqual(dsa_courses["HIST 191"]["course_type"], "University C.")
+        self.assertIsNone(dsa_courses["HIST 191"]["prerequisites"])
+        self.assertEqual(dsa_courses["HIST 192"]["prerequisites"], "HIST 191")
+        self.assertEqual(dsa_courses["IF 100"]["course_type"], "University C.")
         self.assertEqual(dsa_titles["OPIM 390"], "Introduction to Business Analytics")
 
     def test_conversion_is_byte_deterministic(self) -> None:

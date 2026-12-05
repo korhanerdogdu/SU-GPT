@@ -99,11 +99,12 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         source_url="https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan.pdf",
     ),
     SourceSpec(
-        "dsa-suggested-course-plan_0.pdf",
+        "dsa-suggested-course-plan_3.pdf",
         "DSA",
         "BSDSA",
         "Data Science and Analytics",
         "standard",
+        source_url="https://fens.sabanciuniv.edu/sites/fens.sabanciuniv.edu/files/2026-01/dsa-suggested-course-plan_3.pdf",
     ),
     SourceSpec("ECONBA_1.pdf", "ECON", "BAECON", "Economics", "standard"),
     SourceSpec(
@@ -392,7 +393,7 @@ def _repair_source_artifacts(
         "Principles of Atatürk and the History of the Turkish",
     }:
         title = "Principles of Atatürk and the History of the Turkish Revolution II"
-    if source_file == "dsa-suggested-course-plan_0.pdf":
+    if source_file in {"dsa-suggested-course-plan_0.pdf", "dsa-suggested-course-plan_3.pdf"}:
         title = {
             "IF 100": "Computational Approaches to Problem Solving",
             "MATH 203": "Introduction to Probability",
@@ -502,6 +503,19 @@ def _parse_course_row(
             }.get(code, "Elective")
         code = None
     prerequisites = _row_value(row, mapping, "prerequisites") or None
+    course_type = _row_value(row, mapping, "course_type") or None
+    if course_type == "Elecve":
+        course_type = "Elective"
+    if source_file == "dsa-suggested-course-plan_3.pdf" and course_type in {
+        # The 2026 revision overprints the "University C." cell with neighbouring text, so the
+        # text layer interleaves the two strings; the rendered cell reads "University C.".
+        "TUurnkivisehr sRiteyv oCl.u",
+        "iUngniversity C.",
+    }:
+        course_type = "University C."
+    if source_file == "dsa-suggested-course-plan_3.pdf" and code in {"HIST 191", "HIST 192"}:
+        # The wrapped title tail ("...Revolution I"/"II") spills into the prerequisite cell.
+        prerequisites = re.sub(r"^tion I{1,2}\b\s*", "", prerequisites or "").strip() or None
     if source_file == "me_v2.xlsx_-_sheet1.pdf":
         if prerequisites == "Courses":
             prerequisites = None
@@ -511,11 +525,7 @@ def _parse_course_row(
         "course_code": code,
         "course_title": title,
         "course_group": course_group,
-        "course_type": (
-            "Elective"
-            if _row_value(row, mapping, "course_type") == "Elecve"
-            else (_row_value(row, mapping, "course_type") or None)
-        ),
+        "course_type": course_type,
         "su_credits": _number(_row_value(row, mapping, "su_credits")),
         "ects": _number(_row_value(row, mapping, "ects")),
         "engineering_ects": _number(_row_value(row, mapping, "engineering_ects")),
