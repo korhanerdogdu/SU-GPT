@@ -4,6 +4,7 @@ import '../api.dart';
 import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
+import '../l10n.dart';
 import '../state.dart';
 import '../widgets/ui.dart';
 
@@ -131,7 +132,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const AdvisuIcon(AdvisuIcons.chevronDown, size: AdvisuIconMetrics.sizeMd),
               items: [
                 for (final row in terms)
-                  DropdownMenuItem(value: row.term, child: Text(row.label, overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(
+                    value: row.term,
+                    child: Text(termDisplayLabel(app.locale, row.label), overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (value) => setState(() => _term = value),
             ),
