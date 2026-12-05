@@ -306,7 +306,7 @@ def test_ask_question_rewrites_before_classification_and_after_commands():
     source = inspect.getsource(main_module.ask_question)
     rewrite_at = source.index("conversation_memory.rewrite_standalone(")
     assert source.index("_course_history_command(original_question)") < rewrite_at
-    assert rewrite_at < source.index("_detect_intent(question)")
+    assert rewrite_at < source.index("_pipeline_blocking(_detect_intent, question)")
     # Answer language is computed from the student's own words, before any rewrite.
     assert source.index("detect_language(original_question)") < rewrite_at
 
@@ -330,7 +330,7 @@ def test_routing_replica_follows_ask_question_branch_order():
     source = inspect.getsource(main_module.ask_question)
     markers = [
         "_course_history_command(original_question)",
-        "_detect_intent(question)",
+        "_pipeline_blocking(_detect_intent, question)",
         "_resolve_intent(",
         "route_query(",
         "_official_lookup_answer(",

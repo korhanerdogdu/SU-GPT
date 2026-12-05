@@ -3,6 +3,7 @@ import json
 import os
 import dataclasses
 import re
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -25,6 +26,7 @@ from modules.file_lifecycle import (
     ingest_exam_upload,
 )
 from modules import intent_detector
+from modules import pipeline_progress
 from modules.intent_detector import IntentDecision, get_intent, get_intent_decision
 from modules.llm import answer_without_context_with_telemetry, detect_language, get_llm_chain
 from modules.llm_providers import LLMProviderError, ProviderRateLimitError
@@ -2733,6 +2735,51 @@ async def export_degree_audit(username: str, request: Request, format: str = "xl
     )
 
 
+#: Serializes the CPU-bound pipeline steps (intent classification, retrieval and reranking) that
+#: used to run one at a time on the event loop. Taking the same lock in worker threads keeps that
+#: one-at-a-time property (lazy model loads, shared indexes) while freeing the loop.
+_BLOCKING_PIPELINE_LOCK = threading.Lock()
+
+
+def _serialized_pipeline_call(function, /, *args, **kwargs):
+    with _BLOCKING_PIPELINE_LOCK:
+        return function(*args, **kwargs)
+
+
+async def _pipeline_blocking(function, /, *args, **kwargs):
+    """Run a CPU-bound pipeline step so ``/ask/stream`` status events flush when they happen.
+
+    Under ``/ask/stream`` (a progress reporter is bound) the step runs in a worker thread, so the
+    event loop keeps writing status lines while retrieval or classification works; the copied
+    context carries the reporter into the thread. ``POST /ask/`` and scripts keep the previous
+    inline call. Both paths take the same lock, so steps never run concurrently with each other.
+    The resource controller is untouched: admission and reconciliation stay on the loop and
+    ``finish`` receives the explicit admission lease.
+    """
+    if pipeline_progress.is_reporting():
+        return await asyncio.to_thread(_serialized_pipeline_call, function, *args, **kwargs)
+    return _serialized_pipeline_call(function, *args, **kwargs)
+
+
+#: Confidence states under which the student received no answer to the question (an abstention
+#: or a provider failure). Used by ``/ask/stream`` to close the step list honestly.
+_UNANSWERED_CONFIDENCE = frozenset({
+    "profile_required",
+    "curriculum_unavailable",
+    "provider_unavailable",
+    "cannot_verify",
+    "safe_abstention",
+})
+
+
+def _answer_was_given(payload: dict) -> bool:
+    if payload.get("error"):
+        return False
+    confidence = payload.get("confidence")
+    status = confidence.get("status") if isinstance(confidence, dict) else None
+    return status not in _UNANSWERED_CONFIDENCE
+
+
 @app.post("/ask/")
 async def ask_question(
     request: Request,
@@ -2758,6 +2805,7 @@ async def ask_question(
     usage_total_tokens = 0
     usage_cost_usd: float | None = None
     provider_attempted = False
+    stopped_by_client = False
     admission = None
 
     def _stamp(payload: dict) -> dict:
@@ -3056,7 +3104,7 @@ async def ask_question(
             logger.info("follow-up rewritten (rule=%s)", standalone.rule)
             question = standalone.text
 
-        intent_decision = _detect_intent(question)
+        intent_decision = await _pipeline_blocking(_detect_intent, question)
         detected_intent = intent_decision.intent
         classifier_confident = intent_decision.confident
         resolved_intent = _resolve_intent(
@@ -4183,7 +4231,8 @@ async def ask_question(
         # Section 3: the selected mode decides which retrievers run. Every mode gets the same
         # `active_filter`, so ablating a retriever never widens the corpus beyond the student's
         # program/term scope.
-        outcome = retrieval_modes.retrieve(
+        outcome = await _pipeline_blocking(
+            retrieval_modes.retrieve,
             retrieval_mode,
             vectorstore=vectorstore,
             query=mode_query,
@@ -4442,6 +4491,11 @@ async def ask_question(
         logger.info("query successful")
         return result
 
+    except asyncio.CancelledError:
+        # Only /ask/stream cancels: the student pressed Stop (or the connection dropped) before
+        # the answer was ready. Nothing is persisted; reconciliation still runs below.
+        stopped_by_client = True
+        raise
     except LLMProviderError as e:
         # Provider exceptions are already sanitized by modules.llm_providers. Keep the user-facing
         # response bounded and specific for 429s, and never persist a failed provider answer.
@@ -4485,10 +4539,17 @@ async def ask_question(
         })
     finally:
         if admission is not None:
+            # A question the student stopped counts toward the daily allowance only if the
+            # provider had already been called (tokens may have been spent; the conservative
+            # pre-call estimate stays as the token charge because the cancelled call reports no
+            # usage). Stopped earlier -- during intent, profile reads, deterministic engines or
+            # retrieval -- it was never answered and costs nothing. A question whose answer was
+            # complete before the stop is not cancelled at all and is counted as answered.
+            stopped_unanswered = stopped_by_client and not provider_attempted
             resource_controller.finish(
                 username=username,
                 total_tokens=usage_total_tokens,
-                cost_usd=usage_cost_usd,
+                cost_usd=0 if stopped_unanswered else usage_cost_usd,
                 admission=admission,
                 # The daily allowance counts answered questions, not provider invoices. Billing an
                 # only-provider-backed count made the meter sit at zero through every deterministic
@@ -4498,7 +4559,7 @@ async def ask_question(
                 # return before `begin()`, so they hold no admission and never reach this line.
                 # Token and cost reconciliation is untouched, so a deterministic answer still
                 # settles at zero tokens and zero spend.
-                provider_requests=1,
+                provider_requests=0 if stopped_unanswered else 1,
             )
 
 
@@ -4538,15 +4599,22 @@ async def ask_question_stream(
     """NDJSON response that renders progressively while retaining the stable /ask contract.
 
     Events, in order: zero or more ``status`` events (``{"type": "status", "stage": ...,
-    "state": "active" | "done"}``) reported live by the pipeline stages that actually ran
-    (modules.pipeline_progress), then one ``metadata``, the ``token`` replay and ``done``. The
-    metadata payload and the answer text are exactly what ``POST /ask/`` returns. Status events
-    carry stage identifiers only -- never question text, evidence, model output or reasoning --
-    and none are emitted for requests refused by content safety or the prompt guardrail.
+    "state": "active" | "done" | "incomplete"}``) reported live by the pipeline stages that
+    actually ran (modules.pipeline_progress), then one ``metadata``, the ``token`` replay and
+    ``done``. The metadata payload and the answer text are exactly what ``POST /ask/`` returns.
+    Status events carry stage identifiers only -- never question text, evidence, model output or
+    reasoning -- and none are emitted for requests refused by content safety or the prompt
+    guardrail. When the question was not answered (abstention, provider failure or rate limit,
+    error) the last stage closes as ``incomplete`` rather than ``done``; a pipeline exception
+    closes it the same way before the ``error`` event.
+
+    Stop: when the client disconnects (the student pressed Stop) while the answer is still being
+    prepared, the pipeline task is cancelled. ``ask_question`` persists nothing for it and still
+    reconciles the reservation in ``finally``; the question counts toward the daily allowance
+    only if the provider had already been called. Once the answer is complete (token replay),
+    a disconnect cancels only the replay; the answered question is kept and counted.
     """
     from collections import deque
-
-    from modules import pipeline_progress
 
     _check_operation_limit(
         request,
@@ -4595,8 +4663,8 @@ async def ask_question_stream(
         return lines
 
     pipeline = asyncio.create_task(_run_pipeline())
-    # A pipeline that outlives a disconnected client still finishes (persistence, usage
-    # reconciliation); retrieve its outcome so it is never reported as unhandled.
+    # Retrieve the outcome of a pipeline nobody awaits any more (cancelled on disconnect, or
+    # finished after the client left) so it is never reported as an unhandled exception.
     pipeline.add_done_callback(lambda task: task.cancelled() or task.exception())
 
     # Authorization, conversation ownership, safety, guardrail and admission all run before the
@@ -4622,29 +4690,43 @@ async def ask_question_stream(
         yield json.dumps({"type": "done"}, ensure_ascii=False) + "\n"
 
     async def events():
-        while True:
+        try:
+            while True:
+                for line in _status_lines():
+                    yield line
+                if pipeline.done():
+                    break
+                status_ready.clear()
+                if not pending_status:
+                    await _wait_for_status_or_pipeline()
+            try:
+                answer = pipeline.result()
+            except Exception as exc:
+                logger.error("ask stream pipeline failed (error_class=%s)", type(exc).__name__)
+                code = f"http_{exc.status_code}" if isinstance(exc, HTTPException) else "pipeline_error"
+                reporter.finish(answered=False)
+                for line in _status_lines():
+                    yield line
+                yield json.dumps({"type": "error", "code": code}) + "\n"
+                return
+            if isinstance(answer, Response):
+                reporter.finish(answered=False)
+                for line in _status_lines():
+                    yield line
+                yield json.dumps({"type": "error", "code": f"http_{answer.status_code}"}) + "\n"
+                return
+            reporter.finish(answered=_answer_was_given(answer))
             for line in _status_lines():
                 yield line
-            if pipeline.done():
-                break
-            status_ready.clear()
-            if not pending_status:
-                await _wait_for_status_or_pipeline()
-        try:
-            answer = pipeline.result()
-        except Exception as exc:
-            logger.error("ask stream pipeline failed (error_class=%s)", type(exc).__name__)
-            code = f"http_{exc.status_code}" if isinstance(exc, HTTPException) else "pipeline_error"
-            yield json.dumps({"type": "error", "code": code}) + "\n"
-            return
-        if isinstance(answer, Response):
-            yield json.dumps({"type": "error", "code": f"http_{answer.status_code}"}) + "\n"
-            return
-        reporter.finish()
-        for line in _status_lines():
-            yield line
-        async for line in _answer_lines(answer):
-            yield line
+            async for line in _answer_lines(answer):
+                yield line
+        finally:
+            # Client gone (Stop, closed tab, network) while the answer was still being prepared:
+            # stop the work instead of finishing an answer nobody will read. ask_question's own
+            # `finally` reconciles the reservation (see the docstring for what is counted).
+            if not pipeline.done():
+                logger.info("ask stream stopped by the client before the answer was ready")
+                pipeline.cancel()
 
     return StreamingResponse(
         events(),
