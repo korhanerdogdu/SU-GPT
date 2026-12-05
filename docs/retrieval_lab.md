@@ -75,7 +75,13 @@ cd server && ../.venv/bin/python -m pytest tests/test_retrieval_lab.py -q
 
 ## 6. Selecting the retriever at runtime
 
-The active retriever is configuration-controlled. `bm25f_meta` is the benchmarked winner;
+The active retriever is configuration-controlled. Since 2026-12 the default `hybrid_meta` mode
+serves the v2 winners (`docs/retrieval_benchmark_202612.md`): first stage BM25F + e5-small,
+RRF k = 10, query rewrite, source-aware boost (`ADVISU_LAB_*`), and the source-gated
+cross-encoder (`ADVISU_RERANK=gated_fuse_mmarco_l12`, `ADVISU_RERANK_DEPTH=10`). The v2
+benchmark is run with `server/evaluation/run_retrieval_v2.py`, `run_reranking_v2.py`,
+`run_chunking_ablation.py` and decided by `decide_retrieval_v2.py`; the dense cache is built
+offline with `python -m retrieval_lab.build_cache`. The commands below are the July (v1) ones;
 every previous mode still exists and BM25 remains available as a fallback.
 
 ```bash
