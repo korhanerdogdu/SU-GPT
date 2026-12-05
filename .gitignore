@@ -20,6 +20,9 @@ server/chroma_store/
 # be rebuilt from data/, so it must never be committed.
 chroma_store/
 sources/
+# Official, public department course-plan PDFs: authoritative inputs of
+# data/suggested_programs (CLAUDE.md §5) and must be versioned with the JSONL they produce.
+!data/suggested_programs/sources/
 
 # Frontend
 frontend/node_modules/
@@ -57,6 +60,8 @@ Thumbs.db
 # regenerable from the corpus (keyed by corpus fingerprint). Never commit them.
 outputs/retrieval_cache/
 outputs/retrieval_lab/*/rankings/
+# Intent/rewrite benchmarks: the LLM response cache holds raw model text (CLAUDE.md §1.7).
+outputs/intent_v2/cache/
 
 # Render/parser scratch artifacts (PDF/DOCX skills and corpus tests).
 tmp/
