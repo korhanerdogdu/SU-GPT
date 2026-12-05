@@ -134,6 +134,34 @@ class TestRecordTypeInference:
     def test_no_signal_returns_empty(self):
         assert infer_record_types("hello there", False) == []
 
+    # Source-aware granularity (v2). Before this, a course code in a syllabus or suggested-plan
+    # question boosted the course's DEGREE-REQUIREMENT rows over the evidence asked for.
+    def test_syllabus_question_with_course_code_targets_syllabus_rows(self):
+        for q in ("What are the learning outcomes of CS 412?",
+                  "CS 412 dersinin öğrenme çıktıları nelerdir?",
+                  "Which SDGs does ECON 201 address?"):
+            types = infer_record_types(q, True)
+            assert "syllabus_page_chunk" in types, q
+            assert "degree_requirement_pool_course" not in types, q
+
+    def test_suggested_plan_question_with_course_code_targets_plan_course_rows(self):
+        types = infer_record_types("In which semester is CS 201 in the suggested plan?", True)
+        assert "suggested_program_course" in types
+        assert "degree_requirement_pool_course" not in types
+        tr = infer_record_types("CS 201 önerilen planda hangi dönemde?", True)
+        assert "suggested_program_course" in tr
+
+    def test_suggested_plan_question_without_code_targets_plan_aggregates(self):
+        types = infer_record_types("Which courses are in year 2 semester 1 of the suggested plan?", False)
+        assert "suggested_program_semester" in types
+        assert "degree_requirement_category_pool" not in types
+
+    def test_four_digit_year_is_not_a_plan_cue(self):
+        """'year 2023' is an entry year, not 'Year 2' of a plan; curriculum behaviour is kept."""
+        types = infer_record_types("free electives total for students entering in year 2023", False)
+        assert "degree_requirement_category_pool" in types
+        assert "suggested_program_semester" not in types
+
 
 # --- fusion ------------------------------------------------------------------------------
 
@@ -239,6 +267,15 @@ class TestCorpus:
 # --- production adapter -------------------------------------------------------------------------
 
 class TestLabRetrieverAdapter:
+    @pytest.fixture(autouse=True)
+    def _first_stage_only(self, monkeypatch):
+        # These tests exercise the first stage on the real corpus; the default second stage
+        # (a cross-encoder) would be loaded eagerly by the index build and is covered, model-free,
+        # in test_retrieval_v2_components.py.
+        from modules import lab_retriever
+
+        monkeypatch.setattr(lab_retriever, "RERANK_MODE", "off")
+
     def test_where_filter_shapes(self):
         from modules.lab_retriever import _matches
 

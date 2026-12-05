@@ -140,9 +140,56 @@ AGGREGATE_TYPES = (
 )
 COURSE_TYPES = ("degree_requirement_pool_course", "minor_requirement_pool_course")
 
+# --- source-aware granularity (v2, 2026-12) ----------------------------------------------------
+# The July policy knew two sources. Once syllabi and suggested programmes joined the corpus, a
+# course code in "learning outcomes of CS 412" or "when is CS 201 in the suggested plan" made the
+# boost promote CS 412's *degree-requirement* rows over the syllabus / plan row the question asks
+# for (v2 dev: suggested-programme Hit@1 0.687 -> 0.061, syllabus outcomes Hit@5 0.707 -> 0.253
+# unscoped). The granularity signal therefore has to name the SOURCE as well. Cues are domain
+# vocabulary: the syllabus list mirrors `modules.rag_router.SYLLABUS_RE` (the production router's
+# own syllabus detector) plus SDG and section wording; the plan list is the suggested-programme
+# vocabulary (suggested / recommended / önerilen, fast track, concentration, "semester N").
+SYLLABUS_TYPES = ("syllabus_page_chunk", "syllabus_attachment_chunk")
+SUGGESTED_COURSE_TYPES = ("suggested_program_course", "suggested_program_track")
+SUGGESTED_AGGREGATE_TYPES = (
+    "suggested_program_semester", "suggested_program_profile", "suggested_program_track",
+)
 
-def infer_record_types(query: str, has_course_code: bool) -> list[str]:
-    """Which record granularity the question is asking for. Empty = no strong signal."""
+_SYLLABUS_CUE_RE = re.compile(
+    r"\b(syllabus|course outline|learning outcomes?|course objectives?|grading policy|"
+    r"assessment weights?|attendance policy|academic integrity|weekly topics?|course resources?|"
+    r"ders izlencesi|dersin izlencesi|izlence\w*|ogrenme ciktilari|ders ciktilari|notlandirma|"
+    r"devam zorunlulugu|degerlendirme yuzdeleri|"
+    r"sustainable development|sdgs?|surdurulebilir kalkinma|section [a-z0-9]{1,3}|sube\w*)\b"
+)
+_PLAN_CUE_RE = re.compile(
+    r"\b(suggested|recommended|course plan|study sequence|fast track|concentration|"
+    r"oneril\w*|odak alan\w*|hizli\w* plan\w*|"
+    r"semester \d|year \d|\d+\. (?:yil|donem)\w*)\b"
+)
+
+
+def source_cue(query: str) -> str | None:
+    """'syllabus' | 'suggested_program' | None, from explicit vocabulary only."""
+    folded = fold(query)
+    if _SYLLABUS_CUE_RE.search(folded):
+        return "syllabus"
+    if _PLAN_CUE_RE.search(folded):
+        return "suggested_program"
+    return None
+
+
+RECORD_POLICIES = ("source_aware", "legacy")
+
+
+def infer_record_types(query: str, has_course_code: bool, policy: str = "source_aware") -> list[str]:
+    """Which record granularity (and source) the question is asking for. Empty = no signal.
+
+    `policy="legacy"` is the pre-2026-12 source-blind rule, kept ONLY so the benchmark can score
+    the previously deployed incumbent on the same rows; production uses `source_aware`.
+    """
+    if policy not in RECORD_POLICIES:
+        raise ValueError(f"unknown record policy {policy!r}; known: {RECORD_POLICIES}")
     folded = fold(query)
     aggregate = (
         any(p in folded for p in _AGGREGATE_PHRASES)
@@ -150,6 +197,12 @@ def infer_record_types(query: str, has_course_code: bool) -> list[str]:
         or any(p in folded for p in _RULE_PHRASES)
         or any(_has_word(folded, w) for w in _RULE_WORDS)
     )
+    cue = source_cue(query) if policy == "source_aware" else None
+    if cue == "syllabus":
+        # A syllabus question wants syllabus text whether or not it names a course code.
+        return list(SYLLABUS_TYPES)
+    if cue == "suggested_program":
+        return list(SUGGESTED_COURSE_TYPES if has_course_code else SUGGESTED_AGGREGATE_TYPES)
     # A named course code is the strongest evidence for a course-level row, and it overrides
     # a generic "how many credits" phrasing ("how many credits is CS 414" is course-level).
     if has_course_code:
@@ -172,7 +225,8 @@ def build_program_lexicon(corpus: Corpus) -> dict[str, str]:
     return lex
 
 
-def extract_query_metadata(query: str, lexicon: dict[str, str]) -> QueryMetadata:
+def extract_query_metadata(query: str, lexicon: dict[str, str],
+                           record_policy: str = "source_aware") -> QueryMetadata:
     """Pull only *unambiguous* entities out of the query. Nothing is guessed."""
     folded = fold(query)
     codes = extract_course_codes(query)
@@ -204,7 +258,7 @@ def extract_query_metadata(query: str, lexicon: dict[str, str]) -> QueryMetadata
         terms=terms,
         programs=programs,
         is_minor=is_minor,
-        record_types=infer_record_types(query, has_course_code=bool(codes)),
+        record_types=infer_record_types(query, has_course_code=bool(codes), policy=record_policy),
     )
 
 
