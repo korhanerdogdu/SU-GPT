@@ -27,6 +27,10 @@ MAJOR_SELECTION = "major_selection"
 SPECIALIZATION = "specialization"
 COURSE_DETAIL = "course_detail"
 OTHER = "other"
+#: Emitted only by the intent-v2 classifier (above its calibrated threshold): a non-academic
+#: message. main._should_redirect_without_retrieval sends it to the polite redirect, never to
+#: retrieval. OTHER keeps meaning "academic, but no dedicated route".
+OUT_OF_SCOPE = "out_of_scope"
 
 # --- Intents added by the deterministic regex guards in main.py / rag_router -------------
 MINOR = "minor"

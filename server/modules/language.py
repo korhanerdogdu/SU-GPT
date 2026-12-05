@@ -46,6 +46,10 @@ _TR_WORDS = frozenset(
         "mezuniyet", "mezun", "hesapla", "hesap", "kalan", "tamamla", "tamamlar",
         "yükselt", "yukselt", "değiştir", "degistir", "ekle", "çıkar", "cikar",
         "yerine", "yaz", "seç", "sec",
+        # Turkish-only discourse cues that open short follow-ups. "peki CS 300?" carried no other
+        # signal and was answered in English (intent-v2 follow-up benchmark, fu09/fu21). The
+        # English counterparts ("what", "about", "and") are already in _EN_WORDS.
+        "peki", "tamam",
     }
 )
 _EN_WORDS = frozenset(
