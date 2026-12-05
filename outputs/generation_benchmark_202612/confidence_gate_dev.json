@@ -1,0 +1,211 @@
+{
+  "current_gate_v2": {
+    "admission_rate": 0.5,
+    "admitted_unacceptable_rate": 0.043478260869565216,
+    "n_acceptable": 27,
+    "n_unacceptable": 23,
+    "refused_acceptable_rate": 0.1111111111111111
+  },
+  "legacy_gate": {
+    "admission_rate": 0.48,
+    "admitted_unacceptable_rate": 0.17391304347826086,
+    "n_acceptable": 27,
+    "n_unacceptable": 23,
+    "refused_acceptable_rate": 0.25925925925925924
+  },
+  "n": 50,
+  "no_gate": {
+    "admission_rate": 1.0,
+    "admitted_unacceptable_rate": 1.0,
+    "n_acceptable": 27,
+    "n_unacceptable": 23,
+    "refused_acceptable_rate": 0.0
+  },
+  "served_acceptable": {
+    "current_gate_v2": 0.84,
+    "legacy_gate": 0.82,
+    "no_gate": 0.54
+  },
+  "split": "dev",
+  "threshold": 0.0,
+  "v2_plus_threshold": {
+    "admission_rate": 0.5,
+    "admitted_unacceptable_rate": 0.043478260869565216,
+    "n_acceptable": 27,
+    "n_unacceptable": 23,
+    "refused_acceptable_rate": 0.1111111111111111
+  },
+  "youden": {
+    "selected": 0.0,
+    "sweep": {
+      "0.0": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.05": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.1": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.15": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.2": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.25": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.3": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.35": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.4": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.45": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.5": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.55": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.6": {
+        "admission_rate": 0.5,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.1111111111111111,
+        "youden_j": 0.8454106280193237
+      },
+      "0.65": {
+        "admission_rate": 0.48,
+        "admitted_unacceptable_rate": 0.043478260869565216,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.14814814814814814,
+        "youden_j": 0.8083735909822867
+      },
+      "0.7": {
+        "admission_rate": 0.4,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.25925925925925924,
+        "youden_j": 0.7407407407407407
+      },
+      "0.75": {
+        "admission_rate": 0.38,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.2962962962962963,
+        "youden_j": 0.7037037037037037
+      },
+      "0.8": {
+        "admission_rate": 0.38,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.2962962962962963,
+        "youden_j": 0.7037037037037037
+      },
+      "0.85": {
+        "admission_rate": 0.34,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.37037037037037035,
+        "youden_j": 0.6296296296296297
+      },
+      "0.9": {
+        "admission_rate": 0.28,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.48148148148148145,
+        "youden_j": 0.5185185185185186
+      },
+      "0.95": {
+        "admission_rate": 0.28,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.48148148148148145,
+        "youden_j": 0.5185185185185186
+      },
+      "1.0": {
+        "admission_rate": 0.28,
+        "admitted_unacceptable_rate": 0.0,
+        "n_acceptable": 27,
+        "n_unacceptable": 23,
+        "refused_acceptable_rate": 0.48148148148148145,
+        "youden_j": 0.5185185185185186
+      }
+    }
+  }
+}

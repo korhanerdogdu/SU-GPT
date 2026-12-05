@@ -1,0 +1,92 @@
+{
+  "application_prompt_template_sha256": "29bae5340a76c1291005477132a55053d177a27ee8f58a462a7fbbc29d7028c3",
+  "arms": {
+    "C1_120b_low": {
+      "model": "openai/gpt-oss-120b",
+      "reasoning_effort": "low",
+      "strategy": "structured_lookup"
+    },
+    "P0_baseline": {
+      "model": "openai/gpt-oss-20b",
+      "reasoning_effort": null,
+      "strategy": "structured_lookup"
+    },
+    "P1_low_effort": {
+      "model": "openai/gpt-oss-20b",
+      "reasoning_effort": "low",
+      "strategy": "structured_lookup"
+    },
+    "P2_few_shot": {
+      "model": "openai/gpt-oss-20b",
+      "reasoning_effort": null,
+      "strategy": "few_shot_grounded"
+    },
+    "P3_self_check": {
+      "model": "openai/gpt-oss-20b",
+      "reasoning_effort": null,
+      "strategy": "self_check"
+    },
+    "P4_json": {
+      "json": true,
+      "model": "openai/gpt-oss-20b",
+      "reasoning_effort": null,
+      "strategy": "json_structured"
+    }
+  },
+  "base_commit": "d66cc73582ebbbbb04a995b1b544aacd092b7e33",
+  "dataset": {
+    "path": "data/benchmark/generation_eval_v1.jsonl",
+    "sha256": "c9f842c0deccaeee4f510ccab5ed6d12ae07793b234fa7882955130b83823f0b"
+  },
+  "generated_at": "2026-12-05T15:49:36.839228+00:00",
+  "judge": {
+    "instructions_sha256": "4ab52e3eaa1708abcb1811455803bbf7221c86f290337bf1aff350c489859130",
+    "max_tokens": 2048,
+    "model": "openai/gpt-oss-120b",
+    "reasoning_effort": "low"
+  },
+  "language_directive_sha256": {
+    "en": "d21b1a7294aa05d34288fcd7d4d0d1807988997c66a5832b8c7c9e41b51df44c",
+    "tr": "68f7a37eda460c9958b44ed348b5445fc6f6baf411ddb595508729be5acdb404"
+  },
+  "privacy": "rows carry scores, labels, token counts, latencies and SHA-256 digests only",
+  "protocol": "docs/generation_preregistration_202612.md",
+  "provider_usage": {
+    "by_model": {
+      "openai/gpt-oss-120b": 70,
+      "openai/gpt-oss-20b": 78
+    },
+    "calls": 148,
+    "errors": 34,
+    "last_headers": {
+      "openai/gpt-oss-120b": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "999",
+        "x-ratelimit-remaining-tokens": "6548",
+        "x-ratelimit-reset-requests": "1m26.4s",
+        "x-ratelimit-reset-tokens": "10.89s"
+      },
+      "openai/gpt-oss-20b": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "999",
+        "x-ratelimit-remaining-tokens": "4513",
+        "x-ratelimit-reset-requests": "1m26.4s",
+        "x-ratelimit-reset-tokens": "26.152s"
+      }
+    },
+    "rate_limited": 30
+  },
+  "rows": 85,
+  "rows_sha256": "be5323b96b59ab27648d9d9f7e6e8cf0b1e44dc88a0d74fb1e7bada359eb4c1a",
+  "strategy_directive_sha256": {
+    "C1_120b_low": "15a27de0228dc32279acde9e6731d5ceb16a7aa54a4efdf0f28de47323ce9cef",
+    "P0_baseline": "15a27de0228dc32279acde9e6731d5ceb16a7aa54a4efdf0f28de47323ce9cef",
+    "P1_low_effort": "15a27de0228dc32279acde9e6731d5ceb16a7aa54a4efdf0f28de47323ce9cef",
+    "P2_few_shot": "59756354b8eff570affeb4ed61ddb0e36309ffab6998c5891193ddce6b2bb774",
+    "P3_self_check": "39fa8fec1e544afe8e5bdcff46552f5a7b549f8ac33d8c281cc2dcc2dc92e216",
+    "P4_json": "d9d703cf1625279676ec6cc39c41a970550759130738e511ff9ac3ed9b19bff5"
+  },
+  "working_tree_note": "parallel agents edit this tree; contexts are frozen by digest, not by commit"
+}

@@ -1,0 +1,71 @@
+{
+  "claim_coverage_sha256": "57abb40cfe51acc9eb4d191160c3696d3577651f24b59ce8d1660c5e9381e5f1",
+  "exploratory": true,
+  "groups": {
+    "lookup_or_abstention": {
+      "by_language": {
+        "en": [
+          0,
+          19
+        ],
+        "tr": [
+          0,
+          6
+        ]
+      },
+      "legacy_false_refusal": {
+        "rate": 0.24,
+        "wilson95": [
+          0.11496313626452448,
+          0.4342968351708788
+        ]
+      },
+      "legacy_flagged": 6,
+      "n": 25,
+      "v2_false_refusal": {
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.13319225276039096
+        ]
+      },
+      "v2_flagged": 0,
+      "v2_reasons": {}
+    },
+    "open_ended": {
+      "by_language": {
+        "en": [
+          4,
+          15
+        ],
+        "tr": [
+          0,
+          9
+        ]
+      },
+      "legacy_false_refusal": {
+        "rate": 0.4583333333333333,
+        "wilson95": [
+          0.27891333613001446,
+          0.6492513477492627
+        ]
+      },
+      "legacy_flagged": 11,
+      "n": 24,
+      "v2_false_refusal": {
+        "rate": 0.16666666666666666,
+        "wilson95": [
+          0.06678676282131818,
+          0.3585307082129004
+        ]
+      },
+      "v2_flagged": 4,
+      "v2_reasons": {
+        "low_support": 4
+      }
+    }
+  },
+  "pipeline_labels_sha256": "7b34d28b53b616a48698e4b3c9f595ea80bf6b86cf297fe548c504a01207250e",
+  "scope": "labelled supported answers (authored + hand-labelled pipeline, dev+test), current claim_coverage",
+  "threshold": 0.6
+}
