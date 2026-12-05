@@ -1,0 +1,441 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+/// Thrown for any non-2xx response. [status] 401 means the token expired.
+class ApiException implements Exception {
+  ApiException(this.status, this.message);
+  final int status;
+  final String message;
+  @override
+  String toString() => 'ApiException($status): $message';
+}
+
+class Session {
+  Session({
+    required this.username,
+    required this.role,
+    required this.token,
+    required this.expiresAt,
+  });
+  final String username;
+  final String role;
+  final String token;
+  final int expiresAt;
+
+  bool get isAdmin => role == 'admin';
+  bool get isExpired =>
+      expiresAt <= DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  factory Session.fromJson(Map<String, dynamic> json) => Session(
+    username: json['username'] as String,
+    role: json['role'] == 'admin' ? 'admin' : 'student',
+    token: json['access_token'] as String,
+    expiresAt: (json['expires_at'] as num).toInt(),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'username': username,
+    'role': role,
+    'access_token': token,
+    'expires_at': expiresAt,
+  };
+}
+
+class AnswerTable {
+  AnswerTable({required this.title, required this.columns, required this.rows});
+  final String title;
+  final List<({String key, String label})> columns;
+  final List<Map<String, dynamic>> rows;
+
+  factory AnswerTable.fromJson(Map<String, dynamic> json) => AnswerTable(
+    title: (json['title'] ?? '') as String,
+    columns: [
+      for (final column in (json['columns'] as List? ?? const []))
+        (
+          key: column['key'] as String,
+          label: (column['label'] ?? column['key']) as String,
+        ),
+    ],
+    rows: [
+      for (final row in (json['rows'] as List? ?? const []))
+        Map<String, dynamic>.from(row as Map),
+    ],
+  );
+}
+
+/// The stable answer contract shared by `/ask/` and `/ask/stream`.
+class Answer {
+  Answer({
+    required this.text,
+    required this.intent,
+    required this.verified,
+    this.tables = const [],
+    this.crns = const [],
+    this.kind,
+  });
+  final String text;
+  final String intent;
+  final bool verified;
+  final List<AnswerTable> tables;
+  final List<String> crns;
+  final String? kind;
+
+  factory Answer.fromJson(Map<String, dynamic> json) {
+    final structured = json['structured_content'];
+    final confidence = json['confidence'];
+    return Answer(
+      text: (json['response'] ?? '') as String,
+      intent: (json['intent'] ?? '') as String,
+      verified: confidence is Map && confidence['status'] == 'verified',
+      kind: structured is Map ? structured['kind'] as String? : null,
+      crns: structured is Map
+          ? [
+              for (final crn in (structured['crns'] as List? ?? const []))
+                '$crn',
+            ]
+          : const [],
+      tables: structured is Map
+          ? [
+              for (final table in (structured['tables'] as List? ?? const []))
+                AnswerTable.fromJson(Map<String, dynamic>.from(table as Map)),
+            ]
+          : const [],
+    );
+  }
+}
+
+class Usage {
+  Usage({required this.limit, required this.remaining, required this.exempt});
+  final int limit;
+  final int remaining;
+  final bool exempt;
+  double get usedFraction => limit <= 0 ? 0 : (limit - remaining) / limit;
+
+  factory Usage.fromJson(Map<String, dynamic> json) => Usage(
+    limit: (json['limit'] as num? ?? 0).toInt(),
+    remaining: (json['remaining'] as num? ?? 0).toInt(),
+    exempt: json['exempt'] == true,
+  );
+}
+
+class Course {
+  Course({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.suCredits,
+    this.grade,
+  });
+  final String id;
+  final String code;
+  final String title;
+  final num suCredits;
+  final String? grade;
+
+  factory Course.fromJson(Map<String, dynamic> json) => Course(
+    id: json['id'] as String,
+    code: (json['code'] ?? '') as String,
+    title: (json['title'] ?? '') as String,
+    suCredits: (json['su_credits'] as num?) ?? 0,
+    grade: json['grade'] as String?,
+  );
+}
+
+class Curriculum {
+  Curriculum({
+    required this.program,
+    required this.degreeCode,
+    required this.term,
+    required this.label,
+    this.totalSu,
+  });
+  final String program;
+  final String degreeCode;
+  final String term;
+  final String label;
+  final num? totalSu;
+
+  factory Curriculum.fromJson(Map<String, dynamic> json) => Curriculum(
+    program: json['program'] as String,
+    degreeCode: (json['degree_code'] ?? '') as String,
+    term: json['curriculum_term'] as String,
+    label: (json['admit_term_label'] ?? json['curriculum_term']) as String,
+    totalSu: json['total_min_su_credits'] as num?,
+  );
+}
+
+class Profile {
+  Profile({this.major, this.curriculumTerm, this.academicYear});
+  final String? major;
+  final String? curriculumTerm;
+  final int? academicYear;
+  bool get isComplete => major != null && curriculumTerm != null;
+
+  factory Profile.fromJson(Map<String, dynamic> json) => Profile(
+    major: json['major'] as String?,
+    curriculumTerm: json['curriculum_term'] as String?,
+    academicYear: (json['academic_year'] as num?)?.toInt(),
+  );
+}
+
+class AuditCategory {
+  AuditCategory({
+    required this.name,
+    required this.completed,
+    this.required,
+    this.remaining,
+  });
+  final String name;
+  final num completed;
+  final num? required;
+  final num? remaining;
+}
+
+class DegreeAudit {
+  DegreeAudit({
+    required this.status,
+    required this.reliability,
+    this.completedSu,
+    this.totalSu,
+    this.categories = const [],
+    this.missingRequired = const [],
+    this.message,
+  });
+  final String status;
+  final String reliability;
+  final num? completedSu;
+  final num? totalSu;
+  final List<AuditCategory> categories;
+  final List<String> missingRequired;
+  final String? message;
+
+  bool get available => reliability != 'unavailable' && totalSu != null;
+  double get fraction => (totalSu == null || totalSu == 0)
+      ? 0
+      : ((completedSu ?? 0) / totalSu!).clamp(0, 1).toDouble();
+
+  factory DegreeAudit.fromJson(Map<String, dynamic> json) => DegreeAudit(
+    status: (json['status'] ?? '') as String,
+    reliability: (json['reliability'] ?? '') as String,
+    completedSu: json['completed_su_credits'] as num?,
+    totalSu: json['total_min_su_credits'] as num?,
+    message: json['message'] as String?,
+    missingRequired: [
+      for (final code
+          in (json['missing_required_courses'] as List? ?? const []))
+        '$code',
+    ],
+    categories: [
+      for (final row in (json['categories'] as List? ?? const []))
+        AuditCategory(
+          name: '${row['category']}'.replaceAll('_', ' '),
+          completed: (row['completed_su_credits'] as num?) ?? 0,
+          required: row['required_su_credits'] as num?,
+          remaining: row['remaining_su_credits'] as num?,
+        ),
+    ],
+  );
+}
+
+class ConversationSummary {
+  ConversationSummary({required this.sessionId, required this.title});
+  final String sessionId;
+  final String title;
+}
+
+String newSessionId() {
+  final random = Random.secure();
+  return 'm-${List.generate(16, (_) => random.nextInt(16).toRadixString(16)).join()}';
+}
+
+/// Thin client for the adviSU FastAPI backend. The same endpoints the web app uses; no
+/// mobile-specific server code exists.
+class ApiClient {
+  ApiClient({required this.baseUrl, http.Client? client, this.token})
+    : _http = client ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _http;
+  String? token;
+
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      Uri.parse('$baseUrl$path').replace(queryParameters: query);
+
+  Map<String, String> get _headers => {
+    'Accept': 'application/json',
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
+
+  dynamic _decode(http.Response response) {
+    final body = response.bodyBytes.isEmpty
+        ? null
+        : jsonDecode(utf8.decode(response.bodyBytes));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final detail = body is Map
+          ? (body['detail'] ?? body['error'] ?? body['message'])
+          : null;
+      throw ApiException(
+        response.statusCode,
+        detail is String ? detail : 'Request failed',
+      );
+    }
+    return body;
+  }
+
+  Future<dynamic> _get(String path, [Map<String, String>? query]) async =>
+      _decode(await _http.get(_uri(path, query), headers: _headers));
+
+  Future<dynamic> _put(String path, Object body) async => _decode(
+    await _http.put(
+      _uri(path),
+      headers: {..._headers, 'Content-Type': 'application/json'},
+      body: jsonEncode(body),
+    ),
+  );
+
+  Future<Session> login(String username, String password) async {
+    final response = await _http.post(
+      _uri('/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'username': username, 'password': password}),
+    );
+    final session = Session.fromJson(
+      Map<String, dynamic>.from(_decode(response) as Map),
+    );
+    token = session.token;
+    return session;
+  }
+
+  Future<Answer> ask({
+    required String username,
+    required String question,
+    required String sessionId,
+  }) async {
+    final request = http.MultipartRequest('POST', _uri('/ask/'))
+      ..headers.addAll(_headers)
+      ..fields.addAll({
+        'question': question,
+        'session_id': sessionId,
+        'username': username,
+      });
+    final response = await http.Response.fromStream(await _http.send(request));
+    return Answer.fromJson(Map<String, dynamic>.from(_decode(response) as Map));
+  }
+
+  Future<Usage> usage(String username) async => Usage.fromJson(
+    Map<String, dynamic>.from(
+      await _get('/users/${Uri.encodeComponent(username)}/usage') as Map,
+    ),
+  );
+
+  Future<List<ConversationSummary>> conversations(String username) async {
+    final data = await _get(
+      '/users/${Uri.encodeComponent(username)}/conversations',
+    ) as Map;
+    return [
+      for (final row in (data['conversations'] as List? ?? const []))
+        ConversationSummary(
+          sessionId: row['session_id'] as String,
+          title: (row['title'] ?? '') as String,
+        ),
+    ];
+  }
+
+  /// Returns `(role, content)` pairs of a stored conversation.
+  Future<List<({bool fromUser, String text})>> conversation(
+    String sessionId,
+  ) async {
+    final data =
+        await _get('/conversations/${Uri.encodeComponent(sessionId)}') as Map;
+    return [
+      for (final message in (data['messages'] as List? ?? const []))
+        (
+          fromUser: message['role'] == 'user',
+          text: '${message['content'] ?? ''}',
+        ),
+    ];
+  }
+
+  Future<Profile> profile(String username) async {
+    final data =
+        await _get('/users/${Uri.encodeComponent(username)}/profile') as Map;
+    return Profile.fromJson(
+      Map<String, dynamic>.from((data['profile'] ?? data) as Map),
+    );
+  }
+
+  Future<Profile> saveProfile(
+    String username, {
+    required Curriculum curriculum,
+    int? academicYear,
+  }) async {
+    final data = await _put('/users/${Uri.encodeComponent(username)}/profile', {
+      'major': curriculum.program,
+      'degree_code': curriculum.degreeCode,
+      'admission_term': curriculum.term,
+      'curriculum_term': curriculum.term,
+      'academic_year': academicYear,
+    }) as Map;
+    return Profile.fromJson(Map<String, dynamic>.from(data['profile'] as Map));
+  }
+
+  Future<List<Curriculum>> curricula() async {
+    final data = await _get('/curricula/') as Map;
+    return [
+      for (final row in (data['majors'] as List? ?? const []))
+        Curriculum.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  Future<DegreeAudit> degreeAudit(String username) async =>
+      DegreeAudit.fromJson(
+        Map<String, dynamic>.from(
+          await _get('/users/${Uri.encodeComponent(username)}/degree-audit')
+              as Map,
+        ),
+      );
+
+  Future<List<Course>> searchCourses(String query) async {
+    final data =
+        await _get('/courses/', {'search': query, 'limit': '25'}) as Map;
+    return [
+      for (final row in (data['courses'] as List? ?? const []))
+        Course.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  Future<List<Course>> userCourses(String username) async {
+    final data =
+        await _get('/users/${Uri.encodeComponent(username)}/courses') as Map;
+    return [
+      for (final row in (data['courses'] as List? ?? const []))
+        Course.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  Future<List<Course>> saveUserCourses(
+    String username,
+    List<Course> courses,
+  ) async {
+    final data = await _put('/users/${Uri.encodeComponent(username)}/courses', {
+      'course_ids': [for (final course in courses) course.id],
+      'statuses': {for (final course in courses) course.id: 'completed'},
+      'grades': {
+        for (final course in courses)
+          if (course.grade != null) course.id: course.grade,
+      },
+    }) as Map;
+    return [
+      for (final row in (data['courses'] as List? ?? const []))
+        Course.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
+
+  Future<double?> gpa(String username) async {
+    final data =
+        await _get('/users/${Uri.encodeComponent(username)}/gpa') as Map;
+    return (data['gpa'] as num?)?.toDouble();
+  }
+}
