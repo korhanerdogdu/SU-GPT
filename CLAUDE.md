@@ -134,7 +134,13 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 - `frontend/src/contexts/LocaleContext.tsx`: the only interface-locale state
 - `frontend/src/localization/resources.ts`: the only typed UI translation catalogue
 - `frontend/src/contexts/AuthContext.tsx`: authentication state and token lifecycle
+- `frontend/src/components/brand/Logo.tsx`: the only logo; vector mark and wordmark (`docs/brand.md`)
+- `frontend/src/components/layout/AppShell.tsx`: the one frame for signed-in pages (rail, title bar,
+  phone tab bar); pages must not draw their own header or navigation
+- `frontend/src/pages/LandingPage.tsx`: public landing page at `/welcome`; signed-out visitors land here
 - `frontend/src/pages/LoginPage.tsx`: branded responsive sign-in experience
+- `frontend/src/pages/DevPage.tsx`: `/dev` developer guide — pipeline schema and technique audit,
+  rendered from `frontend/src/data/pipelineAudit.json` and `pipelineStages.ts`
 - `frontend/src/pages/ChatPage.tsx`: streaming conversation surface and usage refresh
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
 - `frontend/src/pages/CoursesPage.tsx`: course history and admin upload
@@ -143,6 +149,22 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 
 Do not add a second language context or translation dictionary. The answer language and interface
 locale are intentionally separate concepts.
+
+### Mobile
+
+- `mobile/`: Flutter client (iOS, Android) for the same FastAPI endpoints. It adds no server code
+  and never computes academic facts; it renders the stable answer contract.
+- `mobile/lib/api.dart`: the only HTTP client; `mobile/lib/theme.dart`: brand tokens mirrored from
+  the web; `mobile/lib/l10n.dart`: mobile interface strings (TR/EN, kept symmetric by a test).
+- Server address: `--dart-define=API_URL=...` or the field on the sign-in screen
+  (Android emulator: `http://10.0.2.2:8000`).
+
+### Technique audit
+
+`docs/llm_techniques_audit.md` maps every CS455 technique to its implementation, score, literature
+reference and gap list, in pipeline order, with a priority roadmap. Read it before retrieval,
+intent, prompting or evaluation work. Regenerating the audit must update both that file and
+`frontend/src/data/pipelineAudit.json`.
 
 ## 4. Selected integrated methods
 
@@ -231,8 +253,12 @@ Minimum gate for any behavior change:
 
 ```bash
 .venv/bin/pytest -q
-cd frontend && npm run build
+cd frontend && npm test && npm run build
+cd mobile && flutter analyze && flutter test   # when mobile/ changed
 ```
+
+When the configured MongoDB is unreachable, `python server/scripts/run_local_mockdb.py` runs the
+API on an in-memory database for local UI work only (needs `pip install mongomock-motor`).
 
 Current accepted baseline:
 
