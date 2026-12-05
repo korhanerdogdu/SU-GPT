@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'l10n.dart';
+import 'pdf_picker.dart';
 
 const defaultApiUrl = String.fromEnvironment(
   'API_URL',
@@ -17,7 +18,9 @@ const defaultApiUrl = String.fromEnvironment(
 /// App-wide state: session, interface locale, theme and server address. Persisted locally;
 /// the token is dropped as soon as it expires or the server rejects it.
 class AppState extends ChangeNotifier {
-  AppState(this._prefs, {http.Client? httpClient}) : _httpClient = httpClient {
+  AppState(this._prefs, {http.Client? httpClient, PdfPicker? pickPdf})
+    : _httpClient = httpClient,
+      pickPdf = pickPdf ?? pickPdfFromDevice {
     locale = _prefs.getString('locale') ?? 'tr';
     themeMode = ThemeMode.values.firstWhere(
       (mode) => mode.name == _prefs.getString('theme'),
@@ -40,6 +43,13 @@ class AppState extends ChangeNotifier {
 
   final SharedPreferences _prefs;
   final http.Client? _httpClient;
+
+  /// Chooses a transcript PDF on the device (the platform picker unless a test injects one).
+  final PdfPicker pickPdf;
+
+  /// Bumped when profile or course history changed outside the screen that shows it (the chat
+  /// onboarding), so the Profile and Courses tabs reload instead of showing stale data.
+  int academicDataRevision = 0;
 
   late String locale;
   late ThemeMode themeMode;
@@ -74,6 +84,11 @@ class AppState extends ChangeNotifier {
     await _prefs.setString('lastIdentifier', result.session.username);
     notifyListeners();
     return result.created;
+  }
+
+  void academicDataChanged() {
+    academicDataRevision++;
+    notifyListeners();
   }
 
   /// The address that last signed in on this device, to pre-fill the form.

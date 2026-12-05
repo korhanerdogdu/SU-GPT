@@ -23,12 +23,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   bool _saving = false;
   bool _loaded = false;
+  int _revision = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_loaded) {
+    final revision = AppScope.of(context).academicDataRevision;
+    if (!_loaded || revision != _revision) {
       _loaded = true;
+      _revision = revision;
       _load();
     }
   }

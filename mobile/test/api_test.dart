@@ -144,6 +144,57 @@ void main() {
     expect(body, contains('"grades":{"a1":"A"}'));
   });
 
+  test('curricula keep the registry program name; a partial profile is incomplete', () async {
+    await api.login('student', 'student');
+    final row = (await api.curricula()).single;
+    expect(row.programName, 'Computer Science and Engineering Undergraduate Program');
+    expect(Profile(major: 'CS').isComplete, isFalse);
+    expect(Profile(major: '', curriculumTerm: '202201').isComplete, isFalse);
+    expect(Profile(major: 'CS', curriculumTerm: '202201').isComplete, isTrue);
+  });
+
+  test('saveProfile can leave the academic year untouched', () async {
+    await api.login('student', 'student');
+    final row = (await api.curricula()).single;
+    await api.saveProfile('student', curriculum: row, setAcademicYear: false);
+    expect(backend.requests.last.body, isNot(contains('academic_year')));
+    await api.saveProfile('student', curriculum: row);
+    expect(backend.requests.last.body, contains('"academic_year":null'));
+  });
+
+  test('uploadTranscript posts the PDF as multipart "file" and reports matched codes', () async {
+    await api.login('student', 'student');
+    final result = await api.uploadTranscript(
+      'ada@sabanciuniv.edu',
+      filename: 'transcript.pdf',
+      bytes: '%PDF-1.4'.codeUnits,
+    );
+    expect(result.matched, ['CS 201', 'MATH 101', 'HIST 191']);
+    final request = backend.requests.last;
+    expect(request.url.path, '/users/ada%40sabanciuniv.edu/transcript');
+    expect(request.headers['Authorization'], 'Bearer token-1');
+    expect(request.body, contains('filename="transcript.pdf"'));
+    expect(request.body.toLowerCase(), contains('content-type: application/pdf'));
+
+    backend.transcriptStatus = 422;
+    await expectLater(
+      api.uploadTranscript('student', filename: 'x.pdf', bytes: const [37]),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Could not read'))),
+    );
+  });
+
+  test('onboarding display helpers follow the web rules', () {
+    expect(programDisplayName('tr', 'CS'), 'Bilgisayar Bilimi ve Mühendisliği');
+    expect(programDisplayName('en', 'CS'), 'Computer Science and Engineering');
+    expect(programDisplayName('en', 'XYZ', 'Xyz Studies Undergraduate Program'), 'Xyz Studies');
+    expect(programDisplayName('tr', 'XYZ'), 'XYZ');
+    expect(termDisplayLabel('tr', 'Spring 2023-2024'), 'Bahar 2023-2024');
+    expect(termDisplayLabel('en', 'Fall 2024-2025'), 'Fall 2024-2025');
+    expect(greetingName('tr', 'ilkay.su@sabanciuniv.edu'), 'İlkay');
+    expect(greetingName('en', 'student'), 'Student');
+    expect(greetingName('en', ''), '');
+  });
+
   test('session ids are unique and prefixed', () {
     final ids = {for (var i = 0; i < 50; i++) newSessionId()};
     expect(ids.length, 50);

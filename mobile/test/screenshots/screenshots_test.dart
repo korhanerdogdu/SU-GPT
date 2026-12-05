@@ -55,12 +55,17 @@ Future<void> _precacheImages(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _pump(WidgetTester tester, {Map<String, Object> prefs = const {}, bool dark = false}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  Map<String, Object> prefs = const {},
+  bool dark = false,
+  FakeBackend? backend,
+}) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({...prefs, 'theme': dark ? 'dark' : 'light'});
-  final state = AppState(await SharedPreferences.getInstance(), httpClient: FakeBackend().client);
+  final state = AppState(await SharedPreferences.getInstance(), httpClient: (backend ?? FakeBackend()).client);
   await tester.pumpWidget(AdvisuApp(state: state));
   await tester.pumpAndSettle();
   await _precacheImages(tester);
@@ -116,6 +121,24 @@ void main() {
       await _pump(tester, prefs: signedIn(), dark: dark);
       await _tab(tester, 'Dersler');
       await _shot(tester, '05_courses_$suffix');
+    });
+
+    testWidgets('chat onboarding ($suffix)', skip: !_enabled, (tester) async {
+      // A new student: no program or entry term yet, eleven programs in the registry.
+      final backend = FakeBackend()
+        ..profileComplete = false
+        ..majors = [
+          for (final program in ['BIO', 'CS', 'DSA', 'ECON', 'EE', 'IE', 'MAN', 'MAT', 'ME', 'PSIR', 'PSY'])
+            {
+              'program': program,
+              'degree_code': 'BS$program',
+              'program_name': program,
+              'curriculum_term': '202401',
+              'admit_term_label': 'Fall 2024-2025',
+            },
+        ];
+      await _pump(tester, prefs: signedIn(), dark: dark, backend: backend);
+      await _shot(tester, '07_onboarding_$suffix');
     });
 
     testWidgets('profile ($suffix)', skip: !_enabled, (tester) async {

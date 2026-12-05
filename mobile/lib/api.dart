@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 /// Thrown for any non-2xx response. [status] 401 means the token expired (or, on
 /// `/auth/continue`, that the e-mail and password don't match). [code] is the server's
@@ -169,9 +170,13 @@ class Curriculum {
     required this.degreeCode,
     required this.term,
     required this.label,
+    this.programName = '',
     this.totalSu,
   });
   final String program;
+
+  /// The registry's own (English) program name; see `programDisplayName` for display.
+  final String programName;
   final String degreeCode;
   final String term;
   final String label;
@@ -182,6 +187,7 @@ class Curriculum {
     degreeCode: (json['degree_code'] ?? '') as String,
     term: json['curriculum_term'] as String,
     label: (json['admit_term_label'] ?? json['curriculum_term']) as String,
+    programName: (json['program_name'] ?? '') as String,
     totalSu: json['total_min_su_credits'] as num?,
   );
 }
@@ -191,7 +197,8 @@ class Profile {
   final String? major;
   final String? curriculumTerm;
   final int? academicYear;
-  bool get isComplete => major != null && curriculumTerm != null;
+  bool get isComplete =>
+      (major ?? '').isNotEmpty && (curriculumTerm ?? '').isNotEmpty;
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
     major: json['major'] as String?,
@@ -257,6 +264,27 @@ class DegreeAudit {
         ),
     ],
   );
+}
+
+/// What `POST /users/{u}/transcript` applied: recognised course codes are already saved to the
+/// course history by the server; nothing else needs to be sent.
+class TranscriptUpload {
+  TranscriptUpload({required this.matched, required this.unmatched});
+  final List<String> matched;
+  final List<String> unmatched;
+
+  factory TranscriptUpload.fromJson(Map<String, dynamic> json) =>
+      TranscriptUpload(
+        matched: [
+          for (final code in (json['matched_course_codes'] as List? ?? const []))
+            '$code',
+        ],
+        unmatched: [
+          for (final code
+              in (json['unmatched_course_codes'] as List? ?? const []))
+            '$code',
+        ],
+      );
 }
 
 class ConversationSummary {
@@ -469,19 +497,49 @@ class ApiClient {
     );
   }
 
+  /// Saves program and curriculum term. [setAcademicYear] false leaves the stored academic
+  /// year untouched (the chat onboarding does not ask for it).
   Future<Profile> saveProfile(
     String username, {
     required Curriculum curriculum,
     int? academicYear,
+    bool setAcademicYear = true,
   }) async {
     final data = await _put('/users/${Uri.encodeComponent(username)}/profile', {
       'major': curriculum.program,
       'degree_code': curriculum.degreeCode,
       'admission_term': curriculum.term,
       'curriculum_term': curriculum.term,
-      'academic_year': academicYear,
+      if (setAcademicYear) 'academic_year': academicYear,
     }) as Map;
     return Profile.fromJson(Map<String, dynamic>.from(data['profile'] as Map));
+  }
+
+  /// Uploads an official transcript PDF (the same multipart `file` field as the web). The
+  /// server parses it and applies every recognised course to the course history at once.
+  Future<TranscriptUpload> uploadTranscript(
+    String username, {
+    required String filename,
+    required List<int> bytes,
+  }) async {
+    final request =
+        http.MultipartRequest(
+            'POST',
+            _uri('/users/${Uri.encodeComponent(username)}/transcript'),
+          )
+          ..headers.addAll(_headers)
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'file',
+              bytes,
+              filename: filename,
+              contentType: MediaType('application', 'pdf'),
+            ),
+          );
+    final response = await http.Response.fromStream(await _http.send(request));
+    return TranscriptUpload.fromJson(
+      Map<String, dynamic>.from(_decode(response) as Map),
+    );
   }
 
   Future<List<Curriculum>> curricula() async {

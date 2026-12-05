@@ -13,6 +13,16 @@ class FakeBackend {
   int askStatus = 200;
   int usageRemaining = 199;
 
+  /// False: the profile has no program or entry term yet (the chat shows onboarding). A
+  /// successful `PUT /profile` completes it.
+  bool profileComplete = true;
+  bool failCurricula = false;
+  bool failProfileSave = false;
+  int transcriptStatus = 200;
+
+  /// Rows of `/curricula/` `majors`; null serves the single CS 202201 row.
+  List<Map<String, Object>>? majors;
+
   /// The full answer payload of `/ask/`; `/ask/stream` replays the same payload as NDJSON.
   static final Map<String, Object> answer = {
     'response': '**Mezuniyet durumu:** 69/125 SU tamamlandı.',
@@ -116,16 +126,43 @@ class FakeBackend {
     }
     if (path.endsWith('/conversations')) return _json({'conversations': []});
     if (path == '/curricula/') {
+      if (failCurricula) return _json({'detail': 'unavailable'}, 503);
       return _json({
-        'majors': [
-          {
-            'program': 'CS',
-            'degree_code': 'BSCS',
-            'curriculum_term': '202201',
-            'admit_term_label': 'Fall 2022-2023',
-            'total_min_su_credits': 125,
-          },
-        ],
+        'majors': majors ??
+            [
+              {
+                'program': 'CS',
+                'degree_code': 'BSCS',
+                'program_name': 'Computer Science and Engineering Undergraduate Program',
+                'curriculum_term': '202201',
+                'admit_term_label': 'Fall 2022-2023',
+                'total_min_su_credits': 125,
+              },
+            ],
+      });
+    }
+    if (path.endsWith('/transcript') && request.method == 'POST') {
+      if (transcriptStatus != 200) {
+        return _json({
+          'detail': 'Could not read this PDF as a Sabanci transcript',
+        }, transcriptStatus);
+      }
+      return _json({
+        'summary': {'id': 't1', 'filename': 'transcript.pdf', 'course_count': 3},
+        'matched_course_codes': ['CS 201', 'MATH 101', 'HIST 191'],
+        'unmatched_course_codes': [],
+        'courses': [],
+        'profile_major_update': null,
+      });
+    }
+    if (path.endsWith('/profile') && request.method == 'PUT') {
+      if (failProfileSave) return _json({'detail': 'unavailable'}, 503);
+      profileComplete = true;
+      return _json({'profile': jsonDecode(request.body)});
+    }
+    if (path.endsWith('/profile') && !profileComplete) {
+      return _json({
+        'profile': {'major': null, 'curriculum_term': null},
       });
     }
     if (path.endsWith('/profile')) {

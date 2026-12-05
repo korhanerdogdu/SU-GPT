@@ -171,3 +171,46 @@ Turkish-aware upper-casing.
   pass. That needs a human on a device.
 - **iOS signing / device runs:** builds here are unsigned. Running on a physical iPhone needs a
   development team and a provisioning profile in Xcode (a human step).
+
+## 8. Chat onboarding (parity with the web)
+
+A student whose profile has no program or entry term sees a guided conversation instead of the
+chat empty state (`mobile/lib/widgets/onboarding.dart`, mirroring
+`frontend/src/components/chat/Onboarding.tsx`). It is deterministic UI over existing endpoints:
+no model call and nothing counted against the daily allowance (tests assert that no `/ask`
+request is made and usage is read once).
+
+1. "Hangi programdasın?" with the programs from `GET /curricula/` (student-facing names, the same
+   table as the web) plus "Programım listede yok".
+2. Entry terms of that program, newest first ("Güz 2024-2025"), saved with
+   `PUT /users/{u}/profile` (program, degree code, curriculum term; the academic year is left
+   untouched).
+3. Optional transcript: `POST /users/{u}/transcript` (multipart `file`, `application/pdf`), or
+   "Şimdilik geç".
+4. A closing turn with three starter questions that send through the normal chat path.
+
+A subtle three-segment progress bar shows "Adım n/3". "Sonra yaparım" shows the regular empty
+state, and sending any typed question ends onboarding. Options sit in a two-column grid, and an
+odd last option spans the full row. Turns rise in over `slow`; under reduced motion they only
+fade for `fast`. Options are at least 48 dp tall, labelled buttons. The header wraps instead of
+overflowing at 1.3× text. Copy lives in `mobile/lib/l10n.dart` (`onboarding*`, `programName.*`,
+`season*`), symmetric in TR and EN. After a save or an upload, `AppState.academicDataChanged()`
+makes the Profile and Courses tabs reload.
+
+**New dependency: `file_picker` (^13.4.1).** The app had no document picker. The system picker
+is the only way for a phone user to choose the PDF transcript they downloaded from SUIS, and
+writing platform channels for iOS `UIDocumentPicker` and Android SAF ourselves would be more
+code to maintain than this federated, widely used plugin. Its iOS implementation needs iOS 14 or
+later; the app targets 15. It is used only behind `PdfPicker` (`mobile/lib/pdf_picker.dart`,
+restricted to `.pdf`), which tests replace with a fake. `http_parser` moved from a transitive to
+a direct dependency to set the part's `application/pdf` content type, which the server checks.
+
+Differences from the web: program options stack the code badge above the name, so long Turkish
+names wrap in a phone-width column. On phones (< 640 px) options are not indented to the bubble
+text. After a failed upload, the copy points to adding courses on the Courses page, because the
+mobile Courses page has no transcript upload.
+
+Limitations: the native picker was not exercised on a device or simulator (no device runs here),
+so the iOS/Android plugin build and the picker UI are unverified. `07_onboarding_*.png` is
+rendered by the opt-in screenshot test but not committed: the one allowed run happened before a
+badge-width fix, so regenerate it with the command in §5 (`--plain-name "chat onboarding"`).

@@ -23,13 +23,16 @@ class _CoursesScreenState extends State<CoursesScreen> {
   double? _gpa;
   bool _loading = true;
   bool _loaded = false;
+  int _revision = 0;
   Timer? _debounce;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_loaded) {
+    final revision = AppScope.of(context).academicDataRevision;
+    if (!_loaded || revision != _revision) {
       _loaded = true;
+      _revision = revision;
       _load();
     }
   }

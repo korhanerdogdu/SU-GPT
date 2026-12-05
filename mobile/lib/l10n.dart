@@ -110,6 +110,46 @@ const Map<String, Map<String, String>> _strings = {
     'consent': 'Devam ederek gizlilik ilkelerini kabul edersin.',
     'created': 'Hesabın açıldı. Hoş geldin!',
     'disclaimer': 'adviSU hata yapabilir. Önemli kararlardan önce akademik danışmanınla teyit et.',
+    // Chat onboarding (mirrors the web `onboarding.*` keys).
+    'onboardingLabel': 'Başlangıç',
+    'onboardingProgress': 'Adım {step}/{total}',
+    'onboardingIntro': 'Merhaba{suffix}! Sana uygun yanıtlar verebilmem için birkaç kısa sorum var.',
+    'onboardingAskProgram': 'Hangi programdasın?',
+    'onboardingProgramUnlisted': 'Programım listede yok',
+    'onboardingUnlistedReply':
+        'Anladım. Şimdilik genel sorularını yanıtlayabilirim; kişisel mezuniyet hesabı için programının listede olması gerekiyor.',
+    'onboardingAskTerm': 'Güzel. Hangi dönem başladın?',
+    'onboardingTermHint': 'Giriş dönemin, hangi müfredatın sana uygulandığını belirler.',
+    'onboardingSaving': 'Kaydediyorum…',
+    'onboardingSaved': 'Kaydettim. İstediğin zaman profilinden değiştirebilirsin.',
+    'onboardingSaveFailed': 'Bunu kaydedemedim. Tekrar dener misin?',
+    'onboardingLoadFailed': 'Program listesini şu an açamadım. Profil sayfasından da seçebilirsin.',
+    'onboardingAskTranscript':
+        'İstersen transkriptini ekle; aldığın dersleri ve notlarını ben işlerim. Sonra Dersler sayfasından düzenleyebilirsin.',
+    'onboardingAttach': 'Transkriptini ekle',
+    'onboardingAttachHint': "PDF · SUIS'ten indirdiğin resmî transkript",
+    'onboardingAttached': '{filename} eklendi',
+    'onboardingReading': 'Transkriptini okuyorum…',
+    'onboardingSkip': 'Şimdilik geç',
+    'onboardingLater': 'Sonra yaparım',
+    'onboardingTranscriptDone': '{count} dersini ekledim.',
+    'onboardingTranscriptFailed': 'Transkripti okuyamadım: {message} Derslerini Dersler sayfasından da ekleyebilirsin.',
+    'onboardingReady': 'Hazırız. Şunlardan biriyle başlayabilirsin:',
+    'seasonFall': 'Güz',
+    'seasonSpring': 'Bahar',
+    'seasonSummer': 'Yaz',
+    // Short program names (data/curricula/registry.jsonl codes), as on the web.
+    'programName.BIO': 'Moleküler Biyoloji, Genetik ve Biyomühendislik',
+    'programName.CS': 'Bilgisayar Bilimi ve Mühendisliği',
+    'programName.DSA': 'Veri Bilimi ve Analitiği',
+    'programName.ECON': 'Ekonomi',
+    'programName.EE': 'Elektronik Mühendisliği',
+    'programName.IE': 'Endüstri Mühendisliği',
+    'programName.MAN': 'Yönetim Bilimleri',
+    'programName.MAT': 'Malzeme Bilimi ve Nano Mühendislik',
+    'programName.ME': 'Mekatronik Mühendisliği',
+    'programName.PSIR': 'Siyaset Bilimi ve Uluslararası İlişkiler',
+    'programName.PSY': 'Psikoloji',
   },
   'en': {
     'tagline': "How far to graduation?\nLet's take a look.",
@@ -221,6 +261,46 @@ const Map<String, Map<String, String>> _strings = {
     'consent': 'By continuing you accept the privacy principles.',
     'created': 'Your account is ready. Welcome!',
     'disclaimer': 'adviSU can make mistakes. Check important decisions with your academic advisor.',
+    // Chat onboarding (mirrors the web `onboarding.*` keys).
+    'onboardingLabel': 'Getting started',
+    'onboardingProgress': 'Step {step} of {total}',
+    'onboardingIntro': 'Hi{suffix}! A few quick questions so my answers fit you.',
+    'onboardingAskProgram': 'Which program are you in?',
+    'onboardingProgramUnlisted': "My program isn't listed",
+    'onboardingUnlistedReply':
+        'Got it. For now I can answer general questions; a personal degree audit needs a listed program.',
+    'onboardingAskTerm': 'Great. When did you start?',
+    'onboardingTermHint': 'Your entry term decides which curriculum applies to you.',
+    'onboardingSaving': 'Saving…',
+    'onboardingSaved': 'Saved. You can change this any time on your profile.',
+    'onboardingSaveFailed': "I couldn't save that. Could you try again?",
+    'onboardingLoadFailed': "I couldn't load the program list right now. You can also choose it on your profile.",
+    'onboardingAskTranscript':
+        "Want to add your transcript? I'll pick up your courses and grades, and you can edit them later on the Courses page.",
+    'onboardingAttach': 'Add your transcript',
+    'onboardingAttachHint': 'PDF · the official transcript from SUIS',
+    'onboardingAttached': '{filename} attached',
+    'onboardingReading': 'Reading your transcript…',
+    'onboardingSkip': 'Skip for now',
+    'onboardingLater': "I'll do this later",
+    'onboardingTranscriptDone': 'I added {count} of your courses.',
+    'onboardingTranscriptFailed': "I couldn't read that transcript: {message} You can also add your courses on the Courses page.",
+    'onboardingReady': 'All set. You could start with one of these:',
+    'seasonFall': 'Fall',
+    'seasonSpring': 'Spring',
+    'seasonSummer': 'Summer',
+    // Short program names (data/curricula/registry.jsonl codes), as on the web.
+    'programName.BIO': 'Molecular Biology, Genetics and Bioengineering',
+    'programName.CS': 'Computer Science and Engineering',
+    'programName.DSA': 'Data Science and Analytics',
+    'programName.ECON': 'Economics',
+    'programName.EE': 'Electronics Engineering',
+    'programName.IE': 'Industrial Engineering',
+    'programName.MAN': 'Management',
+    'programName.MAT': 'Materials Science and Nano Engineering',
+    'programName.ME': 'Mechatronics Engineering',
+    'programName.PSIR': 'Political Science and International Relations',
+    'programName.PSY': 'Psychology',
   },
 };
 
@@ -243,3 +323,31 @@ Set<String> catalogueKeys(String locale) => _strings[locale]!.keys.toSet();
 /// locale-independent and would print "AKADEMIK" for "akademik").
 String upperFor(String locale, String text) =>
     locale == 'tr' ? text.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase() : text.toUpperCase();
+
+/// Short, student-facing program name; unknown codes fall back to the registry's own name
+/// without its "Undergraduate Program" suffix (same rule as the web).
+String programDisplayName(String locale, String code, [String registryName = '']) {
+  final known = _strings[locale]?['programName.$code'];
+  if (known != null) return known;
+  final cleaned = registryName
+      .replaceAll(RegExp(r'\s*\(Previous Name:[^)]*\)', caseSensitive: false), '')
+      .replaceAll(RegExp(r'\s*Undergraduate Program$', caseSensitive: false), '')
+      .trim();
+  return cleaned.isEmpty ? code : cleaned;
+}
+
+/// "Fall 2024-2025" → "Güz 2024-2025" in Turkish; English labels pass through.
+String termDisplayLabel(String locale, String label) {
+  if (locale != 'tr') return label;
+  return label
+      .replaceFirst(RegExp(r'^Fall\b'), translate('tr', 'seasonFall'))
+      .replaceFirst(RegExp(r'^Spring\b'), translate('tr', 'seasonSpring'))
+      .replaceFirst(RegExp(r'^Summer\b'), translate('tr', 'seasonSummer'));
+}
+
+/// "ada.lovelace@sabanciuniv.edu" → "Ada"; "student" → "Student" (Turkish keeps the dotted İ).
+String greetingName(String locale, String? username) {
+  final first = (username ?? '').split('@').first.split(RegExp('[._-]')).first;
+  if (first.isEmpty) return '';
+  return upperFor(locale, first.substring(0, 1)) + first.substring(1);
+}

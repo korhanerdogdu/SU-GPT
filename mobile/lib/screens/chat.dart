@@ -11,6 +11,7 @@ import '../design/tokens.dart';
 import '../state.dart';
 import '../widgets/answer_view.dart';
 import '../widgets/logo.dart';
+import '../widgets/onboarding.dart';
 import '../widgets/ui.dart';
 import '../widgets/usage_meter.dart';
 
@@ -40,6 +41,10 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
   Usage? _usage;
   bool _loaded = false;
 
+  /// True while a student without a saved program or entry term sees the guided onboarding in
+  /// place of the empty state. Sending any question (typed or a starter) ends it.
+  bool _onboarding = false;
+
   /// 0…1 "lift" of the app-bar mark: rises with scroll speed, springs back when scrolling stops.
   late final AnimationController _lift = AnimationController(vsync: this);
 
@@ -55,6 +60,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     if (!_loaded) {
       _loaded = true;
       _refreshUsage();
+      _checkProfile();
     }
   }
 
@@ -94,6 +100,20 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     }
   }
 
+  /// A saved program and curriculum term make answers personal; ask for them when absent. A
+  /// failed check never blocks the chat (it just shows the regular empty state).
+  Future<void> _checkProfile() async {
+    final app = AppScope.of(context);
+    final session = app.session;
+    if (session == null) return;
+    try {
+      final profile = await app.api.profile(session.username);
+      if (mounted && _turns.isEmpty) setState(() => _onboarding = !profile.isComplete);
+    } catch (error) {
+      app.handleAuthFailure(error);
+    }
+  }
+
   Future<void> _send(String raw) async {
     final app = AppScope.of(context);
     final question = raw.trim();
@@ -105,6 +125,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
         ..add(_Turn(fromUser: true, text: question))
         ..add(reply);
       _busy = true;
+      _onboarding = false;
       _input.clear();
     });
     _scrollToEnd();
@@ -230,7 +251,16 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                 duration: Motion.of(context).fade(AdvisuMotion.base),
                 switchInCurve: AdvisuMotion.decelerate,
                 switchOutCurve: AdvisuMotion.accelerate,
-                child: _turns.isEmpty ? _empty(app) : _thread(app),
+                child: _turns.isNotEmpty
+                    ? _thread(app)
+                    : _onboarding
+                    ? ChatOnboarding(
+                        key: const Key('chat-onboarding'),
+                        onSend: _send,
+                        disabled: _busy,
+                        onDismiss: () => setState(() => _onboarding = false),
+                      )
+                    : _empty(app),
               ),
             ),
           ),
