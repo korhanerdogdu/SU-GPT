@@ -62,6 +62,23 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Unified sign-in/sign-up. Returns true when the account was just created.
+  Future<bool> continueWithEmail(String identifier, String password) async {
+    final result = await api.continueWithEmail(
+      identifier,
+      password,
+      language: locale,
+    );
+    session = result.session;
+    await _prefs.setString('session', jsonEncode(session!.toJson()));
+    await _prefs.setString('lastIdentifier', result.session.username);
+    notifyListeners();
+    return result.created;
+  }
+
+  /// The address that last signed in on this device, to pre-fill the form.
+  String get lastIdentifier => _prefs.getString('lastIdentifier') ?? '';
+
   Future<void> signOut() async {
     session = null;
     api.token = null;

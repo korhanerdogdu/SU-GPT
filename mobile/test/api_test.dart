@@ -38,6 +38,45 @@ void main() {
   });
 
   test(
+    'continueWithEmail signs in or creates in one call and reports which',
+    () async {
+      backend.createAccount = true;
+      final result = await api.continueWithEmail(
+        'ada@sabanciuniv.edu',
+        'maple-river-lantern',
+        language: 'en',
+      );
+      expect(result.created, isTrue);
+      expect(result.session.username, 'student');
+      expect(api.token, 'token-1');
+      final request = backend.requests.single;
+      expect(request.url.path, '/auth/continue');
+      expect(request.body, contains('"language":"en"'));
+    },
+  );
+
+  test(
+    'continueWithEmail surfaces the localised server message and its code',
+    () async {
+      backend.rejectLogin = true;
+      await expectLater(
+        api.continueWithEmail(
+          'ada@sabanciuniv.edu',
+          'wrong-password',
+          language: 'tr',
+        ),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.status, 'status', 401)
+              .having((e) => e.code, 'code', 'auth.invalid_credentials')
+              .having((e) => e.message, 'message', contains('eşleşmiyor')),
+        ),
+      );
+      expect(api.token, isNull);
+    },
+  );
+
+  test(
     'ask posts the stable multipart contract and parses the structured answer',
     () async {
       await api.login('student', 'student');

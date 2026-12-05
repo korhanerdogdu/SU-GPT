@@ -148,6 +148,23 @@ export interface AuthResponse {
   expires_at: number;
 }
 
+export interface ContinueResponse extends AuthResponse {
+  /** True when this request created the account (first visit). */
+  created: boolean;
+}
+
+/** A refusal from `/auth/continue`: `code` is the server's `auth.*` key, `message` is localised. */
+export class AccountError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "AccountError";
+  }
+}
+
 export interface Course {
   id: string;
   code: string;
@@ -467,6 +484,33 @@ export async function login(username: string, password: string): Promise<AuthRes
     body: JSON.stringify({ username, password }),
   });
   return parseJsonOrThrow<AuthResponse>(res);
+}
+
+/** One step for sign-in and sign-up: the server signs in an existing account or creates one. */
+export async function continueWithEmail(
+  identifier: string,
+  password: string,
+  language: "tr" | "en",
+): Promise<ContinueResponse> {
+  const res = await fetch(`${API_URL}/auth/continue`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier, password, language }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    const detail = body?.detail;
+    if (detail && typeof detail === "object" && "code" in detail && "message" in detail) {
+      const { code, message } = detail as { code: string; message: string };
+      throw new AccountError(code, message, res.status);
+    }
+    const fallback =
+      typeof detail === "string" && res.status === 429
+        ? detail
+        : translate(language, "login.genericError");
+    throw new AccountError(res.status === 429 ? "rate_limited" : "unknown", fallback, res.status);
+  }
+  return res.json() as Promise<ContinueResponse>;
 }
 
 export async function fetchCourses(search = ""): Promise<Course[]> {

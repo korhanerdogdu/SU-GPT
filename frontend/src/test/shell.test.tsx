@@ -58,8 +58,13 @@ describe("routing", () => {
 
   it("shows a branded loading state while a route chunk loads, then the sign-in form", async () => {
     renderApp(<App />, { route: "/login" });
-    expect(await screen.findByRole("heading", { level: 2, name: "Tekrar hoş geldin" }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByLabelText("Kullanıcı adı")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "adviSU'ya hoş geldin" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByLabelText("Sabancı e-postası")).toBeInTheDocument();
+  });
+
+  it("redirects the old sign-up address to the single continue screen", async () => {
+    renderApp(<App />, { route: "/signup" });
+    expect(await screen.findByRole("button", { name: /Devam et/ }, { timeout: 5000 })).toBeInTheDocument();
   });
 });
 
@@ -67,7 +72,30 @@ describe("landing page", () => {
   it("renders in English when the interface locale is English", () => {
     renderApp(<LandingPage />, { locale: "en" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("How far to graduation?");
-    expect(screen.getByText("Computed in code")).toBeInTheDocument();
+    expect(screen.getByText("Built on official sources")).toBeInTheDocument();
+  });
+
+  it("balances the hero trust items: three equal cells, no orphan", () => {
+    renderApp(<LandingPage />);
+    const item = screen.getByText("Resmî müfredata dayanır").closest("li")!;
+    const list = item.parentElement!;
+    expect(list.children).toHaveLength(3);
+    expect(list.className).toContain("grid-cols-3");
+  });
+
+  it("talks to students, not engineers, and says once that it can be wrong", () => {
+    const { container } = renderApp(<LandingPage />);
+    const text = container.textContent ?? "";
+    expect(text).not.toMatch(/yapay zek|kodla hesap|deterministik|registry\.jsonl|52\/52|benchmark/i);
+    expect(text).not.toContain("Tahmin değil, hesap.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Birlikte bakalım.");
+    expect(screen.getAllByText(/adviSU hata yapabilir/)).toHaveLength(1);
+  });
+
+  it("keeps the technical vocabulary out of English copy too", () => {
+    const { container } = renderApp(<LandingPage />, { locale: "en" });
+    expect(container.textContent ?? "").not.toMatch(/computed in code|the model|\bAI\b|deterministic|benchmark/i);
+    expect(screen.getByText(/adviSU can make mistakes/)).toBeInTheDocument();
   });
 });
 

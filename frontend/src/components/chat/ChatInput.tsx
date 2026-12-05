@@ -106,13 +106,22 @@ export default function ChatInput({ onSend, disabled, variant = "docked", autoFo
     </div>
   );
 
-  if (hero) return <div className="w-full">{box}</div>;
+  // A calm, always-visible reminder that answers can be wrong; it sits under every composer.
+  const note = <p className="mt-2 text-center text-caption text-muted-foreground">{t("chat.disclaimer")}</p>;
+
+  if (hero)
+    return (
+      <div className="w-full">
+        {box}
+        {note}
+      </div>
+    );
 
   return (
     <div className="bg-gradient-to-t from-background via-background to-background/0 px-3 pb-3 pt-2 md:px-8 md:pb-5">
       <div className="mx-auto max-w-3xl">
         {box}
-        <p className="mt-2 hidden text-center text-caption text-muted-foreground md:block">{t("chat.disclaimer")}</p>
+        {note}
       </div>
     </div>
   );

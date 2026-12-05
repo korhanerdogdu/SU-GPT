@@ -2,7 +2,7 @@ import ChatInput from "./ChatInput";
 import { LogoMark } from "@/components/brand/Logo";
 import { IconArrowUpRight, IconAudit, IconCalendar, IconListCheck, IconTrend } from "@/components/icons";
 import { useLocale } from "@/contexts/LocaleContext";
-import { localizedContent } from "@/localization/resources";
+import { greetingName, localizedContent } from "@/localization/resources";
 
 interface Props {
   name?: string;
@@ -16,14 +16,9 @@ interface Props {
  *  natural while reaching the intended deterministic response type. */
 const STARTER_ICONS = [IconAudit, IconCalendar, IconListCheck, IconTrend];
 
-function displayName(name?: string): string {
-  if (!name) return "";
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
-
 export default function EmptyState({ name, onSend, disabled, onFileSelect, fileBusy }: Props) {
-  const who = displayName(name);
   const { locale, t } = useLocale();
+  const who = greetingName(locale, name);
   const starters = localizedContent.starters(locale).map(([label, prompt], index) => ({
     label,
     prompt,

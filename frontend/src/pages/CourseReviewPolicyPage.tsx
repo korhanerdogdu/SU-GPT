@@ -251,7 +251,7 @@ export default function CourseReviewPolicyPage() {
                 ) : (
                   <div className="mt-2">
                     <p>{t("review.reviewCount", { count: aggregate.reviewCount ?? 0 })}</p>
-                    <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
                       {COURSE_REVIEW_DIMENSIONS.map((dimension) => (
                         <div key={dimension} className="flex justify-between gap-3">
                           <dt>{t(DIMENSION_KEYS[dimension])}</dt>

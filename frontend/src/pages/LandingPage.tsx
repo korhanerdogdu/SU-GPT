@@ -9,14 +9,15 @@ import {
   IconAbstain,
   IconArrowRight,
   IconAudit,
-  IconCalculator,
+  IconBook,
   IconCalendar,
   IconChat,
   IconCheck,
+  IconInfo,
   IconListCheck,
   IconLock,
+  IconMail,
   IconCap,
-  IconUpload,
   type IconComponent,
 } from "@/components/icons";
 import { ProgressRing } from "@/components/ui/kit";
@@ -31,20 +32,28 @@ import { cn } from "@/lib/utils";
  *
  * Hero: the promise, one primary action, and the mark on its navy stage (it opens on arrival and
  * the cap lifts as you scroll). Then true numbers, the product answering, the three jobs, three
- * steps, the trust contract on night, and one final call. Every claim is something the product
- * contract (CLAUDE.md §1) enforces or a benchmark measured; nothing here is invented.
+ * steps, why it can be relied on (with an honest "it can make mistakes"), and one final call.
+ * Copy speaks to students: no pipeline, model or benchmark talk here (that lives on /dev). Every
+ * claim is still something the product contract (CLAUDE.md §1) enforces; nothing is invented.
  */
 
 const STEPS: Array<{ icon: IconComponent; title: TranslationKey; body: TranslationKey }> = [
-  { icon: IconCap, title: "landing.s1Title", body: "landing.s1Body" },
-  { icon: IconUpload, title: "landing.s2Title", body: "landing.s2Body" },
+  { icon: IconMail, title: "landing.s1Title", body: "landing.s1Body" },
+  { icon: IconCap, title: "landing.s2Title", body: "landing.s2Body" },
   { icon: IconChat, title: "landing.s3Title", body: "landing.s3Body" },
 ];
 
 const TRUST: Array<{ icon: IconComponent; title: TranslationKey; body: TranslationKey }> = [
-  { icon: IconCalculator, title: "landing.t1Title", body: "landing.t1Body" },
+  { icon: IconBook, title: "landing.t1Title", body: "landing.t1Body" },
   { icon: IconAbstain, title: "landing.t2Title", body: "landing.t2Body" },
   { icon: IconLock, title: "landing.t3Title", body: "landing.t3Body" },
+];
+
+/** Three equal cells under the hero action: same shape, same weight, no orphan on any width. */
+const HERO_TRUST: Array<{ icon: IconComponent; label: TranslationKey }> = [
+  { icon: IconBook, label: "landing.trustRow1" },
+  { icon: IconListCheck, label: "landing.trustRow2" },
+  { icon: IconLock, label: "landing.trustRow3" },
 ];
 
 const PROOF: Array<[TranslationKey, TranslationKey]> = [
@@ -394,17 +403,17 @@ export default function LandingPage() {
                   {t("landing.ctaPrimary")}
                   <IconArrowRight className="transition-transform duration-base ease-spring group-hover:translate-x-1" />
                 </Link>
-                <a href="#how" className={cn(buttonVariants({ variant: "ghost", size: "xl" }), "px-5 text-foreground")}>
+                <a href="#features" className={cn(buttonVariants({ variant: "ghost", size: "xl" }), "px-5 text-foreground")}>
                   {t("landing.ctaSecondary")}
                 </a>
               </div>
-              <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2.5 text-body-sm text-muted-foreground">
-                {(["landing.trustRow1", "landing.trustRow2", "landing.trustRow3"] as const).map((key) => (
-                  <li key={key} className="flex items-center gap-2">
-                    <span className="grid h-5 w-5 place-items-center rounded-full bg-secondary-subtle text-secondary-emphasis">
-                      <IconCheck className="h-3 w-3" strokeWidth={2.5} />
+              <ul className="mt-10 grid max-w-xl grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl border border-border bg-card/80 shadow-xs backdrop-blur">
+                {HERO_TRUST.map(({ icon: Icon, label }) => (
+                  <li key={label} className="flex flex-col items-center gap-2.5 px-2 py-4 text-center sm:px-4 sm:py-5">
+                    <span className="icon-chip h-10 w-10">
+                      <Icon className="h-5 w-5" />
                     </span>
-                    {t(key)}
+                    <span className="text-caption font-semibold leading-snug text-foreground sm:text-body-sm sm:font-medium">{t(label)}</span>
                   </li>
                 ))}
               </ul>
@@ -430,7 +439,6 @@ export default function LandingPage() {
                 </div>
               ))}
             </dl>
-            <p className="mx-auto max-w-page px-4 pb-4 font-ledger text-[0.66rem] text-muted-foreground sm:px-6">{t("landing.proofSource")}</p>
           </div>
         </section>
 
@@ -541,8 +549,12 @@ export default function LandingPage() {
           <div className="mx-auto grid max-w-page gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-28">
             <div>
               <SectionHead eyebrow="landing.trustEyebrow" title="landing.trustTitle" body="landing.trustBody" inverse />
-              <p className="reveal mt-8 max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-4 font-ledger text-[0.72rem] leading-relaxed text-inverse-muted">
-                {t("landing.measured")}
+              {/* The one place on this page that says it out loud: it can be wrong. */}
+              <p className="reveal mt-8 flex max-w-md items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-4 text-body-sm text-white">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-night">
+                  <IconInfo className="h-4 w-4" />
+                </span>
+                <span className="pt-1">{t("chat.disclaimer")}</span>
               </p>
             </div>
             <ul className="grid gap-4">

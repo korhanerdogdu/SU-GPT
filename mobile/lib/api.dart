@@ -3,11 +3,14 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
-/// Thrown for any non-2xx response. [status] 401 means the token expired.
+/// Thrown for any non-2xx response. [status] 401 means the token expired (or, on
+/// `/auth/continue`, that the e-mail and password don't match). [code] is the server's
+/// `auth.*` key when it sent one; [message] is then already localised.
 class ApiException implements Exception {
-  ApiException(this.status, this.message);
+  ApiException(this.status, this.message, {this.code});
   final int status;
   final String message;
+  final String? code;
   @override
   String toString() => 'ApiException($status): $message';
 }
@@ -293,6 +296,13 @@ class ApiClient {
       final detail = body is Map
           ? (body['detail'] ?? body['error'] ?? body['message'])
           : null;
+      if (detail is Map && detail['message'] is String) {
+        throw ApiException(
+          response.statusCode,
+          detail['message'] as String,
+          code: detail['code'] as String?,
+        );
+      }
       throw ApiException(
         response.statusCode,
         detail is String ? detail : 'Request failed',
@@ -323,6 +333,27 @@ class ApiClient {
     );
     token = session.token;
     return session;
+  }
+
+  /// The one sign-in/sign-up step: signs an existing account in or creates it.
+  Future<({Session session, bool created})> continueWithEmail(
+    String identifier,
+    String password, {
+    required String language,
+  }) async {
+    final response = await _http.post(
+      _uri('/auth/continue'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'identifier': identifier,
+        'password': password,
+        'language': language,
+      }),
+    );
+    final json = Map<String, dynamic>.from(_decode(response) as Map);
+    final session = Session.fromJson(json);
+    token = session.token;
+    return (session: session, created: json['created'] == true);
   }
 
   Future<Answer> ask({

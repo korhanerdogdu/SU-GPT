@@ -328,39 +328,55 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AdvisuLayout.containerProse),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('composer'),
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 5,
-                      textInputAction: TextInputAction.send,
-                      textCapitalization: TextCapitalization.sentences,
-                      onSubmitted: _send,
-                      decoration: InputDecoration(hintText: app.t('ask'), fillColor: c.surface),
-                    ),
-                  ),
-                  const SizedBox(width: AdvisuSpace.s2),
-                  AnimatedScale(
-                    scale: canSend ? 1 : 0.92,
-                    duration: Motion.of(context).base,
-                    curve: AdvisuMotion.spring,
-                    child: IconButton.filled(
-                      key: const Key('send'),
-                      tooltip: app.t('send'),
-                      style: IconButton.styleFrom(
-                        backgroundColor: c.primary,
-                        foregroundColor: c.onPrimary,
-                        disabledBackgroundColor: c.surfaceSunken,
-                        disabledForegroundColor: c.foregroundMuted,
-                        minimumSize: const Size.square(52),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AdvisuRadius.control)),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const Key('composer'),
+                          controller: _input,
+                          minLines: 1,
+                          maxLines: 5,
+                          textInputAction: TextInputAction.send,
+                          textCapitalization: TextCapitalization.sentences,
+                          onSubmitted: _send,
+                          decoration: InputDecoration(hintText: app.t('ask'), fillColor: c.surface),
+                        ),
                       ),
-                      onPressed: canSend ? () => _send(_input.text) : null,
-                      icon: _busy ? const ButtonSpinner() : const AdvisuIcon(AdvisuIcons.arrowUp),
+                      const SizedBox(width: AdvisuSpace.s2),
+                      AnimatedScale(
+                        scale: canSend ? 1 : 0.92,
+                        duration: Motion.of(context).base,
+                        curve: AdvisuMotion.spring,
+                        child: IconButton.filled(
+                          key: const Key('send'),
+                          tooltip: app.t('send'),
+                          style: IconButton.styleFrom(
+                            backgroundColor: c.primary,
+                            foregroundColor: c.onPrimary,
+                            disabledBackgroundColor: c.surfaceSunken,
+                            disabledForegroundColor: c.foregroundMuted,
+                            minimumSize: const Size.square(52),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AdvisuRadius.control)),
+                          ),
+                          onPressed: canSend ? () => _send(_input.text) : null,
+                          icon: _busy ? const ButtonSpinner() : const AdvisuIcon(AdvisuIcons.arrowUp),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Calm, always visible: answers can be wrong.
+                  Padding(
+                    padding: const EdgeInsets.only(top: AdvisuSpace.s2),
+                    child: Text(
+                      app.t('disclaimer'),
+                      key: const Key('disclaimer'),
+                      textAlign: TextAlign.center,
+                      style: AdvisuType.caption.copyWith(color: c.foregroundMuted),
                     ),
                   ),
                 ],

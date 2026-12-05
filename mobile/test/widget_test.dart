@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:advisu_mobile/main.dart';
 import 'package:advisu_mobile/state.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +50,10 @@ void main() {
 
     await signInWith(tester, 'student', 'nope');
 
-    expect(find.text('Bilgiler geçersiz.'), findsOneWidget);
+    expect(
+      find.text('E-posta ve şifre eşleşmiyor. Kontrol edip tekrar dene.'),
+      findsOneWidget,
+    );
     expect(find.byType(NavigationBar), findsNothing);
   });
 
@@ -60,7 +65,21 @@ void main() {
 
       await signInWith(tester, 'student', 'student');
 
+      // One step for sign-in and sign-up, in the interface language.
+      final continued = backend.requests.singleWhere(
+        (r) => r.url.path == '/auth/continue',
+      );
+      expect(jsonDecode(continued.body), {
+        'identifier': 'student',
+        'password': 'student',
+        'language': 'tr',
+      });
+      expect(
+        backend.requests.where((r) => r.url.path == '/auth/login'),
+        isEmpty,
+      );
       expect(find.byType(NavigationDestination), findsNWidgets(4));
+      expect(find.byKey(const Key('disclaimer')), findsOneWidget);
       expect(find.text('Merhaba, Student'), findsOneWidget);
 
       await tapVisible(tester, find.byKey(const Key('starter-0')));
@@ -72,7 +91,10 @@ void main() {
       // Chat streams over /ask/stream with the same multipart contract as /ask/.
       final asks = backend.requests.where((r) => r.url.path == '/ask/stream');
       expect(asks, hasLength(1));
-      expect(asks.single.headers['content-type'], startsWith('multipart/form-data'));
+      expect(
+        asks.single.headers['content-type'],
+        startsWith('multipart/form-data'),
+      );
     },
   );
 

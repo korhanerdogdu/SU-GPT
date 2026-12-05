@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 class FakeBackend {
   final List<http.Request> requests = [];
   bool rejectLogin = false;
+  bool createAccount = false;
   int askStatus = 200;
   int usageRemaining = 199;
 
@@ -44,7 +45,13 @@ class FakeBackend {
       jsonEncode({'type': 'metadata', 'data': metadata}),
       // Replay in a few chunks, the way the server paces characters.
       for (var i = 0; i < text.length; i += 12)
-        jsonEncode({'type': 'token', 'text': text.substring(i, i + 12 > text.length ? text.length : i + 12)}),
+        jsonEncode({
+          'type': 'token',
+          'text': text.substring(
+            i,
+            i + 12 > text.length ? text.length : i + 12,
+          ),
+        }),
       jsonEncode({'type': 'done'}),
     ];
     return http.Response.bytes(
@@ -75,6 +82,24 @@ class FakeBackend {
         'expires_at': _future,
       });
     }
+    if (path == '/auth/continue') {
+      if (rejectLogin) {
+        return _json({
+          'detail': {
+            'code': 'auth.invalid_credentials',
+            'message': 'E-posta ve şifre eşleşmiyor. Kontrol edip tekrar dene.',
+          },
+        }, 401);
+      }
+      return _json({
+        'username': 'student',
+        'role': 'student',
+        'access_token': 'token-1',
+        'token_type': 'bearer',
+        'expires_at': _future,
+        'created': createAccount,
+      });
+    }
     if (request.headers['Authorization'] != 'Bearer token-1') {
       return _json({'detail': 'Unauthorized'}, 401);
     }
@@ -83,7 +108,11 @@ class FakeBackend {
       return path == '/ask/' ? _json(answer) : _ndjson(answer);
     }
     if (path.endsWith('/usage')) {
-      return _json({'limit': 200, 'remaining': usageRemaining, 'exempt': false});
+      return _json({
+        'limit': 200,
+        'remaining': usageRemaining,
+        'exempt': false,
+      });
     }
     if (path.endsWith('/conversations')) return _json({'conversations': []});
     if (path == '/curricula/') {
@@ -161,7 +190,11 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
 }
 
-Future<void> signInWith(WidgetTester tester, String username, String password) async {
+Future<void> signInWith(
+  WidgetTester tester,
+  String username,
+  String password,
+) async {
   await tester.enterText(find.byKey(const Key('username')), username);
   await tester.enterText(find.byKey(const Key('password')), password);
   await tapVisible(tester, find.byKey(const Key('sign-in')));

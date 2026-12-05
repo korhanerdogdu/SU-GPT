@@ -15,7 +15,6 @@ def test_locale_provider_and_language_switch_cover_every_user_facing_surface():
     standalone = [
         "frontend/src/pages/LandingPage.tsx",
         "frontend/src/pages/LoginPage.tsx",
-        "frontend/src/pages/SignupPage.tsx",
         "frontend/src/pages/CourseReviewPolicyPage.tsx",
     ]
     for relative_path in standalone:

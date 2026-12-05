@@ -80,7 +80,8 @@ void main() {
       await tapVisible(tester, find.byKey(const Key('locale-toggle')));
       await tester.pumpAndSettle();
       expect(state.locale, 'en');
-      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Welcome to adviSU'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
     });
 
     testWidgets('the mark intro runs once and settles; reduced motion draws it at rest', (tester) async {

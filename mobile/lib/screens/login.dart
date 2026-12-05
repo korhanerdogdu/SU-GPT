@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -12,8 +13,10 @@ import '../widgets/ui.dart';
 const heroAsset = 'assets/brand/hero-path-crop.webp';
 const heroAspect = 1130 / 900;
 
-/// Branded sign-in. Phone: one column (brand, promise, illustration, form). Tablet and wider:
-/// the brand panel and the form sit side by side, as on the web's split layout.
+/// Branded sign-in and sign-up in one step: e-mail, password, "Continue". The server signs a
+/// returning student in or creates the account (`POST /auth/continue`); nothing else is asked.
+/// Phone: one column (brand, promise, illustration, form). Tablet and wider: the brand panel and
+/// the form sit side by side, as on the web's split layout.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -27,7 +30,16 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordFocus = FocusNode();
   bool _busy = false;
   bool _obscure = true;
+  bool _prefilled = false;
   String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_prefilled) return;
+    _prefilled = true;
+    _username.text = AppScope.of(context).lastIdentifier;
+  }
 
   @override
   void dispose() {
@@ -48,16 +60,29 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await app.signIn(_username.text.trim(), _password.text);
+      final created = await app.continueWithEmail(_username.text.trim(), _password.text);
+      if (created && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(app.t('created'))));
+      }
     } on ApiException catch (error) {
       if (mounted) {
-        setState(() => _error = app.t(error.status == 401 || error.status == 403 ? 'invalid' : 'error'));
+        // The server's own message is already localised and says exactly what to change.
+        final message = error.code != null
+            ? error.message
+            : app.t(error.status == 401 || error.status == 403 ? 'invalid' : 'error');
+        setState(() => _error = message);
       }
     } catch (_) {
       if (mounted) setState(() => _error = app.t('offline'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The address that last signed in here: offer the saved password; otherwise a new one.
+  bool get _returning {
+    final last = AppScope.of(context).lastIdentifier;
+    return last.isNotEmpty && _username.text.trim().toLowerCase() == last;
   }
 
   void _fillDemo() {
@@ -132,10 +157,11 @@ class _LoginScreenState extends State<LoginScreen> {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: PrintFrame(asset: heroAsset, aspectRatio: heroAspect, maxHeight: 132, padding: AdvisuSpace.s2)),
-              const SizedBox(height: AdvisuSpace.s5),
+              // Kept compact so "Continue" stays above the fold with the new-password hint.
+              const Center(child: PrintFrame(asset: heroAsset, aspectRatio: heroAspect, maxHeight: 92, padding: AdvisuSpace.s2)),
+              const SizedBox(height: AdvisuSpace.s4),
               _Promise(app: app),
-              const SizedBox(height: AdvisuSpace.s5),
+              const SizedBox(height: AdvisuSpace.s4),
               _form(app),
               const SizedBox(height: AdvisuSpace.s6),
               Text(app.t('lede'), style: AdvisuType.body.copyWith(color: context.colors.foregroundMuted)),
@@ -192,17 +218,19 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: AdvisuSpace.s1),
             Text(app.t('welcomeSub'), style: AdvisuType.bodySm.copyWith(color: colors.foregroundMuted)),
             const SizedBox(height: AdvisuSpace.s5),
-            _FieldLabel(app.t('username')),
+            _FieldLabel(app.t('email')),
             TextField(
               key: const Key('username'),
               controller: _username,
               autocorrect: false,
               enableSuggestions: false,
+              keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.username],
+              autofillHints: const [AutofillHints.email, AutofillHints.username],
               onSubmitted: (_) => _passwordFocus.requestFocus(),
+              onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'student',
+                hintText: app.t('emailHint'),
                 prefixIcon: const AdvisuIcon(AdvisuIcons.user, size: 20),
               ),
             ),
@@ -215,8 +243,9 @@ class _LoginScreenState extends State<LoginScreen> {
               obscureText: _obscure,
               textInputAction: TextInputAction.go,
               onSubmitted: (_) => _submit(),
-              autofillHints: const [AutofillHints.password],
+              autofillHints: [_returning ? AutofillHints.password : AutofillHints.newPassword],
               decoration: InputDecoration(
+                helperText: _returning ? null : app.t('passwordNewHint'),
                 prefixIcon: const AdvisuIcon(AdvisuIcons.key, size: 20),
                 suffixIcon: IconButton(
                   tooltip: app.t(_obscure ? 'showPassword' : 'hidePassword'),
@@ -249,11 +278,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (_busy) ...[const ButtonSpinner(), const SizedBox(width: AdvisuSpace.s3)],
-                    Flexible(child: Text(app.t(_busy ? 'signingIn' : 'signIn'), overflow: TextOverflow.ellipsis)),
+                    Flexible(child: Text(app.t(_busy ? 'continuing' : 'continue'), overflow: TextOverflow.ellipsis)),
                     if (!_busy) ...[const SizedBox(width: AdvisuSpace.s2), const AdvisuIcon(AdvisuIcons.arrowRight, size: 20)],
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: AdvisuSpace.s3),
+            Text(
+              app.t('consent'),
+              textAlign: TextAlign.center,
+              style: AdvisuType.caption.copyWith(color: colors.foregroundMuted),
             ),
             const SizedBox(height: AdvisuSpace.s5),
             Row(
@@ -274,12 +309,14 @@ class _LoginScreenState extends State<LoginScreen> {
               alignment: WrapAlignment.center,
               spacing: AdvisuSpace.s2,
               children: [
-                TextButton.icon(
-                  key: const Key('demo-fill'),
-                  onPressed: _busy ? null : _fillDemo,
-                  icon: const AdvisuIcon(AdvisuIcons.user, size: 18),
-                  label: Text(app.t('demoFill')),
-                ),
+                // Demo shortcut in debug builds only; release builds show just the form.
+                if (kDebugMode)
+                  TextButton.icon(
+                    key: const Key('demo-fill'),
+                    onPressed: _busy ? null : _fillDemo,
+                    icon: const AdvisuIcon(AdvisuIcons.user, size: 18),
+                    label: Text(app.t('demoFill')),
+                  ),
                 TextButton.icon(
                   onPressed: _editServer,
                   icon: const AdvisuIcon(AdvisuIcons.server, size: 18),

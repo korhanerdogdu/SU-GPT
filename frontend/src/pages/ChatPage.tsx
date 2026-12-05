@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import ChatMessages, { type Message } from "@/components/chat/ChatMessages";
 import ChatInput from "@/components/chat/ChatInput";
 import EmptyState from "@/components/chat/EmptyState";
+import Onboarding from "@/components/chat/Onboarding";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import {
@@ -46,6 +47,9 @@ export default function ChatPage() {
   const [sessionId, setSessionId] = useState<string>(() => currentSessionId());
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [profileReady, setProfileReady] = useState(true); // assume ok until told otherwise
+  // A student without a program/entry term is welcomed by a short guided conversation instead of
+  // a form; it ends when they finish it, dismiss it, or simply type a question.
+  const [onboarding, setOnboarding] = useState(false);
   const [usage, setUsage] = useState<UsageStatus | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem("advisu-sidebar-collapsed") === "true",
@@ -72,7 +76,11 @@ export default function ChatPage() {
     (async () => {
       try {
         const profile = await getProfile(user.username);
-        if (!cancelled) setProfileReady(Boolean(profile?.major && profile?.curriculum_term));
+        const complete = Boolean(profile?.major && profile?.curriculum_term);
+        if (!cancelled) {
+          setProfileReady(complete);
+          setOnboarding(!complete);
+        }
       } catch {
         if (!cancelled) setProfileReady(true); // don't nag when the check itself failed
       }
@@ -96,6 +104,7 @@ export default function ChatPage() {
   }, [refreshUsage]);
 
   async function handleSend(text: string) {
+    setOnboarding(false);
     const pendingId = makeId();
     setMessages((m) => [
       ...m,
@@ -288,7 +297,7 @@ export default function ChatPage() {
       }
       actions={<UsageMeter usage={usage} />}
       banner={
-        !profileReady && (
+        !profileReady && !(onboarding && messages.length === 0) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-accent/30 bg-accent-subtle px-4 py-2 md:px-6">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent/25 text-accent-emphasis">
               <IconAlert className="h-3.5 w-3.5" />
@@ -320,7 +329,20 @@ export default function ChatPage() {
           onPinChat={handlePinChat}
         />
         <section className="flex min-w-0 flex-1 flex-col">
-          {messages.length === 0 ? (
+          {messages.length === 0 && onboarding && user?.username ? (
+            <>
+              <div className="flex-1 overflow-y-auto scrollbar-thin">
+                <Onboarding
+                  username={user.username}
+                  onSend={handleSend}
+                  disabled={busy}
+                  onProfileSaved={() => setProfileReady(true)}
+                  onDismiss={() => setOnboarding(false)}
+                />
+              </div>
+              <ChatInput variant="docked" onSend={handleSend} disabled={busy} />
+            </>
+          ) : messages.length === 0 ? (
             // Empty state owns its own centered composer, so the docked bar is not rendered
             // here — there is exactly one input on screen.
             <EmptyState
