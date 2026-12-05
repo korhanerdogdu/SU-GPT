@@ -439,3 +439,75 @@ def test_model_remains_compatible_with_current_retrievalqa_chain(monkeypatch):
     )
     result = chain.invoke({"query": "What is the fact?"})
     assert result["result"] == "Grounded final answer"
+
+
+def _groq_settings(**overrides) -> ProviderSettings:
+    values = {"provider": "groq", "groq_model": "openai/gpt-oss-20b"}
+    values.update(overrides)
+    return settings(**values)
+
+
+def _groq_response(finish_reason: str = "stop") -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "id": "req-g",
+            "choices": [{"message": {"role": "assistant", "content": "Answer"},
+                         "finish_reason": finish_reason}],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 3, "total_tokens": 8},
+        },
+    )
+
+
+def test_groq_reasoning_effort_and_seed_are_forwarded_only_when_configured():
+    payloads: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payloads.append(json.loads(request.content))
+        return _groq_response()
+
+    build_chat_model(_groq_settings(), transport=httpx.MockTransport(handler)).invoke("Q")
+    build_chat_model(
+        _groq_settings(reasoning_effort="low", seed=7), transport=httpx.MockTransport(handler)
+    ).invoke("Q")
+
+    assert "reasoning_effort" not in payloads[0] and "seed" not in payloads[0]
+    assert payloads[1]["reasoning_effort"] == "low"
+    assert payloads[1]["seed"] == 7
+
+
+def test_invalid_reasoning_effort_is_rejected_before_any_request():
+    def unexpected_network(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("network must not be reached")
+
+    with pytest.raises(ProviderConfigurationError, match="REASONING_EFFORT"):
+        build_chat_model(
+            _groq_settings(reasoning_effort="extreme"),
+            transport=httpx.MockTransport(unexpected_network),
+        )
+
+
+def test_response_format_accepts_only_json_object_or_json_schema():
+    payloads: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payloads.append(json.loads(request.content))
+        return _groq_response()
+
+    model = build_chat_model(_groq_settings(), transport=httpx.MockTransport(handler))
+    model.invoke("Q", response_format={"type": "json_object"})
+    assert payloads[-1]["response_format"] == {"type": "json_object"}
+    with pytest.raises(ProviderConfigurationError, match="response_format"):
+        model.invoke("Q", response_format={"type": "text"})
+    with pytest.raises(ProviderConfigurationError, match="response_format"):
+        model.invoke("Q", response_format="json")
+    assert len(payloads) == 1
+
+
+def test_truncated_generation_is_visible_in_safe_telemetry():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return _groq_response(finish_reason="length")
+
+    model = build_chat_model(_groq_settings(), transport=httpx.MockTransport(handler))
+    model.invoke("Q")
+    assert model.get_last_telemetry()["finish_reason"] == "length"

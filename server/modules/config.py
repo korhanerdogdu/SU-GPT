@@ -47,6 +47,10 @@ LLM_CIRCUIT_RECOVERY_SECONDS = float(os.getenv("LLM_CIRCUIT_RECOVERY_SECONDS", "
 # LLM_MAX_TOKENS name remains the explicit override for backwards compatibility.
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", os.getenv("MAX_OUTPUT_TOKENS", "1024")))
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0"))
+# Groq reasoning models (openai/gpt-oss-*): low/medium/high. Unset keeps the provider default.
+# See docs/generation_benchmark_202612.md before changing; hidden reasoning tokens count against
+# LLM_MAX_TOKENS.
+LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "").strip().lower() or None
 CONVERSATION_RETENTION_DAYS = max(1, int(os.getenv("CONVERSATION_RETENTION_DAYS", "90")))
 MAX_TRANSCRIPT_MESSAGES = max(2, int(os.getenv("MAX_TRANSCRIPT_MESSAGES", "200")))
 COURSE_REVIEWS_ENABLED = os.getenv("COURSE_REVIEWS_ENABLED", "false").strip().lower() == "true"
