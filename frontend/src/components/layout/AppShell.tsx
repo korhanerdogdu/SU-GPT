@@ -60,7 +60,6 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
   const { user, signOut } = useAuth();
   const { t } = useLocale();
   const items = NAV.filter((item) => !item.adminOnly || user?.role === "admin");
-  const initial = (user?.username ?? "?").charAt(0).toUpperCase();
   const roleLabel = user?.role === "admin" ? t("common.admin") : t("common.student");
 
   return (
@@ -118,21 +117,20 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
             </li>
           ))}
         </ul>
-        <div className="flex flex-col items-center gap-2">
-          <span
-            title={`${user?.username ?? ""} · ${roleLabel}`}
-            className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-400 to-blue-700 font-display text-sm font-bold text-white ring-2 ring-white/10"
-          >
-            {initial}
-          </span>
+        {/* Sign-out is a labelled rail action like the destinations above it (no avatar: the
+            account lives on the Profile page, which is already in the navigation). */}
+        <div className="w-full px-2">
+          <span aria-hidden="true" className="mx-auto mb-3 block h-px w-8 bg-shell-border" />
           <button
             type="button"
             onClick={signOut}
-            aria-label={t("sidebar.signOut")}
-            title={t("sidebar.signOut")}
-            className="grid h-9 w-9 place-items-center rounded-xl text-shell-muted transition-colors hover:bg-white/10 hover:text-white"
+            title={user?.username ? `${user.username} · ${roleLabel}` : undefined}
+            className="group flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-[0.6875rem] font-medium leading-tight text-shell-muted transition-colors duration-fast hover:text-white"
           >
-            <IconSignOut className="h-[18px] w-[18px]" />
+            <span className="grid h-8 w-14 place-items-center rounded-full transition-[background-color,transform] duration-base ease-standard group-hover:bg-white/[0.07] group-active:scale-95">
+              <IconSignOut className="h-[20px] w-[20px]" />
+            </span>
+            <span className="text-center">{t("sidebar.signOut")}</span>
           </button>
         </div>
       </nav>
@@ -258,14 +256,9 @@ function MobileMenu({ name, role }: { name: string; role: string }) {
           role="menu"
           className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right animate-in fade-in zoom-in-95 rounded-2xl border border-border bg-popover p-2 shadow-lg duration-base"
         >
-          <div className="flex items-center gap-3 px-2 pb-3 pt-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-400 to-blue-700 font-display text-sm font-bold text-white">
-              {name.charAt(0).toUpperCase()}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold capitalize">{name}</span>
-              <span className="block text-caption text-muted-foreground">{role}</span>
-            </span>
+          <div className="min-w-0 px-2 pb-3 pt-2">
+            <span className="block truncate text-sm font-semibold">{name}</span>
+            <span className="block text-caption text-muted-foreground">{role}</span>
           </div>
           <div className="flex items-center gap-2 border-t border-border px-1 pt-2">
             <span className="mr-auto pl-1 text-caption text-muted-foreground">{t("shell.preferences")}</span>
@@ -288,15 +281,16 @@ function MobileMenu({ name, role }: { name: string; role: string }) {
   );
 }
 
-/** Standard page intro: eyebrow, display headline, one-sentence lede, optional aside. */
+/** Standard page intro: display headline, optional one-sentence lede and aside. An optional
+ *  `kicker` is set in the normal UI type (the mono overline "eyebrow" is retired). */
 export function PageIntro({
-  eyebrow,
+  kicker,
   title,
   body,
   aside,
   className,
 }: {
-  eyebrow: string;
+  kicker?: string;
   title: string;
   body?: string;
   aside?: ReactNode;
@@ -305,8 +299,8 @@ export function PageIntro({
   return (
     <div className={cn("mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-10", className)}>
       <div className="max-w-2xl animate-rise-in">
-        <p className="eyebrow">{eyebrow}</p>
-        <h2 className="mt-3 text-headline text-foreground md:text-display-sm">{title}</h2>
+        {kicker && <p className="mb-3 kicker">{kicker}</p>}
+        <h2 className="text-headline text-foreground md:text-display-sm">{title}</h2>
         {body && <p className="mt-3 max-w-prose text-body text-muted-foreground md:text-body-lg">{body}</p>}
       </div>
       {aside}

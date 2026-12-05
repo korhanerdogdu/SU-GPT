@@ -18,7 +18,7 @@ const Separator = React.forwardRef<HTMLDivElement, SeparatorProps>(
           {...props}
         >
           <div className="flex-1 h-px bg-border" />
-          <span className="px-3 text-xs text-muted-foreground uppercase tracking-wider">
+          <span className="px-3 text-xs text-muted-foreground">
             {label}
           </span>
           <div className="flex-1 h-px bg-border" />

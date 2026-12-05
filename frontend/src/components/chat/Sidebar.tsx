@@ -1,6 +1,5 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
-  IconChevronLeft,
   IconClose,
   IconNewChat,
   IconPencil,
@@ -18,7 +17,6 @@ interface SidebarProps {
   activeSessionId: string;
   collapsed: boolean;
   mobileOpen: boolean;
-  onToggle: () => void;
   onCloseMobile: () => void;
   onNewChat: () => void;
   onOpenChat: (sessionId: string) => void;
@@ -41,7 +39,6 @@ export default function Sidebar({
   activeSessionId,
   collapsed,
   mobileOpen,
-  onToggle,
   onCloseMobile,
   onNewChat,
   onOpenChat,
@@ -118,21 +115,24 @@ export default function Sidebar({
         />
       )}
       <aside
+        id="chat-history"
+        aria-labelledby="chat-history-title"
         style={{ width }}
         className={`fixed inset-y-0 left-0 z-40 flex max-w-[86vw] shrink-0 flex-col border-r border-border bg-card shadow-lg transition-transform duration-moderate ease-standard md:relative md:z-10 md:bg-card/60 md:shadow-none ${
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between px-4 pt-2">
-          <h2 className="eyebrow">{t("sidebar.history")}</h2>
-          <button
-            type="button"
-            onClick={mobileOpen ? onCloseMobile : onToggle}
-            aria-label={t("sidebar.hideHistory")}
-            className="util-btn w-9"
-          >
-            {mobileOpen ? <IconClose className="h-[18px] w-[18px]" /> : <IconChevronLeft className="h-[18px] w-[18px]" />}
-          </button>
+          <h2 id="chat-history-title" className="font-sans text-body-sm font-semibold text-foreground">
+            {t("sidebar.history")}
+          </h2>
+          {/* On desktop the labelled "History" toggle in the title bar opens and closes this panel
+              from one fixed place; the phone drawer needs its own close button. */}
+          {mobileOpen && (
+            <button type="button" onClick={onCloseMobile} aria-label={t("chat.closeHistory")} className="util-btn w-11 md:hidden">
+              <IconClose className="h-[18px] w-[18px]" />
+            </button>
+          )}
         </div>
 
         <div className="px-4">

@@ -135,7 +135,7 @@ export default function Logo({
         {descriptor && (
           <span
             className={cn(
-              "mt-1.5 font-ledger text-[0.58rem] uppercase leading-none tracking-[0.2em]",
+              "mt-1 text-[0.72rem] font-medium leading-none",
               tone === "inverse" ? "text-inverse-muted" : "text-muted-foreground",
             )}
           >

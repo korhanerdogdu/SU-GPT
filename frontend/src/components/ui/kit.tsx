@@ -11,12 +11,15 @@ import { cn } from "@/lib/utils";
 export function SectionHeader({
   icon: Icon,
   title,
+  titleId,
   hint,
   actions,
   className,
 }: {
   icon?: IconComponent;
   title: string;
+  /** id for `aria-labelledby` on the section this header names. */
+  titleId?: string;
   hint?: string;
   actions?: ReactNode;
   className?: string;
@@ -30,7 +33,7 @@ export function SectionHeader({
           </span>
         )}
         <div className="min-w-0">
-          <h3 className="text-title text-foreground">{title}</h3>
+          <h3 id={titleId} className="text-title text-foreground">{title}</h3>
           {hint && <p className="mt-0.5 text-caption text-muted-foreground">{hint}</p>}
         </div>
       </div>
@@ -66,7 +69,7 @@ export function Metric({
   }[tone];
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="eyebrow eyebrow-plain">{label}</dt>
+      <dt className="text-caption font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-1.5 flex items-baseline gap-1.5">
         <span
           className={cn(

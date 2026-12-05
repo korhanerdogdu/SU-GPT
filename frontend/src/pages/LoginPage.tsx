@@ -123,8 +123,8 @@ export default function LoginPage() {
 
         <div className="relative flex w-full flex-1 flex-col justify-center gap-8 lg:gap-10">
           <div className="max-w-xl animate-rise-in">
-            <p className="eyebrow">{t("login.eyebrow")}</p>
-            <h1 className="mt-4 text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-display-md xl:text-display-lg">
+            <p className="kicker">{t("login.eyebrow")}</p>
+            <h1 className="mt-3 text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-display-md xl:text-display-lg">
               {t("login.headlineTop")}
               <br />
               <span className="text-primary-emphasis">{t("login.headlineBottom")}</span>
@@ -276,7 +276,7 @@ export default function LoginPage() {
             <div className="mt-8">
               <div className="flex items-center gap-3">
                 <span className="h-px flex-1 bg-border" />
-                <p className="eyebrow eyebrow-plain">{t("login.demoHeading")}</p>
+                <p className="text-caption font-medium text-muted-foreground">{t("login.demoHeading")}</p>
                 <span className="h-px flex-1 bg-border" />
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2.5">

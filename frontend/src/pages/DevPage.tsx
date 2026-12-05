@@ -303,7 +303,7 @@ export default function DevPage() {
     <AppShell title={t("dev.title")} subtitle={t("dev.subtitle")}>
       <div className="brand-wash min-h-full">
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 sm:pt-10">
-          <PageIntro eyebrow={t("dev.eyebrow")} title={t("dev.heroTitle")} body={t("dev.heroBody")} />
+          <PageIntro kicker={t("dev.eyebrow")} title={t("dev.heroTitle")} body={t("dev.heroBody")} />
 
           <dl className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             {stats.map(([label, value, cls]) => (

@@ -57,8 +57,7 @@ export default function EmptyState({ name, onSend, disabled, onFileSelect, fileB
           </span>
         </div>
 
-        <p className="eyebrow mt-7 animate-rise-in [animation-delay:60ms]">{t("chat.emptyEyebrow")}</p>
-        <h2 className="mt-3 text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-foreground animate-rise-in [animation-delay:100ms] sm:text-display-sm">
+        <h2 className="mt-7 text-[2rem] font-extrabold leading-[1.05] tracking-[-0.035em] text-foreground animate-rise-in [animation-delay:100ms] sm:text-display-sm">
           {t("chat.greeting", { suffix: who ? `, ${who}` : "" })}
         </h2>
         <p className="mt-3 max-w-md text-body text-muted-foreground animate-rise-in [animation-delay:140ms] sm:text-body-lg">{t("chat.help")}</p>
@@ -68,8 +67,8 @@ export default function EmptyState({ name, onSend, disabled, onFileSelect, fileB
         </div>
 
         <div className="mt-5 w-full">
-          <p className="eyebrow eyebrow-plain mb-3 text-left">{t("chat.startersLabel")}</p>
-          <div className="grid w-full gap-2.5 text-left sm:grid-cols-2">
+          <p id="chat-starters-label" className="mb-3 text-left text-body-sm font-medium text-muted-foreground">{t("chat.startersLabel")}</p>
+          <div role="group" aria-labelledby="chat-starters-label" className="grid w-full gap-2.5 text-left sm:grid-cols-2">
             {starters.map(({ label, prompt, icon: Icon }, index) => (
               <button
                 key={label}

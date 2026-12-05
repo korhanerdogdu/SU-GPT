@@ -142,10 +142,10 @@ describe("chat onboarding", () => {
     expect(screen.getByText("Transkriptini ekle")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Şimdilik geç" }));
-    const starters = screen.getAllByRole("button", { name: /hesapla|alayım|almalıyım/ });
+    const starters = screen.getAllByRole("button", { name: /kaldı|alayım|almalıyım/ });
     expect(starters).toHaveLength(3);
     fireEvent.click(starters[0]);
-    expect(onSend).toHaveBeenCalledWith("Mezuniyet durumumu hesapla");
+    expect(onSend).toHaveBeenCalledWith("Mezuniyete ne kaldı?");
     // Deterministic UI only: no question was sent to the answer endpoints.
     expect(calls.some((call) => call.url.includes("/ask"))).toBe(false);
   });
@@ -159,7 +159,7 @@ describe("chat onboarding", () => {
     expect(unlisted.className).toContain("[&:last-child:nth-child(odd)]:col-span-2");
     fireEvent.click(unlisted);
     expect(screen.getByText(/genel sorularını yanıtlayabilirim/)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /hesapla|alayım|almalıyım/ })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /kaldı|alayım|almalıyım/ })).toHaveLength(3);
     expect(onProfileSaved).not.toHaveBeenCalled();
   });
 });

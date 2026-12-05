@@ -212,13 +212,13 @@ function AnswerPreview() {
 }
 
 function SectionHead({
-  eyebrow,
+  kicker,
   title,
   body,
   center = false,
   inverse = false,
 }: {
-  eyebrow: TranslationKey;
+  kicker: TranslationKey;
   title: TranslationKey;
   body?: TranslationKey;
   center?: boolean;
@@ -227,7 +227,7 @@ function SectionHead({
   const { t } = useLocale();
   return (
     <div className={cn("reveal max-w-2xl", center && "mx-auto text-center")}>
-      <p className={cn("eyebrow", inverse && "text-inverse-muted")}>{t(eyebrow)}</p>
+      <p className={cn("kicker", inverse && "text-inverse-muted")}>{t(kicker)}</p>
       <h2 className={cn("mt-3 text-[2rem] font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-display-md", inverse && "text-white")}>
         {t(title)}
       </h2>
@@ -388,8 +388,8 @@ export default function LandingPage() {
           <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(180deg,#000,transparent_70%)]" />
           <div className="relative mx-auto grid max-w-page grid-cols-1 items-center gap-12 px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12 lg:pb-24 lg:pt-20">
             <div className="min-w-0 animate-rise-in">
-              <p className="eyebrow">{t("landing.heroEyebrow")}</p>
-              <h1 className="mt-5 text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-display-lg lg:text-[2.9rem] xl:text-[3.5rem]">
+              <p className="kicker">{t("landing.heroEyebrow")}</p>
+              <h1 className="mt-4 text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-display-lg lg:text-[2.9rem] xl:text-[3.5rem]">
                 <span className="sm:whitespace-nowrap">{t("landing.heroTitleA")}</span>
                 <br />
                 <span className="relative inline-block text-primary-emphasis sm:whitespace-nowrap">
@@ -445,7 +445,7 @@ export default function LandingPage() {
         {/* ── Product: one question, one verified answer */}
         <section className="mx-auto grid max-w-page items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-28">
           <div>
-            <SectionHead eyebrow="landing.productEyebrow" title="landing.productTitle" body="landing.productBody" />
+            <SectionHead kicker="landing.productEyebrow" title="landing.productTitle" body="landing.productBody" />
             <ol className="mt-9 space-y-5">
               {(
                 [
@@ -477,7 +477,7 @@ export default function LandingPage() {
         {/* ── Features: bento, the audit leads */}
         <section id="features" className="scroll-mt-20 border-y border-border bg-card/50">
           <div className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
-            <SectionHead eyebrow="landing.featuresEyebrow" title="landing.featuresTitle" />
+            <SectionHead kicker="landing.featuresEyebrow" title="landing.featuresTitle" />
             <div className="mt-12 grid gap-4 lg:grid-cols-5 lg:grid-rows-2">
               <article className="reveal surface flex flex-col p-6 transition-shadow duration-base hover:shadow-md sm:p-8 lg:col-span-3 lg:row-span-2">
                 <span className="icon-chip h-11 w-11">
@@ -518,7 +518,7 @@ export default function LandingPage() {
               className="order-2 lg:order-1"
             />
             <div className="order-1 lg:order-2">
-              <SectionHead eyebrow="landing.howEyebrow" title="landing.howTitle" />
+              <SectionHead kicker="landing.howEyebrow" title="landing.howTitle" />
               <ol className="relative mt-10 space-y-7">
                 <span aria-hidden="true" className="absolute bottom-7 left-7 top-7 border-l-2 border-dashed border-border-strong" />
                 {STEPS.map(({ icon: Icon, title, body }, index) => (
@@ -548,7 +548,7 @@ export default function LandingPage() {
         <section id="trust" className="night-panel scroll-mt-20">
           <div className="mx-auto grid max-w-page gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:py-28">
             <div>
-              <SectionHead eyebrow="landing.trustEyebrow" title="landing.trustTitle" body="landing.trustBody" inverse />
+              <SectionHead kicker="landing.trustEyebrow" title="landing.trustTitle" body="landing.trustBody" inverse />
               {/* The one place on this page that says it out loud: it can be wrong. */}
               <p className="reveal mt-8 flex max-w-md items-start gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-4 text-body-sm text-white">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-accent text-night">

@@ -369,10 +369,27 @@ export async function askQuestion(
   return parseJsonOrThrow<AskResponse>(res);
 }
 
+/** Pipeline stages the server reports on `/ask/stream` while it prepares an answer
+ *  (server/modules/pipeline_progress.py). Real progress, never model reasoning. */
+export const PROGRESS_STAGES = [
+  "understand", "profile", "credits", "plan", "schedule", "gpa", "major", "search", "rank", "write", "check",
+] as const;
+export type ProgressStage = (typeof PROGRESS_STAGES)[number];
+
+function isProgressStage(value: unknown): value is ProgressStage {
+  return typeof value === "string" && (PROGRESS_STAGES as readonly string[]).includes(value);
+}
+
 export async function askQuestionStream(
   question: string,
   onToken: (token: string) => void,
-  options: { mode?: RetrievalMode; topK?: number; promptStrategy?: string } = {},
+  options: {
+    mode?: RetrievalMode;
+    topK?: number;
+    promptStrategy?: string;
+    /** Called for every stage start (`active`) and end (`done`), in order. */
+    onStatus?: (stage: ProgressStage, state: "active" | "done") => void;
+  } = {},
 ): Promise<AskResponse> {
   const form = new FormData();
   form.append("question", question);
@@ -414,14 +431,28 @@ export async function askQuestionStream(
     for (const line of lines) {
       if (!line.trim()) continue;
       const event = JSON.parse(line) as {
-        type: "metadata" | "token" | "done";
+        type: "status" | "metadata" | "token" | "done" | "error";
         data?: Omit<AskResponse, "response">;
         text?: string;
+        stage?: string;
+        state?: string;
+        code?: string;
       };
+      if (event.type === "status") {
+        // Unknown stages (a newer server) are ignored rather than shown without a label.
+        if (isProgressStage(event.stage) && (event.state === "active" || event.state === "done")) {
+          options.onStatus?.(event.stage, event.state);
+        }
+      }
       if (event.type === "metadata" && event.data) metadata = event.data;
       if (event.type === "token" && event.text) {
         response += event.text;
         onToken(event.text);
+      }
+      if (event.type === "error" && event.code && event.code !== "stream_deadline") {
+        // The pipeline failed after the stream had started; `stream_deadline` keeps what arrived.
+        const status = Number(/^http_(\d{3})$/.exec(event.code)?.[1] ?? 500);
+        throw new Error(translate(getStoredLocale(), "errors.http", { status }));
       }
     }
     if (done) break;

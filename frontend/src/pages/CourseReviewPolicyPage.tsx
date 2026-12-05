@@ -127,8 +127,7 @@ export default function CourseReviewPolicyPage() {
         <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-x-0 top-0 h-80 opacity-50 [mask-image:linear-gradient(180deg,#000,transparent)]" />
         <div className="relative mx-auto max-w-prose px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
           <div className="animate-rise-in">
-            <p className="eyebrow">{t("policy.eyebrow")}</p>
-            <h1 className="mt-4 text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display-md">{t("policy.title")}</h1>
+            <h1 className="text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display-md">{t("policy.title")}</h1>
             <p className="mt-5 text-body-lg text-muted-foreground">{t("policy.body")}</p>
           </div>
       <article id="privacy" className="surface mt-10 p-6 text-[0.95rem] leading-relaxed sm:p-8">

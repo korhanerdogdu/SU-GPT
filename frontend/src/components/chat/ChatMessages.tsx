@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
-import { IconArrowRight, IconCheck, IconCopy, IconDownload, IconFileCode } from "@/components/icons";
+import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconFileCode } from "@/components/icons";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -9,6 +9,7 @@ import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { type StructuredContent, type StructuredTable } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
+import { stepLabelKey, type ProgressStep } from "@/lib/progress";
 
 export interface Message {
   id: string;
@@ -19,6 +20,8 @@ export interface Message {
   summary?: string;
   structuredContent?: StructuredContent | null;
   exportLinks?: Record<string, string>;
+  /** Live preparation steps reported by the server for this answer (absent for history). */
+  steps?: ProgressStep[];
 }
 
 interface ChatMessagesProps {
@@ -55,6 +58,8 @@ function MessageBubble({
   const isUser = message.role === "user";
   const { t } = useLocale();
   const thinking = Boolean(message.pending && !message.content);
+  const steps = message.steps ?? [];
+  const activeStep = steps.find((step) => !step.done);
   return (
     <div className={`flex animate-rise-in items-start gap-3 ${isUser ? "justify-end" : "justify-start"}`}>
       {/* The assistant speaks with the mark; while it works, the mark turns its pages. The
@@ -75,8 +80,17 @@ function MessageBubble({
             : "flex-1 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3.5 text-card-foreground shadow-xs sm:px-5"
         }`}
       >
-        {thinking ? (
-          <div role="status" className="flex items-center gap-2.5 py-0.5 text-muted-foreground">
+        {/* Polite, out-of-band announcements: the current step while waiting, then "answer
+            ready". The streamed text itself is never put in a live region. */}
+        {!isUser && message.steps && (
+          <p role="status" aria-live="polite" className="sr-only">
+            {message.pending ? (activeStep ? t(stepLabelKey(activeStep.stage)) : !message.content ? t("chat.thinking") : "") : t("chat.answerReady")}
+          </p>
+        )}
+        {thinking && steps.length > 0 ? (
+          <ProgressSteps steps={steps} />
+        ) : thinking ? (
+          <div className="flex items-center gap-2.5 py-0.5 text-muted-foreground">
             <span>{t("chat.thinking")}</span>
             <span className="thinking-dots inline-flex gap-1 text-primary-emphasis" aria-hidden="true">
               <span />
@@ -88,6 +102,7 @@ function MessageBubble({
           <div className="whitespace-pre-wrap">{message.content}</div>
         ) : (
           <>
+            {steps.length > 0 && <StepsDisclosure steps={steps} />}
             <MarkdownMessage content={withoutEmbeddedSummary(message.content, message.summary)} />
             {message.pending && (
               <span
@@ -113,7 +128,7 @@ function MessageBubble({
           message.sources &&
           message.sources.length > 0 && (
             <details className="mt-4 border-t border-border pt-3">
-              <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-md font-ledger text-overline uppercase text-muted-foreground hover:text-foreground">
+              <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-md text-caption font-medium text-muted-foreground hover:text-foreground">
                 <IconFileCode className="h-3.5 w-3.5" />
                 {t("chat.sources", { count: message.sources.length })}
               </summary>
@@ -131,6 +146,64 @@ function MessageBubble({
           )}
       </article>
     </div>
+  );
+}
+
+/**
+ * The answer's preparation, as it happens: finished steps carry a check, the running step has a
+ * small turning ring and a soft shimmer. Rows rise in as the server reports them. Reduced motion
+ * stops the ring and the shimmer (global rule in index.css) and keeps every row in place.
+ */
+function ProgressSteps({ steps }: { steps: ProgressStep[] }) {
+  const { t } = useLocale();
+  return (
+    <ol aria-label={t("chat.stepsTitle")} className="space-y-2 py-0.5">
+      {steps.map((step) => (
+        <li key={step.stage} className="flex animate-rise-in items-center gap-2.5 text-[0.9375rem]">
+          <StepGlyph done={step.done} />
+          <span className={step.done ? "text-muted-foreground" : "text-shimmer font-medium"}>{t(stepLabelKey(step.stage))}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function StepGlyph({ done }: { done: boolean }) {
+  if (done) {
+    return (
+      <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary-subtle text-secondary-emphasis">
+        <IconCheck className="h-3 w-3" strokeWidth={2.75} />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden="true" className="relative grid h-5 w-5 shrink-0 place-items-center">
+      <span className="absolute inset-0 animate-spin rounded-full border-2 border-primary/20 border-t-primary [animation-duration:900ms]" />
+      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+    </span>
+  );
+}
+
+/** Once the answer arrives, the steps fold into one line the student can open. */
+function StepsDisclosure({ steps }: { steps: ProgressStep[] }) {
+  const { t } = useLocale();
+  const summary = steps.length === 1 ? t("chat.stepsSummaryOne") : t("chat.stepsSummary", { count: steps.length });
+  return (
+    <details className="group mb-3 border-b border-border pb-2.5">
+      <summary className="-mx-1 inline-flex min-h-[32px] cursor-pointer list-none items-center gap-1.5 rounded-lg px-1 text-caption font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <IconCheck className="h-3.5 w-3.5 text-secondary-emphasis" strokeWidth={2.5} />
+        {summary}
+        <IconChevronDown className="h-3.5 w-3.5 transition-transform duration-base ease-standard group-open:rotate-180" />
+      </summary>
+      <ol aria-label={t("chat.stepsTitle")} className="mt-2 space-y-1.5 pb-0.5">
+        {steps.map((step) => (
+          <li key={step.stage} className="flex items-center gap-2.5 text-body-sm text-muted-foreground">
+            <StepGlyph done />
+            {t(stepLabelKey(step.stage))}
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -280,7 +353,7 @@ function StructuredTableView({ table }: { table: StructuredTable }) {
           <thead className="bg-muted/70">
             <tr>
               {table.columns.map((column) => (
-                <th key={column.key} className="whitespace-nowrap px-3 py-2.5 font-ledger text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                <th key={column.key} className="whitespace-nowrap px-3 py-2.5 text-caption font-semibold text-muted-foreground">
                   {column.label}
                 </th>
               ))}

@@ -80,7 +80,7 @@ export default function AskDemo({ inverse = false, showLabel = true }: { inverse
   return (
     <div className="w-full max-w-xl">
       {showLabel && (
-        <p className={cn("eyebrow", inverse && "text-inverse-muted")}>{t("login.askLabel")}</p>
+        <p className={cn("kicker", inverse && "text-inverse-muted")}>{t("login.askLabel")}</p>
       )}
 
       <div

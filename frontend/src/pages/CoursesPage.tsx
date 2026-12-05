@@ -314,7 +314,6 @@ export default function CoursesPage() {
       <div className="brand-wash min-h-full">
         <div className="mx-auto max-w-page px-4 pb-16 pt-8 sm:px-6 md:pt-12">
           <PageIntro
-            eyebrow={t("courses.eyebrow")}
             title={t("courses.heroTitle")}
             body={t("courses.heroBody")}
             aside={

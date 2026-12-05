@@ -4,6 +4,7 @@ import {
   IconCalendar,
   IconCheck,
   IconChevronDown,
+  IconChevronLeft,
   IconChevronRight,
   IconClock,
   IconClose,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useMediaQuery } from "@/hooks/media";
 import { localizedWeekDays } from "@/localization/resources";
 import {
   fetchScheduleCourseSections,
@@ -59,6 +61,15 @@ const GRID_DURATION = GRID_END - GRID_START;
 // Course blocks use the categorical palette from tokens.json (`--cat-0…5`): fixed fills that keep
 // white text above 5.9:1 in both themes, so no per-theme pair is needed.
 const CATEGORY_COUNT = 6;
+
+const PANEL_OPEN_KEY = "advisu-schedule-panel-open";
+
+/** True when focus is in a text field, where "[" must type a bracket rather than act. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null;
+  if (!element) return false;
+  return element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName);
+}
 
 async function exportSchedule(schedule: ScheduleDocument, username: string, locale: "tr" | "en") {
   const { exportScheduleXlsx } = await import("@/lib/export-xlsx");
@@ -181,8 +192,18 @@ export default function SchedulePage() {
   const [dayFilters, setDayFilters] = useState<ScheduleDay[]>([]);
   const [copied, setCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
-  // Phones show one pane at a time; from `lg` up both are always visible.
+  // Phones show one pane at a time; from `lg` up both are visible and the course panel can be
+  // collapsed to a narrow strip (remembered). Its toggle sits at the same spot in both states.
   const [mobilePane, setMobilePane] = useState<"pick" | "week">("pick");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem(PANEL_OPEN_KEY) !== "false");
+  const panelCollapsed = isDesktop && !panelOpen;
+  const togglePanel = useCallback(() => {
+    setPanelOpen((open) => {
+      localStorage.setItem(PANEL_OPEN_KEY, String(!open));
+      return !open;
+    });
+  }, []);
   const hydrated = useRef(false);
   const focusRequest = useRef(0);
   const courseRefs = useRef(new Map<string, HTMLLIElement>());
@@ -266,6 +287,18 @@ export default function SchedulePage() {
       cancelled = true;
     };
   }, [initial, persist, user?.username]);
+
+  // Keyboard shortcut "[" (outside text fields) collapses/expands the course panel on desktop.
+  useEffect(() => {
+    if (!isDesktop) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "[" || event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
+      event.preventDefault();
+      togglePanel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isDesktop, togglePanel]);
 
   useEffect(() => {
     function receive(event: Event) {
@@ -451,13 +484,60 @@ export default function SchedulePage() {
             </button>
           ))}
         </div>
-        <div className="grid h-[calc(100%-3.75rem)] min-h-0 gap-4 lg:h-full lg:grid-cols-[clamp(300px,24vw,360px)_minmax(0,1fr)]">
-          <aside className={`${mobilePane === "pick" ? "flex" : "hidden lg:flex"} min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm`}>
+        <div
+          className={`grid h-[calc(100%-3.75rem)] min-h-0 gap-4 transition-[grid-template-columns] duration-moderate ease-standard lg:h-full ${
+            panelCollapsed ? "lg:grid-cols-[4.25rem_minmax(0,1fr)]" : "lg:grid-cols-[clamp(300px,24vw,360px)_minmax(0,1fr)]"
+          }`}
+        >
+          <aside
+            id="schedule-course-panel"
+            aria-label={t("schedule.pick")}
+            className={`${mobilePane === "pick" ? "flex" : "hidden lg:flex"} min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm`}
+          >
+            {panelCollapsed ? (
+              // Collapsed: the whole strip is the handle (a large target), with the chevron in
+              // exactly the place the "collapse" chevron occupies when the panel is open.
+              <button
+                type="button"
+                onClick={togglePanel}
+                aria-expanded={false}
+                aria-controls="schedule-course-panel"
+                aria-keyshortcuts="["
+                title={`${t("schedule.expandPanel")} · ${t("schedule.panelShortcut")}`}
+                className="group flex h-full w-full flex-col items-center gap-4 p-4 text-left transition-colors duration-fast hover:bg-muted/60"
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border-strong bg-card text-foreground shadow-xs transition-colors duration-fast group-hover:border-primary/50 group-hover:text-primary-emphasis">
+                  <IconChevronRight className="h-[18px] w-[18px]" />
+                </span>
+                <span className="sr-only">{t("schedule.expandPanel")}</span>
+                <span aria-hidden="true" className="rotate-180 text-body-sm font-semibold text-foreground [writing-mode:vertical-rl]">
+                  {t("schedule.tabPick")}
+                </span>
+                {uniqueCourseCount(schedule.items) > 0 && (
+                  <span aria-hidden="true" className="grid h-6 min-w-[1.5rem] place-items-center rounded-full bg-primary-subtle px-1.5 text-caption font-semibold tabular text-primary-emphasis">
+                    {uniqueCourseCount(schedule.items)}
+                  </span>
+                )}
+              </button>
+            ) : (
+            <div className="flex min-h-0 flex-1 flex-col lg:min-w-[300px]">
             <div className="shrink-0 border-b border-border p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="eyebrow">{humanizeScheduleTerm(schedule.term, locale)}</p>
-                  <h2 className="mt-1.5 text-title text-foreground">{t("schedule.pick")}</h2>
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={togglePanel}
+                  aria-expanded={true}
+                  aria-controls="schedule-course-panel"
+                  aria-keyshortcuts="["
+                  aria-label={t("schedule.collapsePanel")}
+                  title={`${t("schedule.collapsePanel")} · ${t("schedule.panelShortcut")}`}
+                  className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg border border-border-strong bg-card text-muted-foreground shadow-xs transition-colors duration-fast hover:border-primary/50 hover:text-primary-emphasis lg:grid"
+                >
+                  <IconChevronLeft className="h-[18px] w-[18px]" />
+                </button>
+                <div className="min-w-0">
+                  <h2 className="text-title text-foreground">{t("schedule.pick")}</h2>
+                  <p className="mt-0.5 text-caption text-muted-foreground">{humanizeScheduleTerm(schedule.term, locale)}</p>
                 </div>
               </div>
               <label className="relative mt-2.5 block">
@@ -476,7 +556,7 @@ export default function SchedulePage() {
                 )}
               </label>
               <div className="mt-2.5 flex items-center gap-1" aria-label={t("schedule.filterDay")}>
-                <span className="eyebrow eyebrow-plain mr-auto">{t("schedule.byDay")}</span>
+                <span className="mr-auto text-caption font-medium text-muted-foreground">{t("schedule.byDay")}</span>
                 {weekDays.map((day) => {
                   const active = dayFilters.includes(day.code);
                   return (
@@ -485,9 +565,9 @@ export default function SchedulePage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setDayFilters((current) => active ? current.filter((code) => code !== day.code) : [...current, day.code])}
-                      className={`h-8 min-w-[2.5rem] rounded-lg px-2 font-ledger text-[0.7rem] font-semibold transition-colors duration-fast ${active ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
+                      className={`h-8 min-w-[2.5rem] rounded-lg px-2 text-caption font-semibold transition-colors duration-fast ${active ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"}`}
                     >
-                      {day.short.toLocaleUpperCase(locale === "tr" ? "tr-TR" : "en-US")}
+                      {day.short}
                     </button>
                   );
                 })}
@@ -574,6 +654,8 @@ export default function SchedulePage() {
               )}
               {hasMore && !searching && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t("schedule.moreHint")}</p>}
             </div>
+            </div>
+            )}
           </aside>
 
           <section className={`${mobilePane === "week" ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm`}>
@@ -596,7 +678,7 @@ export default function SchedulePage() {
             {tbaItems.length > 0 && (
               <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-4 py-2">
                 <IconClock className="h-4 w-4 shrink-0 text-primary-emphasis" />
-                <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">TBA</span>
+                <span className="shrink-0 text-caption font-semibold text-muted-foreground">TBA</span>
                 <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto scrollbar-thin">
                   {tbaItems.map((item) => (
                     <span key={item.id} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card py-1 pl-2 pr-1 text-xs font-semibold">
@@ -661,7 +743,7 @@ function SyncIndicator({ state }: { state: SyncState }) {
 function QuickStat({ label, value }: { label: string; value: number }) {
   return (
     <div className="text-right">
-      <dt className="font-ledger text-[0.62rem] uppercase tracking-[0.14em] text-muted-foreground">{label}</dt>
+      <dt className="text-caption text-muted-foreground">{label}</dt>
       <dd className="font-display text-[1.5rem] font-extrabold leading-none tracking-[-0.03em] tabular text-foreground">{value}</dd>
     </div>
   );
@@ -709,7 +791,7 @@ function WeekGrid({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-x-auto overflow-y-hidden rounded-xl border border-border bg-card scrollbar-thin">
       <div className="grid h-11 w-full min-w-[640px] shrink-0 grid-cols-[64px_repeat(5,minmax(112px,1fr))] border-b border-border bg-muted/50">
-        <div className="sticky left-0 z-20 grid place-items-center border-r border-border bg-muted font-ledger text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t("schedule.time")}</div>
+        <div className="sticky left-0 z-20 grid place-items-center border-r border-border bg-muted text-caption font-semibold text-muted-foreground">{t("schedule.time")}</div>
         {weekDays.map((day) => <div key={day.code} className="grid place-items-center border-r border-border px-2 text-center font-display text-sm font-semibold text-foreground last:border-r-0">{day.label}</div>)}
       </div>
       <div className="grid min-h-0 w-full min-w-[640px] flex-1 grid-cols-[64px_repeat(5,minmax(112px,1fr))]">
@@ -760,7 +842,7 @@ function WeekGrid({
                         {event.meeting.start}–{event.meeting.end} · {event.item.section || event.item.component}
                       </span>
                       {duration >= 75 && event.item.location && <span className="mt-1 block truncate text-[10px] font-medium opacity-85">{event.item.location}</span>}
-                      {event.conflict && duration >= 70 && <span className="mt-1 inline-flex items-center gap-1 rounded bg-white/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide"><IconAlert className="h-3 w-3" /> {t("schedule.conflicting")}</span>}
+                      {event.conflict && duration >= 70 && <span className="mt-1 inline-flex items-center gap-1 rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold"><IconAlert className="h-3 w-3" /> {t("schedule.conflicting")}</span>}
                     </button>
                     <button
                       type="button"

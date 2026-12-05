@@ -6,6 +6,7 @@ import UsageMeter from "@/components/chat/UsageMeter";
 import { IconAlert, IconArrowRight, IconPanel } from "@/components/icons";
 import { Link, useNavigate } from "react-router-dom";
 import ChatMessages, { type Message } from "@/components/chat/ChatMessages";
+import { applyStep } from "@/lib/progress";
 import ChatInput from "@/components/chat/ChatInput";
 import EmptyState from "@/components/chat/EmptyState";
 import Onboarding from "@/components/chat/Onboarding";
@@ -33,6 +34,8 @@ import {
   storeLocalSchedule,
 } from "@/lib/schedule";
 
+const HISTORY_OPEN_KEY = "advisu-history-open";
+
 function makeId() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
@@ -51,9 +54,8 @@ export default function ChatPage() {
   // a form; it ends when they finish it, dismiss it, or simply type a question.
   const [onboarding, setOnboarding] = useState(false);
   const [usage, setUsage] = useState<UsageStatus | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    () => localStorage.getItem("advisu-sidebar-collapsed") === "true",
-  );
+  // The history panel starts closed; a student who opens it keeps it open (remembered here).
+  const [historyOpen, setHistoryOpen] = useState(() => localStorage.getItem(HISTORY_OPEN_KEY) === "true");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const refreshConversations = useCallback(async () => {
@@ -109,23 +111,36 @@ export default function ChatPage() {
     setMessages((m) => [
       ...m,
       { id: makeId(), role: "user", content: text },
-      { id: pendingId, role: "assistant", content: "", pending: true },
+      { id: pendingId, role: "assistant", content: "", pending: true, steps: [] },
     ]);
     setBusy(true);
     try {
-      const res = await askQuestionStream(text, (token) => {
-        setMessages((current) =>
-          current.map((message) =>
-            message.id === pendingId
-              ? {
-                  ...message,
-                  content: message.content + token,
-                  pending: true,
-                }
-              : message,
-          ),
-        );
-      });
+      const res = await askQuestionStream(
+        text,
+        (token) => {
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === pendingId
+                ? {
+                    ...message,
+                    content: message.content + token,
+                    pending: true,
+                  }
+                : message,
+            ),
+          );
+        },
+        {
+          // Real pipeline stages from the server, shown as they start and finish.
+          onStatus: (stage, state) => {
+            setMessages((current) =>
+              current.map((message) =>
+                message.id === pendingId ? { ...message, steps: applyStep(message.steps ?? [], stage, state) } : message,
+              ),
+            );
+          },
+        },
+      );
       setMessages((m) =>
         m.map((msg) =>
           msg.id === pendingId
@@ -173,6 +188,7 @@ export default function ChatPage() {
                 ...msg,
                 content: t("chat.backendError", { message }),
                 pending: false,
+                steps: undefined,
               }
             : msg
         )
@@ -258,13 +274,11 @@ export default function ChatPage() {
     }
   }
 
-  function toggleSidebar() {
-    const next = !sidebarCollapsed;
-    setSidebarCollapsed(next);
-    localStorage.setItem("advisu-sidebar-collapsed", String(next));
+  function toggleHistory() {
+    const next = !historyOpen;
+    setHistoryOpen(next);
+    localStorage.setItem(HISTORY_OPEN_KEY, String(next));
   }
-
-  const historyVisible = !sidebarCollapsed;
 
   return (
     <AppShell
@@ -273,26 +287,31 @@ export default function ChatPage() {
       subtitle={t("chat.subtitle")}
       leading={
         <>
-          {/* Mobile: opens the history drawer. Desktop: shows/hides the history panel. */}
+          {/* One labelled toggle in a fixed place. Phone: opens the history drawer. Desktop:
+              shows/hides the history panel (closed by default, the choice is remembered). */}
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(true)}
             aria-label={t("chat.openHistory")}
-            className="util-btn w-9 md:hidden"
+            aria-expanded={mobileSidebarOpen}
+            aria-controls="chat-history"
+            className="util-btn w-11 md:hidden"
           >
             <IconPanel className="h-5 w-5" />
           </button>
-          {!historyVisible && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              aria-label={t("chat.openHistory")}
-              title={t("chat.openHistory")}
-              className="util-btn hidden w-9 md:inline-flex"
-            >
-              <IconPanel className="h-5 w-5" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={toggleHistory}
+            aria-expanded={historyOpen}
+            aria-controls="chat-history"
+            title={historyOpen ? t("chat.closeHistory") : t("chat.openHistory")}
+            className={`util-btn hidden gap-2 border px-3 text-sm font-medium md:inline-flex ${
+              historyOpen ? "border-primary/30 bg-primary-subtle text-primary-emphasis hover:bg-primary-subtle" : "border-border"
+            }`}
+          >
+            <IconPanel className="h-[18px] w-[18px]" />
+            {t("chat.history")}
+          </button>
         </>
       }
       actions={<UsageMeter usage={usage} />}
@@ -318,9 +337,8 @@ export default function ChatPage() {
         <Sidebar
           conversations={conversations}
           activeSessionId={sessionId}
-          collapsed={sidebarCollapsed}
+          collapsed={!historyOpen}
           mobileOpen={mobileSidebarOpen}
-          onToggle={toggleSidebar}
           onCloseMobile={() => setMobileSidebarOpen(false)}
           onNewChat={handleNewChat}
           onOpenChat={handleOpenChat}
@@ -354,7 +372,9 @@ export default function ChatPage() {
             />
           ) : (
             <>
-              <div className="flex-1 overflow-y-auto scrollbar-thin" aria-live="polite">
+              {/* No aria-live here: the streamed answer would be read out character by character.
+                  Progress steps and completion are announced by each answer's own status region. */}
+              <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <ChatMessages messages={messages} showSources={user?.role === "admin"} />
               </div>
               <ChatInput
