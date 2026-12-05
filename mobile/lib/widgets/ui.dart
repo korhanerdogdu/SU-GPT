@@ -426,3 +426,33 @@ class ButtonSpinner extends StatelessWidget {
     child: CircularProgressIndicator(strokeWidth: 2, color: color ?? DefaultTextStyle.of(context).style.color),
   );
 }
+
+/// New content rises [distance] px (default 12) and fades in (`slow`, decelerate): chat turns,
+/// onboarding turns, pipeline steps. Under reduced motion nothing moves and the fade drops to
+/// `fast`.
+class RiseIn extends StatelessWidget {
+  const RiseIn({super.key, required this.child, this.distance = 12});
+  final Widget child;
+  final double distance;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = Motion.of(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: motion.fade(AdvisuMotion.slow),
+      curve: AdvisuMotion.decelerate,
+      child: child,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        alwaysIncludeSemantics: true,
+        child: motion.reduced
+            ? child
+            : Transform.translate(
+                offset: Offset(0, distance * (1 - t)),
+                child: child,
+              ),
+      ),
+    );
+  }
+}

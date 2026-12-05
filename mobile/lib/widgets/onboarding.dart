@@ -446,7 +446,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
                   Padding(
                     key: item.key,
                     padding: const EdgeInsets.only(bottom: AdvisuSpace.s4),
-                    child: _RiseIn(child: item),
+                    child: RiseIn(child: item),
                   ),
               ],
             ),
@@ -578,34 +578,6 @@ class _Progress extends StatelessWidget {
         const SizedBox(height: AdvisuSpace.s1),
         segments,
       ],
-    );
-  }
-}
-
-/// New turns rise 12 px and fade in (`slow`, decelerate). Under reduced motion nothing moves and
-/// the fade drops to `fast`.
-class _RiseIn extends StatelessWidget {
-  const _RiseIn({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final motion = Motion.of(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: motion.fade(AdvisuMotion.slow),
-      curve: AdvisuMotion.decelerate,
-      child: child,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        alwaysIncludeSemantics: true,
-        child: motion.reduced
-            ? child
-            : Transform.translate(
-                offset: Offset(0, 12 * (1 - t)),
-                child: child,
-              ),
-      ),
     );
   }
 }

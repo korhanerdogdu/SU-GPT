@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:advisu_mobile/design/icons.dart';
+import 'package:advisu_mobile/design/tokens.dart';
 import 'package:advisu_mobile/main.dart';
 import 'package:advisu_mobile/state.dart';
 import 'package:flutter/material.dart';
@@ -97,6 +100,115 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'a pending reply lists the server pipeline steps, then collapses them into a disclosure',
+    (tester) async {
+      final gate = Completer<void>();
+      final backend = FakeBackend()
+        ..streamStatus = const [
+          ('understand', 'active'),
+          ('understand', 'done'),
+          ('credits', 'active'),
+          ('credits', 'done'),
+        ]
+        ..streamGateAt = 3
+        ..streamGate = gate;
+      await pumpApp(tester, backend, prefs: signedIn());
+
+      await tapVisible(tester, find.byKey(const Key('starter-0')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // While pending: the finished step is checked, the running step is a live region, and the
+      // generic thinking line is replaced.
+      final steps = find.byKey(const Key('chat-steps'));
+      expect(steps, findsOneWidget);
+      expect(find.text('Resmî veriler kontrol ediliyor…'), findsNothing);
+      expect(find.text('Sorunu anlıyorum'), findsOneWidget);
+      expect(find.text('Kredilerini hesaplıyorum'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: steps,
+          matching: find.byWidgetPredicate(
+            (w) => w is AdvisuIcon && w.icon == AdvisuIcons.check,
+          ),
+        ),
+        findsOneWidget,
+      );
+      bool live(Widget w) => w is Semantics && w.properties.liveRegion == true;
+      expect(
+        find.ancestor(
+          of: find.text('Kredilerini hesaplıyorum'),
+          matching: find.byWidgetPredicate(live),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.text('Sorunu anlıyorum'),
+          matching: find.byWidgetPredicate(live),
+        ),
+        findsNothing,
+      );
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      // Done: one collapsed line above the answer, expandable to the finished list.
+      expect(find.text('Doğrulandı'), findsOneWidget);
+      expect(find.text('2 adımda hazırlandı'), findsOneWidget);
+      expect(find.text('Sorunu anlıyorum'), findsNothing);
+      final toggle = find.byKey(const Key('steps-toggle'));
+      expect(tester.getSize(toggle).height, greaterThanOrEqualTo(44));
+      bool expanded(bool value) =>
+          find
+              .ancestor(
+                of: toggle,
+                matching: find.byWidgetPredicate(
+                  (w) =>
+                      w is Semantics &&
+                      w.properties.button == true &&
+                      w.properties.expanded == value,
+                ),
+              )
+              .evaluate()
+              .isNotEmpty;
+      expect(expanded(false), isTrue);
+
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(expanded(true), isTrue);
+      expect(find.text('Sorunu anlıyorum'), findsOneWidget);
+      expect(find.text('Kredilerini hesaplıyorum'), findsOneWidget);
+    },
+  );
+
+  testWidgets('under reduced motion pipeline steps appear in place', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final gate = Completer<void>();
+    final backend = FakeBackend()
+      ..streamStatus = const [('understand', 'active'), ('understand', 'done')]
+      ..streamGateAt = 1
+      ..streamGate = gate;
+    await pumpApp(tester, backend, prefs: signedIn());
+
+    await tapVisible(tester, find.byKey(const Key('starter-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final label = find.text('Sorunu anlıyorum');
+    final early = tester.getRect(label);
+    await tester.pump(AdvisuMotion.fast);
+    expect(tester.getRect(label), early); // faded in place, no rise
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('1 adımda hazırlandı'), findsOneWidget);
+  });
 
   testWidgets('an expired stored token is discarded on launch', (tester) async {
     await pumpApp(tester, FakeBackend(), prefs: signedIn(expiresAt: 1000));

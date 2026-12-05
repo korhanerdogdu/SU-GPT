@@ -23,6 +23,30 @@ class _Turn {
   String text;
   Answer? answer;
   bool pending;
+
+  /// The server's real pipeline progress for a live reply, in the order the work started.
+  /// Replies loaded from history have none.
+  final List<_Step> steps = [];
+
+  /// Whether the "prepared in N steps" disclosure is open.
+  bool stepsOpen = false;
+
+  /// Applies one `status` event: a stage is listed once, then marked done.
+  void applyStatus(String stage, String state) {
+    for (final step in steps) {
+      if (step.stage == stage) {
+        if (state == 'done') step.done = true;
+        return;
+      }
+    }
+    steps.add(_Step(stage, done: state == 'done'));
+  }
+}
+
+class _Step {
+  _Step(this.stage, {this.done = false});
+  final String stage;
+  bool done;
 }
 
 class ChatScreen extends StatefulWidget {
@@ -138,6 +162,12 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           if (!mounted) return;
           final follow = _nearBottom;
           setState(() => reply.text += delta);
+          if (follow) _scrollToEnd(jump: true);
+        },
+        onStatus: (stage, state) {
+          if (!mounted) return;
+          final follow = _nearBottom;
+          setState(() => reply.applyStatus(stage, state));
           if (follow) _scrollToEnd(jump: true);
         },
       );
@@ -504,6 +534,10 @@ class _AssistantCard extends StatelessWidget {
     final c = context.colors;
     final waiting = turn.pending && turn.text.isEmpty;
     final streaming = turn.pending && turn.text.isNotEmpty;
+    // Once text streams (or the answer is in), the steps collapse into a disclosure. A failed
+    // request shows only its error, never "prepared in N steps".
+    final completedSteps = turn.steps.where((step) => step.done).length;
+    final showSummary = !waiting && completedSteps > 0 && (streaming || turn.answer != null);
     return Padding(
       padding: const EdgeInsets.only(bottom: AdvisuSpace.s5),
       child: SurfaceCard(
@@ -528,19 +562,202 @@ class _AssistantCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AdvisuSpace.s3),
-            if (waiting)
+            if (waiting && turn.steps.isEmpty)
               Semantics(
                 liveRegion: true,
                 child: Text(app.t('thinking'), style: AdvisuType.body.copyWith(color: c.foregroundMuted)),
               )
-            else
+            else if (waiting)
+              _StepList(steps: turn.steps, live: true)
+            else ...[
+              if (showSummary) _StepsDisclosure(turn: turn, count: completedSteps),
               Semantics(
                 liveRegion: !streaming,
                 hint: streaming ? app.t('writing') : null,
                 child: AnswerView(text: turn.text, answer: turn.answer, streaming: streaming),
               ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The server-reported pipeline steps of one reply: finished steps carry a teal check, the
+/// running step a pulsing dot. [live] marks the running step's label as a polite live region so
+/// screen readers announce each new step.
+class _StepList extends StatelessWidget {
+  const _StepList({required this.steps, this.live = false});
+  final List<_Step> steps;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Column(
+      key: const Key('chat-steps'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final step in steps)
+          RiseIn(
+            key: ValueKey('step-${step.stage}'),
+            distance: AdvisuSpace.s2,
+            child: _StepRow(label: app.t('step.${step.stage}'), done: step.done, live: live && !step.done),
+          ),
+      ],
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.label, required this.done, required this.live});
+  final String label;
+  final bool done;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Text(
+      label,
+      style: AdvisuType.bodySm.copyWith(
+        color: done ? c.foregroundMuted : c.foreground,
+        fontWeight: done ? FontWeight.w400 : FontWeight.w500,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AdvisuSpace.s1),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: AdvisuIconMetrics.sizeSm,
+            child: done
+                ? AdvisuIcon(AdvisuIcons.check, size: AdvisuIconMetrics.sizeSm, color: c.secondary)
+                : const _PulseDot(),
+          ),
+          const SizedBox(width: AdvisuSpace.s2),
+          Expanded(child: live ? Semantics(liveRegion: true, child: text) : text),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small dot that breathes on the `ambient` beat while a step runs; still under reduced motion.
+class _PulseDot extends StatefulWidget {
+  const _PulseDot();
+
+  @override
+  State<_PulseDot> createState() => _PulseDotState();
+}
+
+class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: AdvisuMotion.ambient);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.of(context).ambient) {
+      if (!_pulse.isAnimating) _pulse.repeat();
+    } else {
+      _pulse
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.colors.primary;
+    return Center(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          // 0 → 1 → 0 over one beat: the dot swells slightly and brightens.
+          final t = 0.5 - 0.5 * math.cos(2 * math.pi * _pulse.value);
+          return Container(
+            width: AdvisuSpace.s2,
+            height: AdvisuSpace.s2,
+            transform: Matrix4.diagonal3Values(0.8 + 0.2 * t, 0.8 + 0.2 * t, 1),
+            transformAlignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.55 + 0.45 * t),
+              shape: BoxShape.circle,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// "Prepared in N steps": one tappable line above the answer that expands to the finished
+/// steps. Lives only on replies of this session (history carries no steps).
+class _StepsDisclosure extends StatefulWidget {
+  const _StepsDisclosure({required this.turn, required this.count});
+  final _Turn turn;
+  final int count;
+
+  @override
+  State<_StepsDisclosure> createState() => _StepsDisclosureState();
+}
+
+class _StepsDisclosureState extends State<_StepsDisclosure> {
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.colors;
+    final motion = Motion.of(context);
+    final open = widget.turn.stepsOpen;
+    final label = widget.count == 1 ? app.t('stepsSummaryOne') : app.t('stepsSummary', {'count': widget.count});
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AdvisuSpace.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            expanded: open,
+            child: InkWell(
+              key: const Key('steps-toggle'),
+              borderRadius: BorderRadius.circular(AdvisuRadius.sm),
+              onTap: () => setState(() => widget.turn.stepsOpen = !open),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: minTapTarget),
+                child: Row(
+                  children: [
+                    AdvisuIcon(AdvisuIcons.check, size: AdvisuIconMetrics.sizeSm, color: c.secondary),
+                    const SizedBox(width: AdvisuSpace.s2),
+                    Expanded(
+                      child: Text(label, style: AdvisuType.label.copyWith(color: c.foregroundMuted)),
+                    ),
+                    AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: motion.base,
+                      curve: AdvisuMotion.standard,
+                      child: AdvisuIcon(AdvisuIcons.chevronDown, size: AdvisuIconMetrics.sizeMd, color: c.foregroundMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: motion.base,
+            curve: AdvisuMotion.standard,
+            alignment: Alignment.topLeft,
+            child: open
+                ? _StepList(steps: [for (final step in widget.turn.steps) if (step.done) step])
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }

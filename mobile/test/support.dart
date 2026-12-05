@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -19,6 +20,19 @@ class FakeBackend {
   bool failCurricula = false;
   bool failProfileSave = false;
   int transcriptStatus = 200;
+
+  /// `/ask/stream` pipeline progress, replayed before `metadata` as `status` events:
+  /// `(stage, state)` pairs in order.
+  List<(String, String)> streamStatus = const [];
+
+  /// When set, `/ask/stream` ends with this `error` event right after the status events (no
+  /// metadata, no tokens).
+  String? streamErrorCode;
+
+  /// When set, `/ask/stream` delivers its first [streamGateAt] lines (default: all status
+  /// events) and holds the rest until this completes, so a test can look at the pending reply.
+  Completer<void>? streamGate;
+  int? streamGateAt;
 
   /// Rows of `/curricula/` `majors`; null serves the single CS 202201 row.
   List<Map<String, Object>>? majors;
@@ -52,9 +66,12 @@ class FakeBackend {
     final text = payload['response'] as String;
     final metadata = {...payload}..remove('response');
     final lines = [
-      jsonEncode({'type': 'metadata', 'data': metadata}),
+      for (final (stage, state) in streamStatus)
+        jsonEncode({'type': 'status', 'stage': stage, 'state': state}),
+      if (streamErrorCode != null) jsonEncode({'type': 'error', 'code': streamErrorCode}),
+      if (streamErrorCode == null) jsonEncode({'type': 'metadata', 'data': metadata}),
       // Replay in a few chunks, the way the server paces characters.
-      for (var i = 0; i < text.length; i += 12)
+      for (var i = 0; streamErrorCode == null && i < text.length; i += 12)
         jsonEncode({
           'type': 'token',
           'text': text.substring(
@@ -62,7 +79,7 @@ class FakeBackend {
             i + 12 > text.length ? text.length : i + 12,
           ),
         }),
-      jsonEncode({'type': 'done'}),
+      if (streamErrorCode == null) jsonEncode({'type': 'done'}),
     ];
     return http.Response.bytes(
       utf8.encode('${lines.join('\n')}\n'),
@@ -79,7 +96,10 @@ class FakeBackend {
     headers: {'content-type': 'application/json; charset=utf-8'},
   );
 
-  MockClient get client => MockClient((request) async {
+  /// The fake as an HTTP client; honours [streamGate] on `/ask/stream`.
+  http.Client get client => _GatedClient(this, _mock);
+
+  MockClient get _mock => MockClient((request) async {
     requests.add(request);
     final path = request.url.path;
     if (path == '/auth/login') {
@@ -219,6 +239,37 @@ class FakeBackend {
     }
     return _json({'detail': 'not found'}, 404);
   });
+}
+
+/// Passes requests to the mock backend; while [FakeBackend.streamGate] is pending, an NDJSON
+/// response stops after its `status` lines until the gate completes.
+class _GatedClient extends http.BaseClient {
+  _GatedClient(this._backend, this._inner);
+  final FakeBackend _backend;
+  final http.Client _inner;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    final gate = _backend.streamGate;
+    if (gate == null || request.url.path != '/ask/stream') return response;
+    final lines = utf8.decode(await response.stream.toBytes()).split('\n');
+    final holdAt = _backend.streamGateAt ??
+        lines.indexWhere((line) => !line.contains('"type":"status"'));
+    final body = StreamController<List<int>>();
+    () async {
+      for (var i = 0; i < lines.length; i++) {
+        if (i == holdAt) await gate.future;
+        body.add(utf8.encode('${lines[i]}\n'));
+      }
+      await body.close();
+    }();
+    return http.StreamedResponse(
+      body.stream,
+      response.statusCode,
+      headers: response.headers,
+    );
+  }
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {

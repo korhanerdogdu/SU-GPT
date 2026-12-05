@@ -293,6 +293,25 @@ class ConversationSummary {
   final String title;
 }
 
+/// Pipeline stages `/ask/stream` reports in `status` events (server/modules/pipeline_progress.py),
+/// in pipeline order. Each has a `step.<id>` label in the interface catalogue.
+const progressStages = [
+  'understand',
+  'profile',
+  'credits',
+  'plan',
+  'schedule',
+  'gpa',
+  'major',
+  'search',
+  'rank',
+  'write',
+  'check',
+];
+
+/// States of a `status` event: a stage starts (`active`) and later finishes (`done`).
+const progressStates = ['active', 'done'];
+
 String newSessionId() {
   final random = Random.secure();
   return 'm-${List.generate(16, (_) => random.nextInt(16).toRadixString(16)).join()}';
@@ -400,15 +419,21 @@ class ApiClient {
     return Answer.fromJson(Map<String, dynamic>.from(_decode(response) as Map));
   }
 
-  /// The same contract as [ask], over `/ask/stream` (NDJSON: one `metadata` event, then
-  /// `token` events, then `done`). [onToken] receives each text delta as it arrives; the
-  /// returned [Answer] carries the full text and metadata. A server that answers with a plain
-  /// JSON body (for example an early refusal) is handled like [ask].
+  /// The same contract as [ask], over `/ask/stream` (NDJSON: zero or more `status` events,
+  /// one `metadata` event, then `token` events, then `done`). [onToken] receives each text
+  /// delta as it arrives; the returned [Answer] carries the full text and metadata. A server
+  /// that answers with a plain JSON body (for example an early refusal) is handled like [ask].
+  ///
+  /// [onStatus] receives the server's real pipeline progress, `(stage, state)` with a stage
+  /// from [progressStages] and a state from [progressStates]; anything else is ignored so a
+  /// newer server cannot break an older client. An `error` event with code `pipeline_error`
+  /// or `http_<status>` throws [ApiException]; `stream_deadline` keeps what arrived.
   Future<Answer> askStream({
     required String username,
     required String question,
     required String sessionId,
     required void Function(String delta) onToken,
+    void Function(String stage, String state)? onStatus,
   }) async {
     final request = http.MultipartRequest('POST', _uri('/ask/stream'))
       ..headers.addAll({
@@ -447,8 +472,19 @@ class ApiClient {
           if (delta.isEmpty) continue;
           text.write(delta);
           onToken(delta);
+        case 'status':
+          final stage = event['stage'];
+          final state = event['state'];
+          if (progressStages.contains(stage) && progressStates.contains(state)) {
+            onStatus?.call(stage as String, state as String);
+          }
         case 'error':
-          // The server stops replaying at its deadline; keep what arrived.
+          final code = '${event['code'] ?? ''}';
+          if (code == 'pipeline_error' || code.startsWith('http_')) {
+            final status = code.startsWith('http_') ? int.tryParse(code.substring(5)) : null;
+            throw ApiException(status ?? 500, 'Request failed', code: code);
+          }
+          // `stream_deadline`: the server stops replaying at its deadline; keep what arrived.
           break;
       }
     }

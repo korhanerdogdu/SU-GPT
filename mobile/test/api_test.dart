@@ -103,6 +103,90 @@ void main() {
     },
   );
 
+  test('askStream reports known pipeline steps in order and ignores unknown ones', () async {
+    await api.login('student', 'student');
+    backend.streamStatus = const [
+      ('understand', 'active'),
+      ('understand', 'done'),
+      ('telepathy', 'active'), // a newer server's stage: ignored
+      ('search', 'thinking'), // an unknown state: ignored
+      ('search', 'active'),
+      ('search', 'done'),
+      ('write', 'active'),
+      ('write', 'done'),
+    ];
+    final statuses = <String>[];
+    final tokens = StringBuffer();
+    final answer = await api.askStream(
+      username: 'student',
+      question: 'CS 300 önkoşulu ne?',
+      sessionId: 'm-1',
+      onToken: tokens.write,
+      onStatus: (stage, state) => statuses.add('$stage:$state'),
+    );
+    expect(statuses, [
+      'understand:active',
+      'understand:done',
+      'search:active',
+      'search:done',
+      'write:active',
+      'write:done',
+    ]);
+    expect(answer.text, FakeBackend.answer['response']);
+    expect(tokens.toString(), answer.text);
+    expect(answer.verified, isTrue);
+  });
+
+  test('askStream treats pipeline and HTTP error events as failures', () async {
+    await api.login('student', 'student');
+    backend
+      ..streamStatus = const [('understand', 'active')]
+      ..streamErrorCode = 'pipeline_error';
+    final statuses = <String>[];
+    await expectLater(
+      api.askStream(
+        username: 'student',
+        question: 'x',
+        sessionId: 'm-1',
+        onToken: (_) {},
+        onStatus: (stage, state) => statuses.add('$stage:$state'),
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.status, 'status', 500)
+            .having((e) => e.code, 'code', 'pipeline_error'),
+      ),
+    );
+    expect(statuses, ['understand:active']);
+
+    backend.streamErrorCode = 'http_503';
+    await expectLater(
+      api.askStream(username: 'student', question: 'x', sessionId: 'm-1', onToken: (_) {}),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 503)),
+    );
+
+    // The deadline keeps what arrived (here: nothing) instead of failing.
+    backend.streamErrorCode = 'stream_deadline';
+    final partial = await api.askStream(
+      username: 'student',
+      question: 'x',
+      sessionId: 'm-1',
+      onToken: (_) {},
+    );
+    expect(partial.text, isEmpty);
+  });
+
+  test('every pipeline stage has a label in both catalogues', () {
+    for (final stage in progressStages) {
+      for (final locale in supportedLocales) {
+        expect(catalogueKeys(locale), contains('step.$stage'));
+      }
+    }
+    expect(translate('tr', 'stepsSummary', {'count': 3}), '3 adımda hazırlandı');
+    expect(translate('en', 'stepsSummary', {'count': 3}), 'Prepared in 3 steps');
+    expect(translate('en', 'stepsSummaryOne'), 'Prepared in 1 step');
+  });
+
   test('an exhausted allowance is reported as HTTP 429', () async {
     await api.login('student', 'student');
     backend.askStatus = 429;
