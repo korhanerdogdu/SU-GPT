@@ -129,13 +129,19 @@ asserted by tests (`frontend/src/test/design.test.tsx`, `mobile/test/design_test
 | Web chat onboarding (new) | 90 | - |
 | Mobile principles (balance ... theme) | 7 to 9 of 10 | input-border contrast 1.7:1 below the 3:1 non-text minimum |
 
-**HCI pass (placeholder).** A separate HCI review of the student UI is in progress and will be
-recorded in `docs/hci_review_202612.md`. Its results are not available to this summary; fill this
-table from that report, do not estimate.
+**HCI pass.** Recorded in `docs/hci_review_202612.md`: seven student views scored 0–10 on 28
+criteria (Nielsen 10, Shneiderman 8, Norman 6, Fitts, Hick, Gestalt, WCAG 2.2 AA), before = `65a1a1c`.
 
-| HCI measure | n | Result | Protocol | Status |
+| HCI measure | n | Result (before → after) | Protocol | Status |
 |---|---:|---|---|---|
-| _to be filled from `docs/hci_review_202612.md`_ | - | - | - | pending |
+| Overall mean, all criteria and views | 7 views × 28 | 6.6 → 7.7 | expert heuristic self-assessment | done |
+| Nielsen heuristics (mean) | 7 × 10 | 6.6 → 7.6 | same | done |
+| Shneiderman golden rules (mean) | 7 × 8 | 6.7 → 7.6 | same | done |
+| Norman principles (mean) | 7 × 6 | 6.6 → 7.8 | same | done |
+| Fitts / Hick / Gestalt | 7 each | 6.7 → 7.9 / 7.0 → 7.6 / 6.9 → 7.9 | same | done |
+| WCAG 2.2 AA (mean) | 7 | 6.4 → 8.0 | same, not an external audit | done |
+| Lowest view (Chat: answering) | 28 | 6.2 → 7.7 | same | done |
+| Criteria still below 7 | 3 | chat cancel (N3 6), help on Profile and Courses (N10 6) | same | open |
 
 ## 7. Methodology
 
@@ -202,7 +208,8 @@ These practices are shared by the December studies; deviations are listed per re
   `5e15f8aa3b53a049` differs in DSA suggested-plan rows only and was not re-scored.
 - **Security sets are bounded.** The v2 security corpus is a development set; the 12-row endpoint
   set is not a penetration test.
-- **Design scores are self-assessments**, not a usability study; the HCI pass is pending.
+- **Design and HCI scores are self-assessments**, not a usability study or external audit (see
+  `docs/hci_review_202612.md` §9).
 - **Earlier numbers are not comparable.** The CS455 term project reported intent accuracy 66.67%
   (42 Turkish queries), dense Recall@10 30% (30 queries) and 37.5% normalized end-to-end
   correctness on a different corpus and protocol; they are context, not a baseline for these

@@ -17,7 +17,7 @@ type, radii, motion and palette utilities. Nothing in the web code hard-codes a 
 1. **Computed, then explained.** The interface separates verified numbers (ledger type, rings,
    bars) from prose. A number the code computed looks different from a sentence the model wrote.
 2. **One accent at a time.** Sabancı blue carries action and identity; amber marks the single
-   place to look (active tab tick, eyebrow square, the swash, the send button on night). Teal
+   place to look (active tab tick, the swash, the send button on night). Teal
    means "complete / healthy". Never use two accents for the same job on one screen.
 3. **Night frames, day works.** Navy (`shell`) is reserved for frames — the app rail, the phone
    tab bar, the landing hero stage, the trust band. Working surfaces stay light (or deep slate in
@@ -26,7 +26,8 @@ type, radii, motion and palette utilities. Nothing in the web code hard-codes a 
    preregistered benchmark; example data is labelled as such. No testimonials, user counts or
    logos we cannot back.
 5. **Motion explains state.** The mark breathes when idle, turns pages while thinking, lifts its
-   cap on press. Everything else is short and functional. Reduced motion removes all of it.
+   cap on press; the answer step that is really running shimmers. Everything else is short and
+   functional. Reduced motion removes all of it.
 
 ---
 
@@ -86,7 +87,7 @@ course colour. Web reads them as `--cat-0…5`, `--cat-conflict`.
 ## 3. Typography
 
 Families: **Bricolage Grotesque** (display: headings, numerals), **Inter** (text), **IBM Plex Mono**
-(ledger: course codes, CRNs, overlines, data). Weights 400/500/600/700/800.
+(ledger: course codes, CRNs, data). Weights 400/500/600/700/800.
 
 | Token | Size / line | Tracking | Use |
 |---|---|---|---|
@@ -102,13 +103,23 @@ Families: **Bricolage Grotesque** (display: headings, numerals), **Inter** (text
 | `body-sm` | 14 / 20 | 0 | Dense UI, hints |
 | `label` | 13 / 16 | 0.005 | Form labels |
 | `caption` | 12 / 16 | 0 | Meta |
-| `overline` | 11 / 16 mono | 0.16, uppercase | Eyebrows (with amber 6 px square) |
+| `overline` | 11 / 16 mono | 0.16, uppercase | Retired for student UI; internal `/dev` page only |
 | `data` | 13 / 20 mono | tabular | Codes, CRNs, credit columns |
 | `numeral-xl` | 64 / 64 | −0.04, tabular | Hero numbers (audit ring) |
 
 Rules: one display weight per screen region; headings use `text-wrap: balance`; numbers that are
 computed use tabular figures; Turkish uppercase is produced by the locale-aware CSS
 `text-transform` on `lang="tr"` (dotted İ is correct).
+
+**Eyebrow retired (HCI pass, December 2026).** The mono, letter-spaced, uppercase eyebrow
+(`.eyebrow`, `overline` token, amber square) is no longer used anywhere in the student UI or on
+the public pages: it repeated the page title, read as decoration rather than text, and 11 px
+tracked caps are the hardest text in the product to read (see `docs/hci_review_202612.md`).
+When a short lead-in above a heading is genuinely useful (landing sections, sign-in), use
+`.kicker`: `body-sm`, weight 600, `primary-emphasis`, sentence case, no tracking. Labels, table
+headers, metric terms and day chips use the normal scale (`caption`/`label`, `muted-foreground`)
+in sentence case. Mono stays for data only (course codes, CRNs, credit columns). `.eyebrow` is
+kept in the stylesheet solely for the internal `/dev` evaluation page.
 
 ---
 
@@ -192,11 +203,16 @@ ambient 1800 ms. Easings (cubic-bezier): standard `0.2,0,0,1` · decelerate `0,0
 accelerate `0.4,0,1,1` (exit) · spring `0.34,1.56,0.64,1` (press feedback, small arrows) · linear.
 
 Patterns: hover colour `fast`; press scale 0.98 `fast`; card/section reveal rises 12 px over
-`slow` with 90 ms stagger; toasts `base`; thinking dots `ambient`.
+`slow` with 90 ms stagger; toasts `base`; thinking dots `ambient`; the running answer step's
+label shimmers (`.text-shimmer`, foreground → `primary-emphasis` → foreground, `ambient`, endless
+loop) next to a spinning ring; the schedule course panel resizes its grid column over `moderate`
+with `standard` easing.
 
 **Reduced motion** (`prefers-reduced-motion: reduce`; Flutter: `MediaQuery.disableAnimations`):
 every duration becomes 0 except opacity fades (which drop to `fast`); ambient, scroll-linked and
-mark motion stop; reveal content is shown immediately; the headline swash is drawn statically.
+mark motion stop; reveal content is shown immediately; the headline swash is drawn statically;
+the step shimmer and spinner stop (the running step stays in full foreground colour) and the
+schedule panel snaps to its new width.
 Illustrations are never animated.
 
 ---
@@ -214,6 +230,25 @@ Illustrations are never animated.
   every surface.
 - **Focus:** every interactive element shows a 2 px `ring` outline with 2 px offset on
   `:focus-visible`; skip links on the shell and the landing page.
+- **Rail:** destinations and sign-out are all icon + label items; sign-out sits below a divider.
+  There is no avatar: account details live on the Profile page.
+- **Answer steps** (`ChatMessages`): while an answer is prepared, the server's real
+  `{"type":"status"}` events from `POST /ask/stream` render as an ordered list (done = check,
+  running = ring + shimmer). Once text streams, the list folds into a `<details>` disclosure
+  "N adımda hazırlandı" / "Prepared in N steps". One polite `role="status"` region per answer
+  announces the running step and then "Yanıt hazır"; the thread itself is not a live region.
+  Never add steps the server did not report and never add a minimum display time.
+- **History toggle** (chat title bar): a labelled outline button ("Geçmiş" / "History") with a
+  pressed state, `aria-expanded` and `aria-controls="chat-history"`; the panel is closed by
+  default and the choice is stored in `localStorage` (`advisu-history-open`). On phones the
+  history is a drawer opened from an icon button.
+- **Collapsible side panel** (schedule): the handle sits on the panel's top edge and keeps the
+  same position in both states (chevron points where the panel goes); collapsed, the whole
+  68 px strip is the button and shows a vertical label and the selection count. `aria-expanded`,
+  `aria-controls`, `aria-keyshortcuts="["`, tooltip names the shortcut; `[` is ignored inside
+  text fields; the state is stored (`advisu-schedule-panel-open`). Below 1024 px the panel is a
+  tab, not a drawer.
+- **Lead-ins:** `.kicker` (see §3); never `.eyebrow` outside `/dev`.
 
 ---
 
