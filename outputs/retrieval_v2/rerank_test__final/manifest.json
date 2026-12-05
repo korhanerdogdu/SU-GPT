@@ -1,0 +1,61 @@
+{
+  "benchmark": "retrieval_v2 reranking",
+  "split": "test",
+  "n_items": 1408,
+  "dataset_sha256": "a904caf0a019cfaa1755a4b3ffd242714c7a7305ced69dd212960f6d5c59f7aa",
+  "corpus_fingerprint": "1b27093912e7a481",
+  "first_stage": "hybrid_e5_small_meta_k10_w11_qxrewrite",
+  "pool_depth": 20,
+  "depths": [
+    10,
+    20
+  ],
+  "pools_file": "outputs/retrieval_v2/test__final/rankings/scope_policy/hybrid_e5_small_meta_k10_w11_qxrewrite.jsonl",
+  "pools_sha256": "97c9fde0ca96d151fbb26825ad81ebbdfe905dedcf584caf964bf3afdc57d611",
+  "rerankers": [
+    "identity",
+    "gated_fuse_mmarco_l12"
+  ],
+  "cross_encoders": {
+    "mmarco_l12": {
+      "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "quantize": null,
+      "device": "auto",
+      "score_pass_s": 244.8,
+      "model_load_s": 2.96,
+      "truncation": {
+        "docs_scored": 400,
+        "truncated_frac": 0.0175,
+        "lost_course_code_frac": 0.0,
+        "lost_catalog_year_frac": 0.0
+      }
+    }
+  },
+  "scope": "scope_policy",
+  "runner_sha256": "9e6ac50dad16271584b7a232c1ce0272ec1914c2c0fe6b49e4890bd5ae1551c2",
+  "git": {
+    "commit": "8fb8bdd9085f272aeee7c102141d01c882d55965",
+    "working_tree_dirty": true
+  },
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 3,
+    "mps_available": true,
+    "retrieval_lab_device": "auto"
+  },
+  "preregistration_sha256": "1d2d4c6cba1fad23023dff58468ea609468abfef25ca8322080ee8c0bf9ad14a",
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20261205
+  },
+  "latency_sample": 100,
+  "e2e_latency": true,
+  "item_subsample": null,
+  "timestamp_utc": "2026-12-05T13:54:46Z",
+  "artifacts_sha256": {
+    "ce_scores_mmarco_l12.jsonl": "077d6702cf47c744b7fb753b6724e17cf7fb569502f81294a2529256eb2ca86c"
+  }
+}

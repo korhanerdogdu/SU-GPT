@@ -1,0 +1,35 @@
+{
+  "latency": {
+    "gated_fuse_mmarco_l12@10": {
+      "n": 100,
+      "p50_ms": 0.02247949942102423,
+      "p95_ms": 140.08620029940172,
+      "mean_ms": 58.28629954998178,
+      "warmup_ms_incl_load": 4490.9062499991705,
+      "first_stage_p95_ms": 139.34273895010847,
+      "e2e_p50_ms": 107.27677099976063,
+      "e2e_p95_ms": 167.8572875001464,
+      "model_load_s": 2.6598099590000857
+    },
+    "gated_fuse_mmarco_l12@20": {
+      "n": 100,
+      "p50_ms": 0.025062499844352715,
+      "p95_ms": 274.01147354939894,
+      "mean_ms": 91.79579876999924,
+      "warmup_ms_incl_load": 306.14629100000457,
+      "first_stage_p95_ms": 140.00068575010118,
+      "e2e_p50_ms": 115.83191650015578,
+      "e2e_p95_ms": 291.71057354997174,
+      "model_load_s": 3.4150556250006048
+    }
+  },
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 3,
+    "mps_available": true,
+    "retrieval_lab_device": "auto"
+  }
+}

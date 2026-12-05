@@ -1,0 +1,22 @@
+{
+  "benchmark": "retrieval_v2",
+  "seed": 20261205,
+  "builder": "server/evaluation/build_retrieval_benchmark_v2.py",
+  "builder_sha256": "01f9fc80506e8f6602f783c4e45085f0b233a63d25ee008bbd0bd3dfa0e40966",
+  "corpus_fingerprint": "1b27093912e7a481",
+  "corpus_chunks": 38061,
+  "counts": {
+    "train": 694,
+    "dev": 676,
+    "test": 1408
+  },
+  "sha256": {
+    "train": "0e5e51b6beb22d467fdbe100c4ea884eead0c8210b3772f0256890e5ab1f663f",
+    "dev": "38fc288cc6133cca408eebf84f3208f06a0df4a89b63475881ddd08971c9c236",
+    "test": "a904caf0a019cfaa1755a4b3ffd242714c7a7305ced69dd212960f6d5c59f7aa"
+  },
+  "split_policy": "gold-chunk connected components, stratified by family 25/25/50; components touching v1 train/dev gold barred from test; held-out templates only in test (~50% of test items)",
+  "scoping": "scope_policy = modules.retrieval_policy.build_metadata_filter(intent, profile from the item's programme/term); scope_none = no filter",
+  "ground_truth": "derived from corpus rows by deterministic predicates; no model output",
+  "limitation": "question wording is templated (incl. held-out templates); favours lexical retrievers; Turkish items are template renderings, not student logs"
+}
