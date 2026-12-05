@@ -31,6 +31,7 @@ import {
   fetchScheduleSections,
   getUserSchedule,
   saveUserSchedule,
+  ScheduleConflictError,
 } from "@/lib/api";
 import {
   DEFAULT_SCHEDULE_TERM,
@@ -180,7 +181,11 @@ export default function SchedulePage() {
     [user?.username],
   );
   const [schedule, setSchedule] = useState<ScheduleDocument>(initial);
-  const [revision, setRevision] = useState(0);
+  // Saves are serialized: one request in flight, the newest edit queued behind it, each sent with
+  // the revision the previous save returned. Parallel saves with the same revision used to 409.
+  const revisionRef = useRef(0);
+  const savingRef = useRef(false);
+  const queuedRef = useRef<ScheduleDocument | null>(null);
   const [syncState, setSyncState] = useState<SyncState>("idle");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ScheduleCatalogSection[]>([]);
@@ -233,19 +238,49 @@ export default function SchedulePage() {
   }, [t, visibleResults]);
 
   const persist = useCallback(
-    async (next: ScheduleDocument, expectedRevision?: number) => {
+    async (next: ScheduleDocument) => {
       storeLocalSchedule(user?.username, next);
       if (!user?.username) return;
+      if (savingRef.current) {
+        queuedRef.current = next;
+        return;
+      }
+      savingRef.current = true;
       setSyncState("saving");
+      let pending: ScheduleDocument | null = next;
       try {
-        const saved = await saveUserSchedule(user.username, next, expectedRevision);
-        setRevision(saved.revision);
-        setSyncState("saved");
-      } catch {
-        setSyncState("offline");
+        while (pending) {
+          const document: ScheduleDocument = pending;
+          pending = null;
+          try {
+            const saved = await saveUserSchedule(user.username, document, revisionRef.current);
+            revisionRef.current = saved.revision;
+            setSyncState("saved");
+          } catch (error) {
+            if (error instanceof ScheduleConflictError) {
+              // Someone else (usually the chat) saved a newer schedule. Show that one rather than
+              // overwrite it, and say so; the student can redo the edit on top of it.
+              revisionRef.current = error.current.revision;
+              queuedRef.current = null;
+              if (error.current.schedule) {
+                setSchedule(error.current.schedule);
+                storeLocalSchedule(user.username, error.current.schedule);
+              }
+              setSyncState("saved");
+              toast.info(t("schedule.updatedElsewhere"));
+            } else {
+              setSyncState("offline");
+            }
+          }
+          pending = queuedRef.current;
+          queuedRef.current = null;
+          if (pending) setSyncState("saving");
+        }
+      } finally {
+        savingRef.current = false;
       }
     },
-    [user?.username],
+    [t, user?.username],
   );
 
   const replaceItems = useCallback(
@@ -256,10 +291,10 @@ export default function SchedulePage() {
         source: "manual",
       });
       setSchedule(next);
-      void persist(next, revision);
+      void persist(next);
       if (message) toast.success(message);
     },
-    [persist, revision, schedule.term, schedule.termLabel],
+    [persist, schedule.term, schedule.termLabel],
   );
 
   useEffect(() => {
@@ -269,9 +304,9 @@ export default function SchedulePage() {
     void getUserSchedule(user.username)
       .then((remote) => {
         if (cancelled) return;
-        setRevision(remote.revision);
+        revisionRef.current = remote.revision;
         if (!remote.schedule) {
-          if (initial.items.length > 0) void persist(initial, remote.revision);
+          if (initial.items.length > 0) void persist(initial);
           return;
         }
         const localTime = new Date(initial.updatedAt).getTime();
@@ -279,7 +314,7 @@ export default function SchedulePage() {
         const chosen = remoteTime >= localTime ? remote.schedule : initial;
         setSchedule(chosen);
         storeLocalSchedule(user.username, chosen);
-        if (chosen === initial && initial.items.length > 0) void persist(initial, remote.revision);
+        if (chosen === initial && initial.items.length > 0) void persist(initial);
         else setSyncState("saved");
       })
       .catch(() => setSyncState(initial.items.length ? "offline" : "idle"));
