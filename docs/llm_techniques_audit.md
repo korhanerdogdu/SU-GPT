@@ -1,5 +1,14 @@
 # LLM technique audit — CS455 notes vs. adviSU implementation
 
+> **Superseded (2026-12-05).** This November audit scored techniques by reading code at `e1e2241`,
+> before the December benchmarks. Its roadmap items 1–4, 6 (query rewriting) and 7 have since been
+> carried out and measured. Use instead:
+> [`pipeline_architecture.md`](pipeline_architecture.md) (how the pipeline works now),
+> [`evaluation_summary_202612.md`](evaluation_summary_202612.md) (every benchmark, CI, protocol,
+> status) and [`cs455_technique_map.md`](cs455_technique_map.md) (technique status with evidence).
+> The text below is kept unchanged as a historical record; file/line references in it may point
+> to removed modules (`reranker.py`, `hybrid_retriever.py`, `dense_retriever.py`).
+
 Audience: coding agents and developers. Companion to `CLAUDE.md`; the human-readable version of this file is the in-app `/dev` page (`frontend/src/pages/DevPage.tsx`, data in `frontend/src/data/pipelineAudit.json`).
 
 - Audited commit: `e1e2241` (main, 2026-11-20). Method: every technique taught in the CS455 material (main LLM notes PDF, study workbook, project proposal, intent-detection report, HW2 notebook + prompt log) was inventoried, then each was traced in the code by reading it. No benchmark was re-run for this audit; scores are a code-reading judgement, not a measurement.

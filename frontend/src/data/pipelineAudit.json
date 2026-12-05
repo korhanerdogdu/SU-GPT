@@ -51,25 +51,23 @@
   "technique": "Chunking long texts (sentence / paragraph / fixed window, overlap, title prepending)",
   "notesRef": "2026-06-08_llm-notlar p.65 (Chunking Long Texts); 2026-04-16_cs455-llm-study-workbook-2.tex Unit 8; 2026-05-10_cs455-proposal 3.7 (300 vs 600 token ablation)",
   "notes": "BERT encoders cap at 512 tokens; chunk at paragraph level (3-8 sentences) with 1-2 sentence overlap and prepend the document title to every chunk.",
-  "status": "partial",
+  "status": "implemented",
   "evidence": [
-   "server/modules/load_vectorstore.py:277",
-   "server/modules/config.py:137",
-   "server/modules/syllabus_pipeline.py:733",
-   "server/modules/syllabus_pipeline.py:818",
-   "server/retrieval_lab/sparse.py:237",
-   "server/evaluation/ablation_configs.yaml:9"
+   "server/modules/syllabus_pipeline.py",
+   "server/retrieval_lab/chunking.py",
+   "server/evaluation/run_chunking_ablation.py",
+   "docs/retrieval_benchmark_202612.md section 8 (Rule C)",
+   "outputs/retrieval_v2/chunking_test__final"
   ],
-  "score": 55,
-  "why": "General documents use RecursiveCharacterTextSplitter with CHUNK_SIZE=1000 / CHUNK_OVERLAP=150 measured in characters, not tokens or sentences, and no title is prepended to the embedded text (the [Source] header is added only at prompt time, main.py:1675). Syllabi do better: 1400/180 chars snapped to sentence boundaries plus a course/term/CRN prelude; the lab corpus is one structured record per chunk with an optional contextual header. The chunk-size ablation in ablation_configs.yaml is explicitly marked not automated/not run.",
+  "score": 72,
+  "why": "Measured in December (Rule C of the retrieval v2 preregistration): 13 syllabus chunkers (fixed 300/600/1000 characters with 0% and ~15% overlap, structure-aware 400/800/1200 with and without headings/prelude) were scored on the dev syllabus slice and the best finalist (fixed_600_o15) once on test: Hit@5 -0.008 [-0.025, +0.008], Hit@1 -0.040 [-0.075, -0.006]. It failed, so the shipped splitter stays: ~1,400 characters, 180 overlap, sentence-snapped, with a course/term/CRN prelude (dropping the prelude costs 5.2 points dev Hit@5). Structured JSONL rows are one record per chunk and never re-chunked. Remaining gap: uploaded general documents still use a character-based RecursiveCharacterTextSplitter.",
   "literature": "Notes' paragraph+overlap+title recipe; Anthropic Contextual Retrieval 2024; LangChain RecursiveCharacterTextSplitter; Chen et al. 2023 (Dense X / proposition chunking)",
   "gaps": [
-   "Make chunking token-aware: RecursiveCharacterTextSplitter.from_huggingface_tokenizer with the embedding tokenizer; all-MiniLM-L12-v2 truncates at 128 word-pieces by default, so 1000-char chunks are silently truncated at embed time (verify max_seq_length and either raise to 256/512 or shrink chunks).",
-   "Prepend document title / section to the embedded text in _records_to_chunks (as syllabus_pipeline already does), not only to the prompt header.",
-   "Actually run the chunk-size/overlap ablation (300/500/600) that ablation_configs.yaml lists but ablation_runner.py does not automate.",
-   "Sentence-boundary splitting for Turkish/English prose (currently only syllabus split_text snaps to '. ')."
+   "Make the uploaded-document splitter token-aware and prepend the title, then score it on a prose benchmark (none exists for uploads yet).",
+   "Publish syllabus chunks for term 202601 and add a term-drift slice to the next retrieval benchmark.",
+   "Any new chunker must beat Rule C on a fresh split; v2 test may not reselect."
   ],
-  "effort": "M"
+  "effort": "S"
  },
  {
   "stage": 2,
@@ -78,21 +76,19 @@
   "notes": "A bi-encoder encodes query and document separately (tokenize -> encoder -> mean pooling -> optional L2 norm); cosine is the standard similarity and equals dot product on normalised vectors.",
   "status": "implemented",
   "evidence": [
-   "server/retrieval_lab/dense.py:70",
-   "server/retrieval_lab/dense.py:140",
-   "server/retrieval_lab/dense.py:203",
-   "server/modules/lab_retriever.py:41",
-   "server/modules/load_vectorstore.py:98",
-   "server/modules/config.py:99"
+   "server/retrieval_lab/dense.py",
+   "server/retrieval_lab/build_cache.py",
+   "outputs/retrieval_cache/e5_small__5e15f8aa3b53a049.manifest.json",
+   "server/modules/lab_retriever.py",
+   "docs/retrieval_benchmark_202612.md section 11"
   ],
-  "score": 72,
-  "why": "Lab path is textbook-correct: multilingual-e5-small with mandatory 'query: '/'passage: ' prefixes, normalize_embeddings=True, cosine via matrix product, scope applied as a pre-filter mask, fingerprinted resumable cache. But it covers only data/degree_requirements + data/minors; every other corpus (syllabi, catalog, uploaded sources) is embedded by the Chroma path with English-only all-MiniLM-L12-v2 for a TR/EN product, default L2 space and an ad-hoc 1/(1+d) score. No domain fine-tuning; smallest E5 model.",
+  "score": 78,
+  "why": "multilingual-e5-small with query:/passage: prefixes, L2-normalised cosine, scope applied as a pre-filter mask, over the full lab corpus (degree requirements, minors, suggested programmes, syllabi; 38,061 chunks). The cache is keyed by corpus fingerprint (now 5e15f8aa3b53a049), built offline only; the server never encodes the corpus and falls back to BM25F if the cache is missing. Measured on v2 test: dense alone Hit@5 0.539 (rejected as a retriever), fused with BM25F +1.7 points Hit@5. Larger encoders (e5-base, bge-m3) were not run: the e5-base cache build exceeded the 60-minute budget on the 8 GB host.",
   "literature": "Reimers & Gurevych 2019 (SBERT); Karpukhin et al. 2020 (DPR); Wang et al. 2022/2024 (E5, multilingual-E5)",
   "gaps": [
-   "Unify on one multilingual embedder: set EMBEDDING_MODEL_NAME to intfloat/multilingual-e5-small|base for Chroma (with prefix handling in get_embedding_model) and re-index; MiniLM-L12 is English-only and the notes' own TR-MTEB point applies.",
-   "Create the Chroma collection with hnsw:space=cosine (get_chroma_collection_configuration) instead of default L2 + 1/(1+d).",
-   "Extend retrieval_lab.corpus.load_corpus to syllabi/suggested programs/catalog so the benchmarked retriever serves all intents (COVERED_DOCUMENT_TYPES is only course/minor).",
-   "Benchmark e5_base / bge_m3 on the held-out split (configs already exist in DENSE_CONFIGS)."
+   "Score e5-base / bge-m3 on v2 dev on a host with more memory, then a fresh v3 test.",
+   "The legacy Chroma path (fallback only) still embeds with English all-MiniLM-L12-v2.",
+   "Fine-tune e5-small on the unused v2 train split (see training bi-encoders)."
   ],
   "effort": "M"
  },
@@ -163,11 +159,11 @@
    "server/retrieval_lab/dense.py:65"
   ],
   "score": null,
-  "why": "All dense models are used off-the-shelf. Worth adding: a train split with gold chunk ids already exists and BM25F provides hard negatives; the notes' 'out-of-domain degradation' limit applies directly (near-identical curriculum rows). Plug-in point: a new DENSE_CONFIGS entry pointing at the fine-tuned checkpoint, evaluated through run_retrieval_lab on the frozen test split.",
+  "why": "Not implemented. The retrieval v2 train split (694 items, BM25F hard negatives available) was deliberately left unused so that it can serve this experiment without touching dev/test. Risk: templated questions invite template fitting; the held-out-template slice must be watched.",
   "literature": "Henderson et al. 2017 (MNRL); Karpukhin et al. 2020 (DPR hard negatives); Xiong et al. 2021 (ANCE)",
   "gaps": [
-   "Fine-tune multilingual-e5-small with sentence-transformers MultipleNegativesRankingLoss on retrieval_train.jsonl, hard negatives = BM25F top-20 non-gold from the same program/term.",
-   "Guard against template leakage: train/test questions come from the same templates (report Limitation 1), so report on a paraphrased held-out set."
+   "MultipleNegativesRankingLoss on multilingual-e5-small with BM25F hard negatives from v2 train; select on v2 dev; confirm on a fresh v3 test (v2 test may not reselect).",
+   "Report the held-out-template slice separately to detect template fitting."
   ],
   "effort": "M"
  },
@@ -265,21 +261,20 @@
   "notes": "Intent detection compared classical TF-IDF/FastText models against sequence models; BERT-style encoders with a classification head are the recommended next step.",
   "status": "implemented",
   "evidence": [
-   "server/modules/intent_detector.py:67",
-   "server/modules/intent_detector.py:97",
-   "server/modules/intent_detector.py:127",
-   "server/evaluation/benchmark_intent_models.py:147",
-   "data/benchmark/intent_model_selection.json:1",
-   "server/modules/intents.py:1"
+   "server/modules/intent_detector.py",
+   "server/models/intent_v2_classifier.joblib",
+   "data/benchmark/intent_v2/model_selection.json",
+   "server/evaluation/benchmark_intent_v2.py",
+   "outputs/intent_v2/test_results.json",
+   "docs/intent_benchmark_202612.md section 5"
   ],
-  "score": 48,
-  "why": "TF-IDF(1,2)+LogisticRegression baseline trained on ~38 inline synthetic sentences; the selected model is LR over frozen paraphrase-multilingual-MiniLM-L12-v2 embeddings, chosen on only 84 samples with 4-fold CV (macro-F1 0.737 vs 0.348). No held-out test set, no fine-tuning, a fixed uncalibrated 0.3 threshold, and 7 classes while the app uses more intents patched by deterministic regex guards. Far below the notes' own SNIPS setup (13k sentences, 70/15/15 split, ~0.97 F1).",
+  "score": 80,
+  "why": "Intent v2 (December): 760 TR/EN/mixed utterances split by paraphrase family (448/152/160), 14 labels including out_of_scope. Frozen multilingual-e5-base features + balanced logistic regression won the preregistered dev rule (routing-stack macro-F1 0.860 vs 0.588 shipped) and the single test look confirmed it: 0.779 [0.663, 0.832] vs 0.605, paired +0.181 [0.075, 0.282], exact McNemar p = 0.0005. TF-IDF+LR, MiniLM/e5-small+LR and kNN arms were measured; the LLM classifier reference is BLOCKED (token cap) and ineligible by cost. Weak spots: mixed-language questions (0.21 on 7 test rows), course_detail 0.57, out_of_scope 0.61.",
   "literature": "Devlin et al. 2019 (BERT fine-tuning); Goo et al. 2018 (slot-gated); Casanueva et al. 2020 (few-shot intent with dual encoders); Larson et al. 2019 (CLINC150, out-of-scope)",
   "gaps": [
-   "Build a real labelled set (>=50-100 TR+EN utterances per canonical intent incl. out-of-scope) with a frozen train/dev/test split; 84 samples cannot support model selection.",
-   "Fine-tune a multilingual encoder (BERTurk / xlm-roberta-base / SetFit on the MiniLM backbone) instead of frozen-feature LR; keep the benchmark-selected gate in BenchmarkSelectedIntentDetector._selection_approved.",
-   "Calibrate the 0.3 abstention threshold on dev (temperature scaling + coverage-risk curve; evaluation/confidence_calibration.py already has the tooling).",
-   "Constraint: classifier labels are the legacy Turkish vocabulary bound to the frozen prompt via intents.to_legacy; add intents at the canonical boundary only."
+   "e5-small scored higher on test (0.825) but test cannot reselect: compare e5-small and e5-base on a fresh split.",
+   "Collect consented real and code-switched questions; add a second annotator and report agreement.",
+   "Re-measure the post-hoc course-command fix on fresh data (current re-score is contaminated)."
   ],
   "effort": "M"
  },
@@ -293,13 +288,35 @@
    "server/modules/intent_detector.py:119",
    "server/evaluation/benchmark_intent_models.py:167"
   ],
-  "score": 40,
-  "why": "Only the weakest of the three strategies is used: frozen sentence embeddings + sklearn LogisticRegression. No AutoModelForSequenceClassification head, no layer unfreezing, no comparison between strategies.",
+  "score": 45,
+  "why": "Feature extraction (frozen encoder + LR head) is what ships and was measured. SetFit, top-4-layer and full fine-tuning (MiniLM, 3 seeds) are implemented in the intent runner (--heavy) but were not run: the 8 GB host had already crashed under parallel jobs.",
   "literature": "Devlin et al. 2019; Howard & Ruder 2018 (ULMFiT gradual unfreezing); Tunstall et al. 2022 (SetFit)",
   "gaps": [
-   "Add full and top-4-layer fine-tuning arms to benchmark_intent_models.py and select by macro-F1 on a held-out split."
+   "Run SetFit and partial fine-tuning on a larger host against the frozen intent v2 dev split, then a fresh test split.",
+   "Keep the approval gate: an artifact is used only when model_selection.json says it beat the shipped classifier."
   ],
   "effort": "M"
+ },
+ {
+  "stage": 7,
+  "technique": "Probability calibration and selective classification (temperature scaling, abstention threshold)",
+  "notesRef": "Beyond the CS455 notes; added from the intent v2 study (docs/intent_benchmark_202612.md section 6)",
+  "notes": "Calibrate classifier probabilities so a confidence threshold means something, then abstain below it and hand the question to a safer fallback.",
+  "status": "implemented",
+  "evidence": [
+   "server/modules/intent_detector.py",
+   "data/benchmark/intent_v2/model_selection.json",
+   "outputs/intent_v2/test_results.json",
+   "docs/intent_benchmark_202612.md section 6"
+  ],
+  "score": 82,
+  "why": "One temperature T = 0.46 fitted by NLL on dev (argmax unchanged) cut test ECE from 0.212 to 0.069; reliability bins are reported. The abstention threshold tau = 0.40 is the most conservative point on the dev macro-F1 plateau; on test it covers 0.925 of questions with covered accuracy 0.824, and abstained questions go to the deterministic keyword guard chain rather than being refused. Below 0.6 the scaled probabilities remain over-confident.",
+  "literature": "Guo et al. 2017 (On Calibration of Modern Neural Networks); Geifman & El-Yaniv 2017 (Selective Classification); Angelopoulos & Bates 2021 (conformal prediction)",
+  "gaps": [
+   "Replace the plateau rule with a split-conformal threshold validated on a fresh split.",
+   "Re-fit T on more data; the 24 low-confidence test rows are over-confident (accuracy 0.25-0.50)."
+  ],
+  "effort": "S"
  },
  {
   "stage": 8,
@@ -328,22 +345,22 @@
   "technique": "Query rewriting (conversational -> standalone retrieval query)",
   "notesRef": "2026-06-08_llm-notlar p.65 (Advanced RAG 1: Query Rewriting), p.124 (Agentic RAG: rewrite before search), p.66 (pattern table)",
   "notes": "Rewrite a verbose or conversational question into a short retrieval query that captures the real information need.",
-  "status": "partial",
+  "status": "implemented",
   "evidence": [
-   "server/main.py:1219",
-   "server/main.py:1246",
-   "server/modules/conversation_memory.py:54",
-   "server/retrieval_lab/rerank.py:56"
+   "server/modules/conversation_memory.py",
+   "server/evaluation/benchmark_query_rewriting.py",
+   "server/retrieval_lab/expansion.py",
+   "docs/intent_benchmark_202612.md section 8",
+   "docs/retrieval_benchmark_202612.md section 7.5"
   ],
-  "score": 40,
-  "why": "What exists is deterministic query expansion: per-intent keyword suffixes (_retrieval_query_for_intent), a pronoun-to-course-code resolver, and a structured-entity prefix for the reranker. Appending fixed English keyword bags adds the same terms to every query of an intent (hurts BM25 IDF discrimination) and there is no evaluated rewrite of vague or multi-turn questions.",
+  "score": 75,
+  "why": "Two deterministic rewrites, both measured. (1) Follow-ups: conversation_memory.rewrite_standalone resolves anaphora, ellipsis and substitution in the student's language without a provider call, replacing the English suffix; dev (in-sample) BM25 hit@1 0.55 -> 1.00, held-out course identification 1.00 and language kept 1.00 vs 0.89, but held-out routing 0.59 vs 0.70. An LLM rewrite reference was not better and injected stale course ids on topic shifts. (2) Retrieval: TR->EN glossary, term-label -> term code and programme aliases (+2.4 points Hit@1 on v2 test). The intent keyword suffix was removed from the lab retriever's query (it cost 7.2 points Hit@1).",
   "literature": "Ma et al. 2023 (Rewrite-Retrieve-Read); Nogueira et al. 2019 (doc2query); Elgohary et al. 2019 (CANARD)",
   "gaps": [
-   "Measure whether the intent keyword suffixes help or hurt: add a with/without-expansion arm to run_retrieval_lab on the frozen split.",
-   "Add an optional LLM rewrite step (one cheap call, temperature 0) for follow-up questions only, after intent resolution and before retrieval policy; it must go through llm_providers and be counted in the admission reservation, and must not touch the frozen llm.py prompt (use a separate small prompt).",
-   "Keep the original question for BM25 exact-match of course codes (fuse original+rewritten with RRF)."
+   "Close the held-out follow-up routing gap (0.59 vs 0.70; gold standalone questions route at only 0.67, so most of it is the classifier).",
+   "Collect real multi-turn follow-ups; the held-out set is 27 provider-drafted rows."
   ],
-  "effort": "M"
+  "effort": "S"
  },
  {
   "stage": 9,
@@ -416,19 +433,18 @@
   "notes": "Route a query to the right source and use chunk metadata to restrict retrieval before ranking.",
   "status": "implemented",
   "evidence": [
-   "server/modules/retrieval_policy.py:76",
-   "server/modules/rag_router.py:72",
-   "server/main.py:3947",
-   "server/modules/lab_retriever.py:199",
-   "server/retrieval_lab/dense.py:214",
-   "server/retrieval_lab/sparse.py:95"
+   "server/modules/retrieval_policy.py",
+   "server/modules/rag_router.py",
+   "server/retrieval_lab/fusion.py",
+   "server/modules/lab_retriever.py",
+   "docs/retrieval_benchmark_202612.md section 13"
   ],
-  "score": 85,
-  "why": "One profile-derived Chroma 'where' filter is passed to every retrieval mode and applied as a true pre-filter (masking before top-k) in the lab index; schema/coverage mismatches raise instead of silently returning nothing. Routing is deterministic (intent -> data_role), which is right for this product but means a wrong intent yields a wrong corpus with no recovery.",
+  "score": 87,
+  "why": "One profile-derived filter (program x curriculum term x data role) is passed to every retrieval mode and applied as a true pre-filter in the lab index. Measured on v2 test: without it the previous incumbent falls from Hit@5 0.781 to 0.589, the current first stage only from 0.888 to 0.884. Intent routing is now led by the calibrated intent v2 classifier with the deterministic guard chain below tau; the source cue (syllabus / suggested plan vocabulary) is a second, in-retriever router. A wrong intent still yields a wrong corpus with no recovery.",
   "literature": "Notes' query-routing pattern; filtered ANN pre- vs post-filtering (Gollapudi et al. 2023); self-query retrievers",
   "gaps": [
-   "Log and evaluate routing accuracy end-to-end (intent error -> retrieval miss) as its own failure category in make_tables.py.",
-   "When the intent classifier confidence is low, widen to the union of candidate data_roles (still within program/term scope) rather than committing to one."
+   "When intent confidence is below tau, widen to the union of candidate data roles (still profile-scoped) and measure on v2 dev.",
+   "Score routing errors end to end (intent error -> retrieval miss) as a failure category."
   ],
   "effort": "S"
  },
@@ -439,20 +455,18 @@
   "notes": "Keyword search scores exact term overlap; strong for codes and identifiers, misses paraphrases.",
   "status": "implemented",
   "evidence": [
-   "server/modules/bm25_retriever.py:35",
-   "server/modules/bm25_retriever.py:80",
-   "server/retrieval_lab/sparse.py:45",
-   "server/modules/retrieval_modes.py:114",
-   "requirements.txt:38"
+   "server/modules/bm25_retriever.py",
+   "server/retrieval_lab/sparse.py",
+   "server/modules/retrieval_modes.py",
+   "server/requirements.txt"
   ],
   "score": 66,
-  "why": "Formula is correct Okapi BM25 with Lucene-style idf=log(1+(N-df+0.5)/(df+0.5)), k1=1.5, b=0.75. The production Chroma-path version rebuilds the index on every request from collection.get(limit=3000) (an arbitrary truncated subset, so IDF/avgdl vary per query and large scopes are silently cut), uses an ASCII-only tokenizer that splits Turkish letters, and has no stemming or stopwords. The lab BM25Index is a proper inverted index but serves only as the benchmark baseline. rank-bm25 is in requirements.txt but unused.",
+  "why": "Correct Okapi BM25 (Lucene idf, k1=1.5, b=0.75). In the default hybrid_meta mode lexical retrieval is BM25F (next item); plain BM25 is the v2 reference (test Hit@5 0.611) and the bm25 ablation mode. The Chroma-path BM25 used by the legacy fallback still rebuilds per request from a truncated subset with an ASCII tokenizer.",
   "literature": "Robertson & Walker 1994; Robertson & Zaragoza 2009 (The Probabilistic Relevance Framework: BM25 and Beyond)",
   "gaps": [
-   "Replace per-request rebuild in annotate_bm25 with a cached retrieval_lab.sparse.BM25Index per corpus fingerprint and apply the scope via `allowed` (removes the 3000-doc cap).",
-   "Switch tokenizer to tokenize_v2; add Turkish stemming.",
-   "Tune k1/b on retrieval_dev.jsonl (never swept).",
-   "Remove the unused rank-bm25 dependency or use it."
+   "Replace the per-request rebuild on the fallback path with the cached retrieval_lab sparse index.",
+   "Add Turkish stemming to the shared tokenizer.",
+   "Tune k1/b on v2 dev."
   ],
   "effort": "S"
  },
@@ -463,19 +477,17 @@
   "notes": "Notes teach plain BM25; the repo extends it to field-weighted BM25F because curriculum rows differ only in structured fields.",
   "status": "implemented",
   "evidence": [
-   "server/retrieval_lab/sparse.py:143",
-   "server/retrieval_lab/sparse.py:121",
-   "server/retrieval_lab/sparse.py:131",
-   "server/retrieval_lab/sparse.py:206",
-   "server/modules/lab_retriever.py:77",
-   "docs/retrieval_benchmark_report.md:1"
+   "server/retrieval_lab/sparse.py",
+   "server/retrieval_lab/fusion.py",
+   "server/retrieval_lab/pipeline.py",
+   "docs/retrieval_benchmark_202612.md sections 7.2 and 9"
   ],
-  "score": 80,
-  "why": "Correct simple-BM25F: per-field length normalisation with per-field b, weighted pseudo-tf summed across fields, then a single saturation idf*tf/(k1+tf), document-level df. Field weights (course_code 3.0 ... body 1.0) and b values are hand-set and explicitly 'NOT swept'; no stemming; frozen regression Recall@10 91.18% for metadata-BM25F.",
+  "score": 82,
+  "why": "Correct simple BM25F (per-field length normalisation, weighted pseudo-tf, single saturation). Measured on v2 test: BM25F alone Hit@5 0.821 vs plain BM25 0.611; with the source-aware metadata/record-type boost 0.864, the largest single effect of the December study (+8.2 points over the source-blind boost). v1 frozen regression unchanged at Recall@10 0.9118. Field weights and b values are still hand-set.",
   "literature": "Robertson, Zaragoza & Taylor 2004 (Simple BM25 extension to multiple weighted fields); Zaragoza et al. 2004",
   "gaps": [
-   "Sweep field weights / per-field b / k1 on the dev split (coordinate ascent as in the BM25F paper) under a new preregistration, since lab_retriever constants are bound to reported numbers.",
-   "Add stemming to tokenize_v2 (see tokenisation item)."
+   "Sweep field weights / per-field b / k1 on v2 dev (coordinate ascent).",
+   "Replace the aggregate-phrase lists with a learned record-granularity classifier (the dominant v2 error)."
   ],
   "effort": "M"
  },
@@ -486,21 +498,18 @@
   "notes": "Combine lexical and dense rankings; fuse by rank (RRF) because their scores are on incomparable scales.",
   "status": "implemented",
   "evidence": [
-   "server/retrieval_lab/fusion.py:33",
-   "server/modules/lab_retriever.py:39",
-   "server/modules/lab_retriever.py:371",
-   "server/retrieval_lab/fusion.py:211",
-   "server/modules/catalog_retriever.py:110",
-   "server/modules/catalog_retriever.py:467"
+   "server/retrieval_lab/pipeline.py",
+   "server/retrieval_lab/fusion.py",
+   "server/modules/lab_retriever.py",
+   "outputs/retrieval_v2/test__final/decisions.json",
+   "docs/retrieval_benchmark_202612.md section 8 (Rule A)"
   ],
-  "score": 74,
-  "why": "Default mode hybrid_meta is textbook RRF: score=sum 1/(60+rank) over BM25F and E5 lists at depth 200, equal weights, then a bounded soft metadata boost; held-out Recall@10 0.9419 vs 0.5992 BM25 with paired bootstrap CI. Deductions: (1) the fallback/legacy Chroma 'hybrid' path is not RRF at all - it adds peak-normalised BM25 x 12 to hand-set metadata bonuses and 0.25 per matched term, discarding dense rank entirely (catalog_retriever._lexical_rank); (2) modules/hybrid_retriever.py is dead and broken (calls bm25_retriever.search, which does not exist, and has no callers); (3) retrieval_modes.DEFAULT_MODE says hybrid_rerank while config says hybrid_meta; (4) RRF k and weights were not tuned.",
+  "score": 85,
+  "why": "Default hybrid_meta: RRF over BM25F and e5-small lists (depth 200), k and weights chosen on a dev grid (k in 10/30/60/100, weights 2:1/1:1/1:2, three expansion settings), then the source-aware boost. Test (scored once): Hit@5 0.888 vs 0.781 incumbent, +0.107 [+0.089, +0.124]; k = 10 beat k = 30 (+0.0085, CI excludes 0); p95 135 ms. The same pipeline object serves the benchmark and production (retrieval_lab.pipeline). The legacy Chroma fallback still fuses additively.",
   "literature": "Cormack, Clarke & Buettcher 2009 (RRF); Bruch et al. 2023 (analysis of fusion functions)",
   "gaps": [
-   "Replace catalog_retriever._lexical_rank additive scoring with fusion.reciprocal_rank_fusion over [structured-get, dense, BM25] lists so the fallback path is also rank-based.",
-   "Delete or repair modules/hybrid_retriever.py (AttributeError on first call) - CLAUDE.md forbids parallel subsystems.",
-   "Align retrieval_modes.DEFAULT_MODE with config.DEFAULT_RETRIEVAL_MODE.",
-   "Dev-split sweep of RRF k (10-100) and BM25F:dense weights; compare against convex-combination fusion (minmax_fusion already exists)."
+   "Replace the additive fusion in catalog_retriever (fallback path) with RRF or retire the path.",
+   "Compare RRF against a learned convex combination on v2 train/dev."
   ],
   "effort": "S"
  },
@@ -509,23 +518,21 @@
   "technique": "Cross-encoder reranking",
   "notesRef": "2026-06-08_llm-notlar p.63 (Reranking - Cross Encoders; bi vs cross table), p.70 (practice: ms-marco-MiniLM-L-6-v2); hw2.ipynb/hw2_promptlog.md Task 3; 2026-05-10_cs455-proposal 3.5",
   "notes": "A cross-encoder reads query and document jointly and outputs one relevance score; slower but more precise, so apply it to a shortlist only.",
-  "status": "partial",
+  "status": "implemented",
   "evidence": [
-   "server/modules/reranker.py:20",
-   "server/modules/reranker.py:30",
-   "server/modules/config.py:105",
-   "server/modules/retrieval_modes.py:189",
-   "server/retrieval_lab/rerank.py:164",
-   "server/modules/lab_retriever.py:49"
+   "server/retrieval_lab/rerank.py",
+   "server/retrieval_lab/fusion.py",
+   "server/modules/lab_retriever.py",
+   "outputs/retrieval_v2/rerank_test__final",
+   "docs/retrieval_benchmark_202612.md section 8 (Rule B)"
   ],
-  "score": 55,
-  "why": "Two implementations exist but the default request path runs neither: ADVISU_RERANK defaults to 'off' (measured +0.044 Hit@1 for fuse_bge_first but ~1.5 s P95), and the ms-marco reranker only runs in non-default mode hybrid_rerank. The legacy reranker uses English-only ms-marco-MiniLM-L-6-v2 on raw chunk text - which the repo's own benchmark shows drops Hit@10 from 0.94 to 0.74 - and adds an unscaled metadata bonus (up to +20) directly to cross-encoder logits, so the neural score is effectively a tie-breaker. The lab reranker (bge-reranker-v2-m3, metadata-prefixed docs, structured query, RRF with first-stage, truncation accounting) is literature-grade but disabled.",
+  "score": 78,
+  "why": "Default on: mmarco-mMiniLMv2-L12 (multilingual) cross-encoder, RRF-fused with the first-stage order, depth 10, run only when the question carries an explicit syllabus or suggested-plan cue. Test: Hit@1 0.800 vs 0.788 (+0.012 [+0.003, +0.021]), MRR@10 +0.010, no slice loss, rerank p95 140 ms. Unconditional cross-encoding lost 16 points of Hit@1 on dev because it demotes exact structured rows; int8 quantisation was worse and slower. The legacy ms-marco reranker with additive logits was retired. Model warmed at index build; a load failure logs ERROR and serves the first-stage order.",
   "literature": "Nogueira & Cho 2019 (Passage Re-ranking with BERT); Chen et al. 2024 (BGE-M3 / bge-reranker-v2-m3); Hofstaetter et al. 2021 (distilled cross-encoders)",
   "gaps": [
-   "Retire modules/reranker.py (ms-marco + additive metadata score) in favour of retrieval_lab.rerank for every mode; the repo already measured it as harmful.",
-   "Cut latency so reranking can be default: rerank depth 10 with a smaller multilingual reranker (bge-reranker-base / jina-reranker-v2-multilingual), ONNX/int8 quantisation, max_length 256, and warm model load at startup.",
-   "Fine-tune the reranker on retrieval_train.jsonl with BCE and BM25F hard negatives (notes p.64) so it learns program/term disambiguation.",
-   "Never add raw logits to heuristic bonuses; use RRF or a learned linear combination."
+   "Score bge-reranker-v2-m3 gated and fused on a host with more memory (deferred for 8 GB).",
+   "Fine-tune the cross-encoder on v2 train with BCE and BM25F hard negatives.",
+   "Re-measure latency on a CPU-only server before relying on 140 ms."
   ],
   "effort": "M"
  },
@@ -534,22 +541,18 @@
   "technique": "Two-stage retrieve-then-rerank pipeline (recall-oriented top-k, precision-oriented top-n)",
   "notesRef": "2026-06-08_llm-notlar p.64 (Two Stage Pipeline: ANN top-100 -> cross-encoder -> top 5/10); hw2.ipynb/hw2_promptlog.md Task 3 (k=20 -> n=5), Ablation B (k sweep)",
   "notes": "Stage 1 maximises recall with a cheap retriever; stage 2 reranks a shortlist for precision and keeps the top 5-10 for the generator.",
-  "status": "partial",
+  "status": "implemented",
   "evidence": [
-   "server/modules/retrieval_modes.py:121",
-   "server/modules/lab_retriever.py:40",
-   "server/modules/lab_retriever.py:50",
-   "server/modules/config.py:110",
-   "server/modules/config.py:111",
-   "server/main.py:2556"
+   "server/modules/retrieval_modes.py",
+   "server/modules/lab_retriever.py",
+   "server/modules/config.py",
+   "docs/retrieval_benchmark_202612.md section 8"
   ],
-  "score": 62,
-  "why": "The architecture is there (candidate depth 200 -> fused -> optional rerank depth 10 -> top 6 to the LLM) and a candidate-ceiling analysis bounds what reranking can gain. In the shipped default the second stage is a metadata boost, not a learned reranker, and RERANK_TOP_K/RETRIEVAL_CANDIDATE_K=20 govern the Chroma path separately from the lab depths.",
+  "score": 80,
+  "why": "First stage at depth 200 (BM25F + dense, RRF, boost), gated cross-encoder on the head (depth 10, tail kept), top 6 (RERANK_TOP_K) to the generator; Hit@5 is the primary metric because evidence below rank ~5 never reaches the model. Depth 20 vs 10 was a measured tie, so the lower-latency depth ships.",
   "literature": "Nogueira & Cho 2019; Matveeva et al. 2006 (multi-stage ranking)",
   "gaps": [
-   "Enable a learned second stage by default once latency is fixed (see reranking item).",
-   "Unify candidate/final depth configuration between config.py and lab_retriever constants.",
-   "Report final-context top-k ablation (3/5/6/10) on answer quality, not only retrieval metrics."
+   "Report a final-context top-k ablation (3/5/6/10) on answer quality, not only retrieval metrics (needs generation budget)."
   ],
   "effort": "S"
  },
@@ -560,16 +563,15 @@
   "notes": "One question may need facts from several documents; issue several sub-queries and merge the results.",
   "status": "partial",
   "evidence": [
-   "server/modules/catalog_retriever.py:88",
-   "server/main.py:1719",
-   "server/modules/retrieval_policy.py:87"
+   "server/retrieval_lab/expansion.py",
+   "server/retrieval_lab/pipeline.py",
+   "docs/retrieval_benchmark_202612.md section 7.1"
   ],
-  "score": 35,
-  "why": "The same query string is run under several metadata filters (per course code / document type / data role) and merged with dedupe - multi-scope, not multi-query. No decomposition of a compound question ('compare CS 412 and CS 445 prerequisites') into separately-worded sub-queries, and merging is by heuristic score rather than RRF.",
+  "score": 50,
+  "why": "Implemented deterministically as RRF over the original and the rewritten query (qxmulti) and measured on v2 dev: never better than the single rewrite, so it is not in production. LLM multi-query was not run (provider call per query).",
   "literature": "RAG-Fusion (Rackauckas 2024); LangChain MultiQueryRetriever; Gao et al. 2024 survey",
   "gaps": [
-   "Deterministic decomposition first: when extract_course_codes returns >1 code, run one lab_search per code and fuse with reciprocal_rank_fusion (no LLM call, fits deterministic-first).",
-   "Optional LLM sub-query generation behind a flag, counted against the provider reservation."
+   "Only revisit with an LLM generator on a dev pilot; adopt only if the Hit@5 gain CI excludes 0 within the 300 ms p95 budget."
   ],
   "effort": "S"
  },
@@ -584,11 +586,10 @@
    "server/retrieval_lab/metrics.py:68"
   ],
   "score": null,
-  "why": "No iterative retrieval. Prerequisite chains - the natural multi-hop case here - are resolved by the deterministic planner's prerequisite map rather than by retrieval, which is the right call; the benchmark does track multi-evidence queries (evidence_set_recall / all_gold). Worth adding only as a deterministic second hop (e.g. retrieve category pool -> then the pool's course rows), not an LLM loop.",
+  "why": "Not implemented. Multi-step academic reasoning (prerequisite chains, credit arithmetic) is done by the deterministic engines. The visible gap is comparison questions (\"compare CS 412 and CS 445\"), which receive curriculum rows but no syllabus rows; grounding v2 then correctly refuses the parametric answer.",
   "literature": "Yang et al. 2018 (HotpotQA); Trivedi et al. 2023 (IRCoT); Xiong et al. 2021 (MDR)",
   "gaps": [
-   "Add a deterministic hop in lab_search: when the top hit is a category_pool/rule row and the question asks for courses, fetch its pool_course rows by requirement_category within the same program/term scope.",
-   "Report all_gold@10 on the 16 multi-evidence test queries before/after."
+   "One bounded second retrieval per mentioned course for comparison intents, scored on new v3 comparison items."
   ],
   "effort": "M"
  },
@@ -600,10 +601,10 @@
   "status": "missing",
   "evidence": [],
   "score": null,
-  "why": "Not implemented. Low priority here: records are short structured rows and exact identifiers dominate relevance (BM25F alone reaches 0.918 Recall@10), and a hallucinated hypothetical answer would inject wrong course codes/terms into the dense query - the opposite of the product's 'no guess' contract. It also costs an extra provider call per request. Could be tried only for prose syllabus questions.",
+  "why": "Not implemented: it needs a provider call per query, and the deterministic TR->EN rewrite already captures most of the language gap. The optional dev pilot allowed by the v2 preregistration was not run.",
   "literature": "Gao et al. 2023 (Precise Zero-Shot Dense Retrieval without Relevance Labels)",
   "gaps": [
-   "If tried: restrict to the syllabus corpus, embed hypothetical text only for the dense arm and keep the original query for BM25F, fuse with RRF, evaluate on the frozen split."
+   "Dev-only pilot on the v2 Turkish slice with a local generator; adopt only if Hit@5 gain CI excludes 0 and p95 stays under 300 ms."
   ],
   "effort": "M"
  },
@@ -707,20 +708,15 @@
   "notes": "Demonstrations calibrate format and decision boundary; choose diverse, label-balanced examples.",
   "status": "partial",
   "evidence": [
-   "server/modules/llm.py:68",
-   "server/modules/llm.py:93",
-   "server/modules/llm.py:123",
-   "server/modules/config.py:133",
-   "server/evaluation/benchmark_prompt_strategies.py:85",
-   "data/benchmark/prompt_strategy_selection.json:1"
+   "server/modules/llm.py",
+   "docs/generation_preregistration_202612.md",
+   "docs/generation_benchmark_202612.md section 5"
   ],
-  "score": 42,
-  "why": "A 'few_shot' strategy exists, but its two 'examples' are prose descriptions of an input and of what the output should do - no actual input/output exemplars - and both cover only course recommendation regardless of intent. The default is structured_lookup (zero-shot with a procedure). Strategy selection rests on a 6-task benchmark where every strategy scored 6/6, i.e. it cannot discriminate; ablation_configs.yaml still marks few_shot as not implemented.",
+  "score": 45,
+  "why": "Production is zero-shot with a structured directive. A few_shot_grounded directive is registered under the December generation preregistration (hash 59756354...), but Stage B was BLOCKED by the provider daily token cap before any generation.",
   "literature": "Brown et al. 2020 (GPT-3 few-shot); Liu et al. 2022 (kNN example selection); Zhao et al. 2021 (calibrate before use: majority-label bias)",
   "gaps": [
-   "Write real exemplars (question + context snippet + gold answer) per intent, 2-3 each, diverse and label-balanced, injected via the strategy directive slot (the directive is outside the frozen core but still changes the rendered prompt, so record it in the benchmark manifest).",
-   "Enlarge benchmark_prompt_strategies to >=50 tasks with paired bootstrap; 6/6 ties select nothing.",
-   "Update ablation_configs.yaml (stale 'not implemented' flags)."
+   "Run Stage B (75 dev generations + 75 judge calls) when budget allows; one test look only if the dev rule passes."
   ],
   "effort": "M"
  },
@@ -731,19 +727,14 @@
   "notes": "Asking for step-by-step reasoning improves multi-step answers; reasoning models emit long private thinking traces.",
   "status": "partial",
   "evidence": [
-   "server/modules/llm.py:108",
-   "server/modules/llm.py:117",
-   "server/modules/llm.py:123",
-   "server/modules/llm.py:183",
-   "server/modules/llm_providers.py:31",
-   "server/modules/llm_providers.py:545"
+   "server/modules/llm_providers.py",
+   "docs/generation_benchmark_202612.md section 5 (Stage A)"
   ],
-  "score": 50,
-  "why": "cot / zero_shot_cot / few_shot_cot directives exist and reasoning output is stripped (<think> blocks, reasoning fields never stored). However the directives ask the model to reason 'privately' and show only the conclusion; with a non-reasoning chat model there is no private scratchpad, so no intermediate tokens are generated and the CoT benefit largely disappears. Real hidden reasoning exists only with OpenRouter reasoning enabled, which is experimental and off by default.",
+  "score": 55,
+  "why": "gpt-oss models reason in hidden tokens, which are never stored. Reasoning effort was varied in Stage A (dev, 25 pairs): low effort removed truncation and empty answers but acceptable fell 0.56 -> 0.44 (delta -0.09 [-0.25, +0.07], Turkish -0.44), failing the non-inferiority rule; the provider default stays.",
   "literature": "Wei et al. 2022 (CoT); Kojima et al. 2022 (zero-shot CoT); Nye et al. 2021 (scratchpads)",
   "gaps": [
-   "Implement true scratchpad CoT: let the model write reasoning inside a delimited block and strip it in llm_providers before output validation/persistence (the stripping code path already exists), or enable provider-side reasoning for arithmetic-heavy intents only.",
-   "Measure on the prompt-strategy benchmark with deterministic scoring; arithmetic itself should stay in the deterministic engines."
+   "A preregistered arm raising LLM_MAX_TOKENS is the remaining lever against truncation at default effort."
   ],
   "effort": "M"
  },
@@ -757,10 +748,10 @@
    "server/modules/llm_providers.py:528"
   ],
   "score": null,
-  "why": "Not implemented, and structurally excluded: temperature is fixed at 0 and per-call overrides are rejected, and N calls would multiply the daily provider reservation. Low value because numeric answers are computed deterministically. A cheaper equivalent already in spirit: compare the model's numbers against the deterministic audit.",
+  "why": "Not implemented: k samples multiply token cost under a daily cap that already blocked Stage B, and the multi-step arithmetic is deterministic.",
   "literature": "Wang et al. 2023 (Self-Consistency Improves CoT)",
   "gaps": [
-   "If wanted for evaluation only: add an offline pass^k / agreement measurement (see reliability item) rather than online voting."
+   "k = 5 samples at T = 0.7 on the 25 dev items with majority over grounded claims; adopt only with non-inferior acceptable."
   ],
   "effort": "M"
  },
@@ -802,18 +793,18 @@
   "technique": "Structured output: JSON mode / constrained decoding / grammars",
   "notesRef": "2026-06-08_llm-notlar p.77 (JSON mode and Constrained Sampling / Grammars), p.69 (4. Output structuring)",
   "notes": "Constrain decoding to a JSON schema so programmatic consumers never receive malformed output.",
-  "status": "missing",
+  "status": "partial",
   "evidence": [
-   "server/modules/llm_providers.py:536",
-   "server/modules/response_formatter.py:95",
-   "server/main.py:4160"
+   "server/modules/llm_providers.py",
+   "server/modules/llm.py",
+   "docs/generation_preregistration_202612.md"
   ],
-  "score": null,
-  "why": "The provider payload carries no response_format/tools/grammar. Structured UI content is built deterministically (audit_structured_content) and the model returns free Markdown that is post-processed with regex (sanitize_student_answer, ensure_summary_section). Worth adding for the citation/summary contract: a JSON schema {answer, cited_chunk_ids[]} would make citation authorisation exact instead of label-matching.",
+  "score": 40,
+  "why": "The adapter now supports response_format (JSON object / strict JSON schema) and a json_structured directive with JSON_ANSWER_SCHEMA is registered, but the Stage B arm was BLOCKED (token cap) and production does not use it.",
   "literature": "Willard & Louf 2023 (Outlines); OpenAI structured outputs; Geng et al. 2023 (grammar-constrained decoding)",
   "gaps": [
-   "Add optional response_format json_schema in llm_providers payload for providers that support it, with strict validation in guardrails.validate_output; changes the output contract so it needs the new prereg/eval protocol.",
-   "Fallback: keep Markdown but require [chunk_id] inline markers and validate them against source_chunk_ids."
+   "Run the P4 JSON arm (>= 98% parse required by the preregistration).",
+   "If adopted, render from the schema instead of post-hoc markdown cleanup."
   ],
   "effort": "M"
  },
@@ -824,18 +815,16 @@
   "notes": "Temperature near 0 gives conservative, reproducible, factual output; top-p/top-k control the candidate set; max_new_tokens bounds output.",
   "status": "implemented",
   "evidence": [
-   "server/modules/llm_providers.py:123",
-   "server/modules/llm_providers.py:521",
-   "server/modules/llm_providers.py:540",
-   "server/modules/config.py:48",
-   "server/modules/config.py:49",
-   "server/tests/test_llm_providers.py:1"
+   "server/modules/llm_providers.py",
+   "server/modules/config.py",
+   "docs/generation_benchmark_202612.md section 8"
   ],
-  "score": 80,
-  "why": "Temperature defaults to 0 and max_tokens to 1024, both resolved once from config and per-call overrides are rejected, which is exactly the notes' recipe for factual tasks. top_p and seed are never sent, so provider defaults apply and runs are not bit-reproducible across providers; no stop sequences.",
+  "score": 85,
+  "why": "Temperature 0 and max_tokens 1024 resolved once from config; the adapter now also sends a validated reasoning_effort (Groq only) and seed, and records finish_reason in safe telemetry. Reasoning effort was tested (Stage A) and rejected. LLM_REASONING_EFFORT is wired but unset.",
   "literature": "Holtzman et al. 2020 (nucleus sampling); notes' deterministic-vs-creative table",
   "gaps": [
-   "Send top_p=1 and a fixed seed explicitly where the provider supports it and record them in telemetry/manifests for reproducible evaluation."
+   "Preregistered max-tokens arm against truncation (8% at default effort on dev).",
+   "Vary seed for a pass^k reliability run."
   ],
   "effort": "S"
  },
@@ -867,18 +856,15 @@
   "notes": "Choose models by trade-off (quality, latency, cost); cascade strong and cheap models by sub-task.",
   "status": "partial",
   "evidence": [
-   "server/modules/llm_providers.py:1",
-   "server/modules/config.py:16",
-   "server/modules/config.py:39",
-   "server/evaluation/provider_benchmark.py:472",
-   "server/evaluation/provider_stats.py:144",
-   "docs/openrouter_deepseek_preregistration.md:1"
+   "server/modules/llm_providers.py",
+   "server/modules/config.py",
+   "docs/generation_benchmark_202612.md section 5 (Stage C)"
   ],
-  "score": 65,
-  "why": "Provider-neutral adapter (Groq llama-3.3-70b default, Mistral, OpenRouter) with exact-model verification, opt-in single-hop fallback, circuit breaker, and a preregistered paired provider comparison (bootstrap, McNemar, Holm). There is no difficulty-based cascade - every non-deterministic request uses the same model - although the deterministic-first design already removes the cheap cases.",
+  "score": 70,
+  "why": "Provider-neutral adapter with exact-model verification, opt-in fallback and circuit state. A 20b -> 120b cascade (trigger: truncated, empty or grounding failure) was measured on dev: acceptable 0.48 vs 0.56 for 20b alone, p95 1.8 s -> 4.6 s; 120b fabricated institution facts on the same questions. Not recommended. Development runs gpt-oss-20b; the production target is gpt-oss-120b.",
   "literature": "Chen et al. 2023 (FrugalGPT); notes' model cascading",
   "gaps": [
-   "Optional: route short lookup intents to a smaller model and reserve the large model for recommendation/explanation; must be preregistered like the OpenRouter experiment."
+   "Measure 120b alone on the same dev items before switching the production default."
   ],
   "effort": "M"
  },
@@ -889,19 +875,17 @@
   "notes": "Answers should name the source chunks they rely on, and cited sources must actually support the answer.",
   "status": "implemented",
   "evidence": [
-   "server/modules/guardrails.py:362",
-   "server/modules/guardrails.py:373",
-   "server/modules/guardrails.py:402",
-   "server/main.py:4101",
-   "server/modules/query_handlers.py:26",
-   "server/modules/llm.py:254"
+   "server/modules/guardrails.py",
+   "server/modules/claim_coverage.py",
+   "server/main.py",
+   "docs/generation_benchmark_202612.md section 4"
   ],
-  "score": 62,
-  "why": "Sources and chunk ids are returned as metadata from the retrieved set, and any source label the model writes is checked against the authorised list. But the prompt tells the model not to write sources in the answer, so 'citations' are simply 'everything retrieved' - there is no per-claim attribution and citation correctness (does the cited chunk support the sentence) is never measured; sources are shown to admins only.",
+  "score": 72,
+  "why": "Source labels the model writes are checked against the server-owned allow-list, and grounding v2 now attributes each checkable claim to evidence: course codes, value+unit numbers, category minimums, prerequisite direction and instructor names must appear in the retrieved or server-computed documents. The sources returned to the client are still the whole retrieved set rather than the spans that support each claim.",
   "literature": "Gao et al. 2023 (ALCE: citation precision/recall); Rashkin et al. 2023 (AIS attribution)",
   "gaps": [
-   "Per-sentence attribution: require [n] markers mapped to chunk ids and compute ALCE citation precision/recall offline.",
-   "Return only chunks that pass claim-overlap with at least one answer sentence instead of the whole retrieved set."
+   "Return only the documents that support at least one admitted claim.",
+   "Measure citation precision/recall on hand-labelled answers."
   ],
   "effort": "M"
  },
@@ -934,21 +918,18 @@
   "notes": "Ground answers in retrieved evidence and refuse when retrieval is weak or evidence is missing instead of hallucinating.",
   "status": "implemented",
   "evidence": [
-   "server/modules/confidence.py:94",
-   "server/modules/confidence.py:179",
-   "server/modules/claim_coverage.py:83",
-   "server/modules/claim_coverage.py:72",
-   "server/main.py:3976",
-   "server/main.py:4121"
+   "server/modules/claim_coverage.py",
+   "server/modules/confidence.py",
+   "server/evaluation/grounding_benchmark.py",
+   "outputs/grounding_benchmark_202612/summary.json",
+   "docs/generation_benchmark_202612.md sections 4 and 6"
   ],
-  "score": 60,
-  "why": "Strong policy layer: abstain on no evidence, missing profile/curriculum, guardrail failure, provider failure, unsupported claims; self-reported certainty is never used. The actual hallucination detector is weak: claim_coverage is bag-of-words overlap >=0.3 per sentence against the union of all evidence, uncalibrated, so a wrong number or a claim assembled from words scattered across unrelated chunks passes; Turkish answers over English evidence can fail or be skipped unpredictably. The numeric confidence score and the retrieval score are computed but no threshold is applied (no calibration set), and hallucination rate on unanswerable questions is not reported.",
+  "score": 80,
+  "why": "Policy layer unchanged (abstain on no evidence, missing profile/curriculum, guardrail or provider failure; never model self-report). The detector is now claim_coverage v2: claim units with decontextualisation, hard structured checks and a best-span support threshold (0.6, selected on dev). Held-out authored test: catch 14/14 vs 3/14 legacy, false refusal 4/10 vs 6/10 (adopted under the preregistered rule). False refusal rose from 7.9% on dev to 40% on test (overfitting signal); three of four were fixed post hoc (exploratory). Open-ended answers are over-refused (0.17 vs 0.00 for lookups). The confidence threshold search selected no threshold; its test is BLOCKED.",
   "literature": "RAGAS faithfulness (Es et al. 2023); SelfCheckGPT (Manakul et al. 2023); FActScore (Min et al. 2023); NLI-based grounding (Honovich et al. 2022 TRUE); Self-RAG / CRAG (Asai 2023; Yan 2024)",
   "gaps": [
-   "Replace or augment lexical overlap with multilingual NLI entailment per claim sentence against its best-matching chunk (e.g. mDeBERTa-v3 XNLI, local, no provider call) inside claim_coverage_supported; keep the lexical check as a fast pre-filter.",
-   "Add exact numeric/identifier grounding: every number and course code in the answer must appear in evidence or deterministic output.",
-   "Build a labelled answerable/unanswerable dev set and calibrate a retrieval-score abstention threshold with coverage_risk_curve (tooling exists, no data); pass it as assess(threshold=...).",
-   "CRAG-style retrieval evaluator: when top fused score is low, widen/re-query once before abstaining (deterministic, within scope filter)."
+   "Multilingual NLI entailment for the soft check on open-ended answers (download not yet approved).",
+   "A fresh grounding test set with real-answer and perturbed rows (the test split has authored rows only)."
   ],
   "effort": "M"
  },
@@ -967,7 +948,7 @@
   "why": "Retrieval runs exactly once; an empty or failed result leads straight to abstention (the only 'retry' is the infrastructure fallback from the lab index to Chroma). Worth adding in a bounded, deterministic form: one retry with relaxed query expansion or widened data_role inside the same program/term scope before abstaining. Plugs in between retrieval_modes.retrieve and the insufficient_evidence return.",
   "literature": "Yan et al. 2024 (CRAG); Asai et al. 2023 (Self-RAG); Jiang et al. 2023 (FLARE)",
   "gaps": [
-   "Single bounded retry (max 1) keyed on low top RRF score or empty result; never widen beyond the policy filter (CLAUDE.md single-filter rule); log retry rate."
+   "One bounded re-retrieval with a widened (still profile-scoped) filter when grounding fails on low_support, before abstaining; preregister on the grounding dev rows and measure catch and false refusal."
   ],
   "effort": "S"
  },
@@ -1001,20 +982,17 @@
   "notes": "Rank-aware metrics: MRR for first relevant hit, MAP across all relevant, nDCG for graded relevance; Hit@k/Recall@k for RAG context coverage.",
   "status": "implemented",
   "evidence": [
-   "server/retrieval_lab/metrics.py:39",
-   "server/retrieval_lab/metrics.py:44",
-   "server/retrieval_lab/metrics.py:82",
-   "server/retrieval_lab/metrics.py:89",
-   "server/retrieval_lab/metrics.py:178",
-   "server/evaluation/metrics.py:22"
+   "server/retrieval_lab/metrics.py",
+   "server/evaluation/run_retrieval_v2.py",
+   "data/benchmark/retrieval_v2_meta.json",
+   "docs/retrieval_benchmark_202612.md section 6"
   ],
-  "score": 84,
-  "why": "Correct Hit@k, true Recall@k, MRR@10, binary nDCG@10 (ideal over min(|gold|,k)), MAP@10 in the reranking lab, evidence-set recall / all-gold for multi-evidence queries, train/dev/test splits (505 test rows), paired bootstrap CIs and permutation p-values, and preregistered winner selection. Gaps: relevance is binary so nDCG degenerates (no graded labels), Precision@k is absent, the headline 'Recall@K' column is really Hit@K (documented), and queries are template-generated from the corpus so they under-represent real student phrasing.",
+  "score": 88,
+  "why": "Hit@k, true Recall@k, MRR@10, binary nDCG@10 and Hit@1 on the frozen v2 benchmark (694/676/1,408, split by gold-chunk component, half of test on held-out templates), paired bootstrap CIs and sign-flip permutation p, pre-declared slices, warm latency, and the v1 split as a regression check. Relevance is still binary and the questions are templated.",
   "literature": "Manning, Raghavan & Schuetze 2008 (IR evaluation); Jaervelin & Kekaelaeinen 2002 (nDCG); Thakur et al. 2021 (BEIR); Sakai 2006 (bootstrap for IR)",
   "gaps": [
-   "Collect 100-150 real/manual student questions (TR+EN) with gold chunks as the proposal specified and report them separately from template queries.",
-   "Add graded relevance (2 = exact row, 1 = same fact different granularity) so nDCG is informative.",
-   "Rename the legacy recall@k column to hit@k in new runs; add Precision@k and MAP to retrieval_lab.metrics.aggregate."
+   "Graded relevance (exact row vs same fact at another granularity) so nDCG is informative.",
+   "Collect consented real student questions with gold chunks."
   ],
   "effort": "M"
  },
@@ -1023,21 +1001,19 @@
   "technique": "RAG generation evaluation (RAGAS: faithfulness, answer relevance, context precision, context recall)",
   "notesRef": "2026-06-08_llm-notlar p.68 (RAG Evaluations), p.117 (TA tip: Ragas four metrics), p.118 (ragas_like code); 2026-05-10_cs455-proposal 3.7; hw2.ipynb/hw2_promptlog.md Section 5.3 (official RAGAS with local vLLM judge)",
   "notes": "Evaluate the generator, not only the retriever: is the answer grounded in context, does it answer the question, are retrieved chunks useful and sufficient.",
-  "status": "missing",
+  "status": "implemented",
   "evidence": [
-   "server/evaluation/run_evaluation.py:251",
-   "server/evaluation/generate_report_tables.py:106",
-   "server/evaluation/make_tables.py:161",
-   "server/evaluation/make_tables.py:246"
+   "server/evaluation/rag_eval.py",
+   "data/benchmark/generation_eval_v1.jsonl",
+   "data/benchmark/generation_human_labels_v1.jsonl",
+   "docs/generation_benchmark_202612.md sections 3 and 5"
   ],
-  "score": 12,
-  "why": "The result schema has faithfulness / answer_relevancy / hallucination_flag columns but they are always written as None and reported as 'EMPTY by design - fill by manual labelling'. No RAGAS, no judge, no automated answer-correctness beyond small exact-match benchmarks. This is the largest gap against both the notes and the project's own proposal, and HW2 already contains a working RAGAS + local-judge setup that could be ported.",
+  "score": 75,
+  "why": "server/evaluation/rag_eval.py computes claim-level faithfulness (strict and policy), answer relevance, context precision/recall and abstention with a judge (gpt-oss-120b) validated on 50 hand labels; the primary endpoint 'acceptable' combines them. Dev production arm: acceptable 0.56 (0.36-0.76). Artifacts hold ids, labels, scores and digests only. Samples are small (25 dev items) and test generations are BLOCKED by the token cap.",
   "literature": "Es et al. 2023 (RAGAS); Saad-Falcon et al. 2023 (ARES); Min et al. 2023 (FActScore)",
   "gaps": [
-   "Add server/evaluation/ragas_eval.py computing Faithfulness, ResponseRelevancy, LLMContextPrecision and ContextRecall over run_evaluation outputs with a judge model that differs from the generator (self-preference bias, notes p.115); port the HW2 vLLM/OpenAI-compatible judge wiring.",
-   "Artifacts must follow CLAUDE.md evidence policy: store scores and digests only, never raw prompts/answers.",
-   "Manually label a 50-row subset to validate the judge (agreement/kappa) before trusting aggregate numbers.",
-   "Report hallucination rate on the unanswerable subset of questions.jsonl per retrieval mode."
+   "Generate the 26 test items when budget allows.",
+   "Grow the item bank beyond 51 generator-reaching questions."
   ],
   "effort": "M"
  },
@@ -1046,18 +1022,20 @@
   "technique": "LLM-as-a-judge and its biases (position, length, self-preference, style)",
   "notesRef": "2026-06-08_llm-notlar pp.115-116 (LLM-as-a-Judge, four biases and mitigations)",
   "notes": "Use a strong model to grade outputs, but swap positions, control for length and avoid judging a model with itself.",
-  "status": "missing",
+  "status": "implemented",
   "evidence": [
-   "server/evaluation/benchmark_course_advising_prompts.py:20",
-   "server/evaluation/make_tables.py:15"
+   "server/evaluation/rag_eval.py",
+   "data/benchmark/generation_human_labels_v1.jsonl",
+   "docs/generation_benchmark_202612.md section 3"
   ],
-  "score": null,
-  "why": "Deliberately avoided: evaluation is rule-based/exact-match ('no model judges this'). That is defensible for retrieval and arithmetic, but leaves open-ended answer quality unmeasured. Add only together with RAGAS, with position-swapped pairwise comparison and a different-family judge.",
+  "score": 70,
+  "why": "Judge validated before use, as the preregistration requires: on 50 hand-labelled dev answers faithful accuracy 0.88, Cohen's kappa 0.75 (bar 0.4); relevance 0.47 and abstention 0.49 are weaker. Pointwise judging avoids position bias, but the judge shares a family with the generator (self-preference risk) and misses plausible fabricated course content. Labels were written by the evaluating agent.",
   "literature": "Zheng et al. 2023 (Judging LLM-as-a-Judge); Liu et al. 2023 (G-Eval)",
   "gaps": [
-   "Pairwise judge with order swap and tie handling for provider/prompt comparisons; validate against the manual subset."
+   "Re-judge with a different-family model and report agreement.",
+   "Have an independent human re-label the 50 answers."
   ],
-  "effort": "M"
+  "effort": "S"
  },
  {
   "stage": 17,
@@ -1085,11 +1063,10 @@
    "server/tests/test_safety_intent_matrix.py:1"
   ],
   "score": 40,
-  "why": "Outcome-level and safety-level checks exist with frozen manifests, and routing decisions are unit-tested (a form of trajectory check). There is no repeated-run consistency measurement of generated answers and no aggregate 'route F1' over a labelled set; determinism is assumed from temperature 0, which providers do not guarantee.",
+  "why": "Not measured: pass^k needs k repeated generations per item and the generation cache/runner supports it, but the free-tier daily token cap blocked even single-pass Stage B. Deterministic paths are reliable by construction.",
   "literature": "Yao et al. 2024 (tau-bench, pass^k); notes Module 3",
   "gaps": [
-   "Add a k=5 repeat harness over questions.jsonl reporting pass^k on exact-match facts and refusal consistency.",
-   "Report intent/route accuracy and retrieval-mode trajectory as a table (expected vs actual route)."
+   "k = 5 repeated runs of the 12-row endpoint set and the 25 dev generation items; report pass^5 for acceptable."
   ],
   "effort": "S"
  },
@@ -1098,22 +1075,20 @@
   "technique": "Ablation studies (chunk size/overlap, top-k, embedding size, reranking, prompt strictness)",
   "notesRef": "2026-05-10_cs455-proposal 3.7 (ablations: 300 vs 600 tokens, top-3/5/10, reranking on/off); hw2.ipynb/hw2_promptlog.md Task 5 (Ablation A bi-encoder size, B top-k, C permissive vs strict prompt)",
   "notes": "Vary one design choice at a time and report its effect on quality and cost.",
-  "status": "partial",
+  "status": "implemented",
   "evidence": [
-   "server/evaluation/ablation_runner.py:125",
-   "server/evaluation/ablation_configs.yaml:9",
-   "server/evaluation/ablation_configs.yaml:60",
-   "server/evaluation/run_retrieval_lab.py:1",
-   "server/evaluation/run_reranking_lab.py:1",
-   "server/evaluation/posthoc_fusion.py:41"
+   "docs/retrieval_benchmark_202612.md section 11",
+   "server/evaluation/run_retrieval_v2.py",
+   "server/evaluation/run_reranking_v2.py",
+   "server/evaluation/run_chunking_ablation.py",
+   "docs/generation_benchmark_202612.md section 5"
   ],
-  "score": 58,
-  "why": "Retriever-family, fusion, metadata-boost and reranker ablations are thorough and statistically tested. The proposal's chunk-size/overlap ablation is listed but not automated or run, the ablation runner caps at 5 questions per combination, embedding-size arms (e5_base, bge_m3) exist as configs without reported results in the default path, and there is no permissive-vs-strict prompt ablation on hallucination as in HW2.",
+  "score": 80,
+  "why": "December ablations, each on frozen splits with paired statistics: source-aware vs source-blind boost, boost on/off, dense on/off, RRF k x weights x expansion grid, multi-query, reranker family x fusion x gate x depth x int8, 13 syllabus chunkers (Rule C), scope on/off, production query view; decoding (reasoning effort) on generation. Prompt-strictness ablation (Stage B) is BLOCKED.",
   "literature": "Proposal 3.7; BEIR-style component ablation",
   "gaps": [
-   "Automate re-chunk + re-index per (chunk_size, overlap) into separate Chroma collections and run the grid.",
-   "Raise max_questions_per_combo to the full benchmark.",
-   "Add strict-vs-permissive grounding prompt ablation measured by hallucination rate on unanswerable questions."
+   "Final-context top-k ablation on answer quality.",
+   "Run Stage B prompt arms."
   ],
   "effort": "M"
  },
@@ -1122,20 +1097,17 @@
   "technique": "Structured failure analysis (failure diary: retrieval miss, noise, hallucination, citation error)",
   "notesRef": "2026-05-10_cs455-proposal 3.7 (failure taxonomy); hw2.ipynb/hw2_promptlog.md Section 6 (failure diary with before/after fixes); 2026-06-08_llm-notlar p.114 (failure analysis perspective)",
   "notes": "Classify failures by cause and document before/after fixes; aggregate metrics do not explain why a system fails.",
-  "status": "partial",
+  "status": "implemented",
   "evidence": [
-   "server/evaluation/make_tables.py:15",
-   "server/evaluation/make_tables.py:94",
-   "server/evaluation/analyze_retrieval_lab.py:1",
-   "server/evaluation/candidate_ceiling.py:73",
-   "docs/retrieval_benchmark_report.md:1",
-   "docs/experiment_log.md:1"
+   "docs/retrieval_benchmark_202612.md section 12",
+   "docs/intent_benchmark_202612.md section 5.2",
+   "docs/generation_benchmark_202612.md section 4"
   ],
-  "score": 60,
-  "why": "Rule-based error typing (retrieval miss vs generation hallucination when the gold chunk was in context), per-subgroup retrieval analysis and a candidate-ceiling study exist, and code comments record concrete dev-split error analyses. Generation-side categories (citation error, insufficient-context, multi-hop failure) are not populated because answer labels are empty.",
+  "score": 75,
+  "why": "Retrieval v2 failure table by gold record type vs top-1 record type (dominant error: granularity, not scope); intent errors attributed to the deciding pipeline stage (retrieval 16, redirect 9, lookup 4, command 3, other 6); grounding errors typed (category swap across programmes, distorted free-text conditions, rule-word definitions); hand labels carry error types.",
   "literature": "Proposal failure taxonomy; Barnett et al. 2024 (Seven Failure Points of RAG)",
   "gaps": [
-   "Populate the manual answer labels for a 50-100 row subset and produce the failure-type distribution per mode."
+   "A failure diary over real conversations (with consent), not only benchmark rows."
   ],
   "effort": "S"
  },
@@ -1146,18 +1118,18 @@
   "notes": "A benchmark that becomes the target stops measuring ability; keep held-out data and avoid tuning on the test set.",
   "status": "implemented",
   "evidence": [
-   "data/benchmark/retrieval_splits_meta.json:1",
-   "docs/retrieval_winner_selection_preregistration.md:1",
-   "docs/reranking_winner_selection_preregistration.md:1",
-   "docs/openrouter_deepseek_preregistration.json:1",
-   "server/evaluation/provider_benchmark.py:472",
-   "server/retrieval_lab/sparse.py:116"
+   "docs/retrieval_v2_preregistration.md",
+   "docs/generation_preregistration_202612.md",
+   "data/benchmark/intent_v2/manifest.json",
+   "outputs/intent_v2/test_touched.json",
+   "docs/evaluation_summary_202612.md section 7"
   ],
-  "score": 80,
-  "why": "Train/dev/test splits, written preregistrations of selection criteria before test evaluation, frozen prompt hash, append-only manifests binding commit/dataset/config, and explicit notes where a parameter was hand-set rather than tuned on test. Residual Goodhart risk: questions are generated from the project's own templates and the metadata-boost phrase lists were derived from dev-split error analysis of those same templates.",
+  "score": 88,
+  "why": "Each December study froze its rule before the decisive split (dated addenda for dev-driven changes), scored test once (the intent runner refuses a second look), recorded split digests and the preregistration sha256 in manifests, split by gold component / paraphrase family / question cluster, held out templates, and labelled post-hoc fixes as contaminated. Residual risk: synthetic, single-annotator data and dev-designed vocabulary.",
   "literature": "Notes' evaluation cautions; Nosek et al. 2018 (preregistration); Dodge et al. 2019 (reporting)",
   "gaps": [
-   "Add an independently authored test set (other students / real logs with consent) never used for rule design."
+   "Fresh v3 splits before any further selection (v2 retrieval and intent test are spent).",
+   "Independent annotator and real, consented questions."
   ],
   "effort": "M"
  },
@@ -1258,7 +1230,7 @@
   "why": "Rerankers are used off-the-shelf. Worth adding after the bi-encoder fine-tune: the benchmark showed generic cross-encoders are blind to program/term fields, which is exactly what in-domain BCE training with hard negatives teaches. Plug-in: a new CrossEncoderReranker model_name evaluated via run_reranking_lab.",
   "literature": "Nogueira & Cho 2019; Gao et al. 2021 (Rethink training of BERT rerankers, hard negatives + LCE)",
   "gaps": [
-   "Fine-tune bge-reranker-base on retrieval_train.jsonl positives vs BM25F/E5 hard negatives from the same program with different term/category."
+   "BCE fine-tuning of the mmarco cross-encoder on v2 train with BM25F hard negatives; keep the source gate; select on dev and test on v3."
   ],
   "effort": "M"
  }
