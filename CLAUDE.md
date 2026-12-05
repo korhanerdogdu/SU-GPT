@@ -428,8 +428,8 @@ has a logged fallback (`docs/pipeline_architecture.md` section 4).
 
 ## 11. Known technical debt
 
-- FastAPI startup hooks should eventually move to lifespan handlers.
-- Third-party loader and test-client deprecation warnings need dependency migration.
+- `server/requirements.txt` pins scikit-learn to the version the committed intent artifacts were
+  pickled with; upgrading it requires re-serializing them and checking identical predictions.
 - The bounded endpoint security set is not a substitute for an independent penetration test.
 - Live-provider quality and cost claims require the exact preregistered split and configuration.
 - Sign-in has no e-mail ownership verification and no university SSO, no password reset/change,

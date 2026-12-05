@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import os
 import dataclasses
@@ -146,7 +147,15 @@ from modules.retrieval_policy import build_metadata_filter, check_profile
 from modules.source_indexer import ensure_sources_indexed
 from logger import logger
 
-app = FastAPI(title="adviSU — Retrieval-Augmented Academic Advising System")
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    # Lifespan replaces the deprecated ``on_event("startup")`` hook. ``startup_event`` stays a
+    # plain coroutine so tests and workers can run the same checks without an ASGI server.
+    await startup_event()
+    yield
+
+
+app = FastAPI(title="adviSU — Retrieval-Augmented Academic Advising System", lifespan=_lifespan)
 
 
 @lru_cache(maxsize=1)
@@ -1878,7 +1887,6 @@ app.add_middleware(
 )
 
 
-@app.on_event("startup")
 async def startup_event():
     validate_provider_activation()
     validate_production_security()

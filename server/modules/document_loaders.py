@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 from typing import Any, Callable
 
-from langchain_community.document_loaders import PyPDFLoader
+from pypdf import PdfReader
 
 
 SUPPORTED_EXTENSIONS = {
@@ -47,16 +47,14 @@ def _record(text: str, source: str, document_type: str, **extra: Any) -> dict:
 
 
 def load_pdf(file_path: str) -> list[dict]:
+    # pypdf directly, with the same extraction LangChain's (sunset) PyPDFLoader used:
+    # plain-mode text per page, stripped, pages exposed 1-indexed.
     source = Path(file_path).name
-    loader = PyPDFLoader(file_path)
-    docs = loader.load()
-    records = []
-    for doc in docs:
-        # PyPDFLoader uses 0-indexed pages in metadata['page']; expose 1-indexed
-        raw_page = doc.metadata.get("page")
-        page = (raw_page + 1) if isinstance(raw_page, int) else None
-        records.append(_record(doc.page_content, source, "pdf", page=page))
-    return records
+    reader = PdfReader(file_path)
+    return [
+        _record(page.extract_text(extraction_mode="plain").strip(), source, "pdf", page=index)
+        for index, page in enumerate(reader.pages, start=1)
+    ]
 
 
 def load_pptx(file_path: str) -> list[dict]:
