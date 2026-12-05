@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -31,22 +32,48 @@ class _Turn {
   /// Whether the "prepared in N steps" disclosure is open.
   bool stepsOpen = false;
 
-  /// Applies one `status` event: a stage is listed once, then marked done.
+  /// The student pressed Stop before the answer was complete.
+  bool stopped = false;
+
+  /// The request ended without an answer; [text] is a plain-language explanation.
+  bool failed = false;
+
+  /// True when no answer was given: stopped, failed, or a step the server closed as incomplete.
+  bool get unanswered => stopped || failed || steps.any((step) => step.incomplete);
+
+  /// Applies one `status` event: a stage is listed once, then marked done -- or, when the
+  /// question ended without an answer, closed as incomplete (never ticked).
   void applyStatus(String stage, String state) {
     for (final step in steps) {
       if (step.stage == stage) {
-        if (state == 'done') step.done = true;
+        if (state != 'active' && !step.done) {
+          step
+            ..done = true
+            ..incomplete = state == 'incomplete';
+        }
         return;
       }
     }
-    steps.add(_Step(stage, done: state == 'done'));
+    steps.add(_Step(stage, done: state != 'active', incomplete: state == 'incomplete'));
+  }
+
+  /// The client-side end of an unanswered reply: the step still running is closed as incomplete.
+  void closeUnfinished() {
+    for (final step in steps) {
+      if (!step.done) {
+        step
+          ..done = true
+          ..incomplete = true;
+      }
+    }
   }
 }
 
 class _Step {
-  _Step(this.stage, {this.done = false});
+  _Step(this.stage, {this.done = false, this.incomplete = false});
   final String stage;
   bool done;
+  bool incomplete;
 }
 
 class ChatScreen extends StatefulWidget {
@@ -62,6 +89,10 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
   final List<_Turn> _turns = [];
   String _sessionId = newSessionId();
   bool _busy = false;
+
+  /// Completing it stops the answer in flight (Stop button): the stream subscription is
+  /// cancelled, the connection closes and the server stops preparing the answer.
+  Completer<void>? _stop;
   Usage? _usage;
   bool _loaded = false;
 
@@ -90,6 +121,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _stopAnswer(); // leaving mid-answer stops it, exactly like Stop
     _input
       ..removeListener(_onInputChanged)
       ..dispose();
@@ -153,6 +185,8 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
       _input.clear();
     });
     _scrollToEnd();
+    final stop = Completer<void>();
+    _stop = stop;
     try {
       final answer = await app.api.askStream(
         username: session.username,
@@ -170,16 +204,33 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           setState(() => reply.applyStatus(stage, state));
           if (follow) _scrollToEnd(jump: true);
         },
+        cancel: stop.future,
       );
       reply
         ..text = answer.text
         ..answer = answer;
+    } on AskCancelled {
+      // Keep what already arrived; the running step closes neutrally and the reply reads
+      // "Durduruldu". The server settles the allowance once it has stopped the work.
+      reply
+        ..stopped = true
+        ..closeUnfinished();
     } on ApiException catch (error) {
       if (app.handleAuthFailure(error)) return;
-      reply.text = app.t(error.status == 429 ? 'limitReached' : 'error');
+      // Plain language only: no status codes reach the student.
+      reply
+        ..failed = true
+        ..closeUnfinished()
+        ..text = error.status == 429 && error.code == null
+            ? app.t('limitReached')
+            : app.t(error.status == 429 || error.status == 503 ? 'failedBusy' : 'failedGeneric');
     } catch (_) {
-      reply.text = app.t('offline');
+      reply
+        ..failed = true
+        ..closeUnfinished()
+        ..text = app.t('failedOffline');
     } finally {
+      if (identical(_stop, stop)) _stop = null;
       reply.pending = false;
       if (mounted) {
         setState(() => _busy = false);
@@ -187,6 +238,11 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
         _refreshUsage();
       }
     }
+  }
+
+  void _stopAnswer() {
+    final stop = _stop;
+    if (stop != null && !stop.isCompleted) stop.complete();
   }
 
   bool get _nearBottom =>
@@ -326,7 +382,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
           style: AdvisuType.body.copyWith(color: colors.foregroundMuted),
         ),
         const SizedBox(height: AdvisuSpace.s8),
-        Eyebrow(app.t('startersHeading')),
+        Kicker(app.t('startersHeading')),
         const SizedBox(height: AdvisuSpace.s3),
         for (var i = 0; i < 4; i++)
           Padding(
@@ -408,6 +464,26 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                         ),
                       ),
                       const SizedBox(width: AdvisuSpace.s2),
+                      if (_busy)
+                        // Same place as send, so the control just used is the one that stops
+                        // it; labelled with text, not an icon alone.
+                        Semantics(
+                          label: app.t('stopLabel'),
+                          button: true,
+                          excludeSemantics: true,
+                          child: OutlinedButton.icon(
+                            key: const Key('stop'),
+                            onPressed: _stopAnswer,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s4),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AdvisuRadius.control)),
+                            ),
+                            icon: const AdvisuIcon(AdvisuIcons.stop, size: AdvisuIconMetrics.sizeMd),
+                            label: Text(app.t('stop')),
+                          ),
+                        )
+                      else
                       AnimatedScale(
                         scale: canSend ? 1 : 0.92,
                         duration: Motion.of(context).base,
@@ -424,7 +500,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AdvisuRadius.control)),
                           ),
                           onPressed: canSend ? () => _send(_input.text) : null,
-                          icon: _busy ? const ButtonSpinner() : const AdvisuIcon(AdvisuIcons.arrowUp),
+                          icon: const AdvisuIcon(AdvisuIcons.arrowUp),
                         ),
                       ),
                     ],
@@ -534,10 +610,12 @@ class _AssistantCard extends StatelessWidget {
     final c = context.colors;
     final waiting = turn.pending && turn.text.isEmpty;
     final streaming = turn.pending && turn.text.isNotEmpty;
-    // Once text streams (or the answer is in), the steps collapse into a disclosure. A failed
-    // request shows only its error, never "prepared in N steps".
+    // Once text streams (or the reply has ended), the steps collapse into a disclosure whose line
+    // tells the outcome: "prepared in N steps" only for an answer; otherwise "couldn't prepare
+    // an answer" or "stopped", with a neutral mark.
     final completedSteps = turn.steps.where((step) => step.done).length;
-    final showSummary = !waiting && completedSteps > 0 && (streaming || turn.answer != null);
+    final showSummary =
+        !waiting && completedSteps > 0 && (streaming || turn.answer != null || turn.unanswered);
     return Padding(
       padding: const EdgeInsets.only(bottom: AdvisuSpace.s5),
       child: SurfaceCard(
@@ -571,11 +649,23 @@ class _AssistantCard extends StatelessWidget {
               _StepList(steps: turn.steps, live: true)
             else ...[
               if (showSummary) _StepsDisclosure(turn: turn, count: completedSteps),
-              Semantics(
-                liveRegion: !streaming,
-                hint: streaming ? app.t('writing') : null,
-                child: AnswerView(text: turn.text, answer: turn.answer, streaming: streaming),
-              ),
+              if (turn.stopped && turn.steps.isEmpty && turn.text.isEmpty)
+                Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    children: [
+                      const _NeutralGlyph(),
+                      const SizedBox(width: AdvisuSpace.s2),
+                      Text(app.t('stopped'), style: AdvisuType.body.copyWith(color: c.foregroundMuted)),
+                    ],
+                  ),
+                ),
+              if (turn.text.isNotEmpty || turn.answer != null)
+                Semantics(
+                  liveRegion: !streaming,
+                  hint: streaming ? app.t('writing') : null,
+                  child: AnswerView(text: turn.text, answer: turn.answer, streaming: streaming),
+                ),
             ],
           ],
         ),
@@ -603,24 +693,41 @@ class _StepList extends StatelessWidget {
           RiseIn(
             key: ValueKey('step-${step.stage}'),
             distance: AdvisuSpace.s2,
-            child: _StepRow(label: app.t('step.${step.stage}'), done: step.done, live: live && !step.done),
+            child: _StepRow(
+              label: app.t('step.${step.stage}'),
+              done: step.done,
+              incomplete: step.incomplete,
+              live: live && !step.done,
+            ),
           ),
       ],
     );
   }
 }
 
+/// Neutral mark for a step that did not complete: no tick, no alarm colour.
+class _NeutralGlyph extends StatelessWidget {
+  const _NeutralGlyph();
+
+  @override
+  Widget build(BuildContext context) =>
+      AdvisuIcon(AdvisuIcons.minus, size: AdvisuIconMetrics.sizeSm, color: context.colors.foregroundMuted);
+}
+
 class _StepRow extends StatelessWidget {
-  const _StepRow({required this.label, required this.done, required this.live});
+  const _StepRow({required this.label, required this.done, required this.live, this.incomplete = false});
   final String label;
   final bool done;
+  final bool incomplete;
   final bool live;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final app = AppScope.of(context);
     final text = Text(
       label,
+      semanticsLabel: incomplete ? '$label (${app.t('stepIncomplete')})' : null,
       style: AdvisuType.bodySm.copyWith(
         color: done ? c.foregroundMuted : c.foreground,
         fontWeight: done ? FontWeight.w400 : FontWeight.w500,
@@ -632,7 +739,9 @@ class _StepRow extends StatelessWidget {
         children: [
           SizedBox.square(
             dimension: AdvisuIconMetrics.sizeSm,
-            child: done
+            child: incomplete
+                ? const _NeutralGlyph()
+                : done
                 ? AdvisuIcon(AdvisuIcons.check, size: AdvisuIconMetrics.sizeSm, color: c.secondary)
                 : const _PulseDot(),
           ),
@@ -716,7 +825,14 @@ class _StepsDisclosureState extends State<_StepsDisclosure> {
     final c = context.colors;
     final motion = Motion.of(context);
     final open = widget.turn.stepsOpen;
-    final label = widget.count == 1 ? app.t('stepsSummaryOne') : app.t('stepsSummary', {'count': widget.count});
+    final turn = widget.turn;
+    final label = turn.stopped
+        ? app.t('stopped')
+        : turn.unanswered
+        ? app.t('stepsUnanswered')
+        : widget.count == 1
+        ? app.t('stepsSummaryOne')
+        : app.t('stepsSummary', {'count': widget.count});
     return Padding(
       padding: const EdgeInsets.only(bottom: AdvisuSpace.s2),
       child: Column(
@@ -733,7 +849,10 @@ class _StepsDisclosureState extends State<_StepsDisclosure> {
                 constraints: const BoxConstraints(minHeight: minTapTarget),
                 child: Row(
                   children: [
-                    AdvisuIcon(AdvisuIcons.check, size: AdvisuIconMetrics.sizeSm, color: c.secondary),
+                    if (turn.unanswered)
+                      const _NeutralGlyph()
+                    else
+                      AdvisuIcon(AdvisuIcons.check, size: AdvisuIconMetrics.sizeSm, color: c.secondary),
                     const SizedBox(width: AdvisuSpace.s2),
                     Expanded(
                       child: Text(label, style: AdvisuType.label.copyWith(color: c.foregroundMuted)),

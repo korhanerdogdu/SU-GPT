@@ -34,6 +34,9 @@ class FakeBackend {
   Completer<void>? streamGate;
   int? streamGateAt;
 
+  /// When set, `/ask/stream` replays this payload instead of [answer] (e.g. a provider failure).
+  Map<String, Object>? streamAnswer;
+
   /// Rows of `/curricula/` `majors`; null serves the single CS 202201 row.
   List<Map<String, Object>>? majors;
 
@@ -135,7 +138,7 @@ class FakeBackend {
     }
     if (path == '/ask/' || path == '/ask/stream') {
       if (askStatus != 200) return _json({'detail': 'limit'}, askStatus);
-      return path == '/ask/' ? _json(answer) : _ndjson(answer);
+      return path == '/ask/' ? _json(answer) : _ndjson(streamAnswer ?? answer);
     }
     if (path.endsWith('/usage')) {
       return _json({

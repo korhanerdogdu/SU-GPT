@@ -71,7 +71,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         bottom: false,
         child: PageBody(
           children: [
-            PageIntro(eyebrow: app.t('scheduleEyebrow'), title: app.t('scheduleTitle'), lede: app.t('scheduleLede')),
+            PageIntro(kicker: app.t('scheduleEyebrow'), title: app.t('scheduleTitle'), lede: app.t('scheduleLede')),
             AnimatedSwitcher(
               duration: Motion.of(context).fade(AdvisuMotion.base),
               child: answer == null

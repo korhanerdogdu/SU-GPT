@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -309,8 +310,16 @@ const progressStages = [
   'check',
 ];
 
-/// States of a `status` event: a stage starts (`active`) and later finishes (`done`).
-const progressStates = ['active', 'done'];
+/// States of a `status` event: a stage starts (`active`) and later finishes (`done`), or, when
+/// the question ends without an answer, is closed as `incomplete` (additive; never ticked).
+const progressStates = ['active', 'done', 'incomplete'];
+
+/// Thrown by [ApiClient.askStream] when the student stopped the answer.
+class AskCancelled implements Exception {
+  const AskCancelled();
+  @override
+  String toString() => 'AskCancelled';
+}
 
 String newSessionId() {
   final random = Random.secure();
@@ -428,14 +437,22 @@ class ApiClient {
   /// from [progressStages] and a state from [progressStates]; anything else is ignored so a
   /// newer server cannot break an older client. An `error` event with code `pipeline_error`
   /// or `http_<status>` throws [ApiException]; `stream_deadline` keeps what arrived.
+  ///
+  /// When [cancel] completes (the Stop button), the request is aborted and the stream
+  /// subscription cancelled, which closes the connection; the server then stops preparing the
+  /// answer. The call throws [AskCancelled]; text already delivered to [onToken] stays with
+  /// the caller.
   Future<Answer> askStream({
     required String username,
     required String question,
     required String sessionId,
     required void Function(String delta) onToken,
     void Function(String stage, String state)? onStatus,
+    Future<void>? cancel,
   }) async {
-    final request = http.MultipartRequest('POST', _uri('/ask/stream'))
+    var cancelled = false;
+    cancel?.then((_) => cancelled = true);
+    final request = http.AbortableMultipartRequest('POST', _uri('/ask/stream'), abortTrigger: cancel)
       ..headers.addAll({
         ..._headers,
         'Accept': 'application/x-ndjson, application/json',
@@ -445,7 +462,13 @@ class ApiClient {
         'session_id': sessionId,
         'username': username,
       });
-    final response = await _http.send(request);
+    final http.StreamedResponse response;
+    try {
+      response = await _http.send(request);
+    } on http.RequestAbortedException {
+      throw const AskCancelled();
+    }
+    if (cancelled) throw const AskCancelled();
     final type = response.headers['content-type'] ?? '';
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
@@ -458,37 +481,71 @@ class ApiClient {
     final lines = response.stream
         .transform(utf8.decoder)
         .transform(const LineSplitter());
-    await for (final line in lines) {
-      if (line.trim().isEmpty) continue;
-      final event = jsonDecode(line);
-      if (event is! Map) continue;
-      switch (event['type']) {
-        case 'metadata':
-          if (event['data'] is Map) {
-            metadata = Map<String, dynamic>.from(event['data'] as Map);
-          }
-        case 'token':
-          final delta = '${event['text'] ?? ''}';
-          if (delta.isEmpty) continue;
-          text.write(delta);
-          onToken(delta);
-        case 'status':
-          final stage = event['stage'];
-          final state = event['state'];
-          if (progressStages.contains(stage) && progressStates.contains(state)) {
-            onStatus?.call(stage as String, state as String);
-          }
-        case 'error':
-          final code = '${event['code'] ?? ''}';
-          if (code == 'pipeline_error' || code.startsWith('http_')) {
-            final status = code.startsWith('http_') ? int.tryParse(code.substring(5)) : null;
-            throw ApiException(status ?? 500, 'Request failed', code: code);
-          }
-          // `stream_deadline`: the server stops replaying at its deadline; keep what arrived.
-          break;
-      }
+    final finished = Completer<void>();
+    late final StreamSubscription<String> subscription;
+    void fail(Object error) {
+      if (!finished.isCompleted) finished.completeError(error);
     }
+
+    subscription = lines.listen(
+      (line) {
+        try {
+          _applyStreamLine(line, text, (data) => metadata = data, onToken, onStatus);
+        } catch (error) {
+          subscription.cancel();
+          fail(error);
+        }
+      },
+      onError: (Object error) => fail(cancelled ? const AskCancelled() : error),
+      onDone: () {
+        if (!finished.isCompleted) finished.complete();
+      },
+      cancelOnError: true,
+    );
+    cancel?.then((_) {
+      subscription.cancel();
+      fail(const AskCancelled());
+    });
+    await finished.future;
     return Answer.fromJson({...metadata, 'response': text.toString()});
+  }
+
+  /// One NDJSON line of `/ask/stream`.
+  void _applyStreamLine(
+    String line,
+    StringBuffer text,
+    void Function(Map<String, dynamic>) onMetadata,
+    void Function(String delta) onToken,
+    void Function(String stage, String state)? onStatus,
+  ) {
+    if (line.trim().isEmpty) return;
+    final event = jsonDecode(line);
+    if (event is! Map) return;
+    switch (event['type']) {
+      case 'metadata':
+        if (event['data'] is Map) {
+          onMetadata(Map<String, dynamic>.from(event['data'] as Map));
+        }
+      case 'token':
+        final delta = '${event['text'] ?? ''}';
+        if (delta.isEmpty) return;
+        text.write(delta);
+        onToken(delta);
+      case 'status':
+        final stage = event['stage'];
+        final state = event['state'];
+        if (progressStages.contains(stage) && progressStates.contains(state)) {
+          onStatus?.call(stage as String, state as String);
+        }
+      case 'error':
+        final code = '${event['code'] ?? ''}';
+        if (code == 'pipeline_error' || code.startsWith('http_')) {
+          final status = code.startsWith('http_') ? int.tryParse(code.substring(5)) : null;
+          throw ApiException(status ?? 500, 'Request failed', code: code);
+        }
+        // `stream_deadline`: the server stops replaying at its deadline; keep what arrived.
+        break;
+    }
   }
 
   Future<Usage> usage(String username) async => Usage.fromJson(

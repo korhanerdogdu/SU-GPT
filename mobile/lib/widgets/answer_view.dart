@@ -67,7 +67,7 @@ class AnswerView extends StatelessWidget {
           for (final table in answer.tables) ...[
             const SizedBox(height: AdvisuSpace.s5),
             if (table.title.isNotEmpty) ...[
-              Eyebrow(table.title),
+              Kicker(table.title),
               const SizedBox(height: AdvisuSpace.s2),
             ],
             for (var i = 0; i < table.rows.length; i++)
@@ -200,7 +200,7 @@ class _SourceListState extends State<SourceList> {
                   children: [
                     AdvisuIcon(AdvisuIcons.file, size: AdvisuIconMetrics.sizeSm, color: c.foregroundMuted),
                     const SizedBox(width: AdvisuSpace.s2),
-                    Expanded(child: Eyebrow(app.t('sources', {'count': widget.sources.length}))),
+                    Expanded(child: Kicker(app.t('sources', {'count': widget.sources.length}))),
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: motion.base,

@@ -124,7 +124,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             ? const Center(child: CircularProgressIndicator())
             : PageBody(
                 children: [
-                  PageIntro(eyebrow: app.t('coursesEyebrow'), title: app.t('coursesTitle'), lede: app.t('coursesLede')),
+                  PageIntro(kicker: app.t('coursesEyebrow'), title: app.t('coursesTitle'), lede: app.t('coursesLede')),
                   SurfaceCard(
                     padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s5, vertical: AdvisuSpace.s4),
                     child: Row(
@@ -162,7 +162,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   ),
                   if (_results.isNotEmpty) ...[
                     const SizedBox(height: AdvisuSpace.s4),
-                    Eyebrow(app.t('searchResults')),
+                    Kicker(app.t('searchResults')),
                     const SizedBox(height: AdvisuSpace.s2),
                     SurfaceCard(
                       padding: const EdgeInsets.symmetric(vertical: AdvisuSpace.s1),
@@ -189,7 +189,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                   if (_saved.isEmpty)
                     EmptyState(icon: AdvisuIcons.inbox, title: app.t('coursesEmpty'), body: app.t('coursesEmptyBody'))
                   else ...[
-                    Eyebrow(app.t('savedCourses')),
+                    Kicker(app.t('savedCourses')),
                     const SizedBox(height: AdvisuSpace.s2),
                     SurfaceCard(
                       padding: const EdgeInsets.symmetric(vertical: AdvisuSpace.s1),

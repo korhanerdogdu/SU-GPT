@@ -131,7 +131,7 @@ void main() {
       expect(find.text('Doğrulandı'), findsOneWidget);
       expect(find.text("CRN'leri kopyala"), findsOneWidget);
       expect(find.textContaining('69/125 SU', findRichText: true), findsOneWidget);
-      expect(find.text('KAYNAKLAR (2)'), findsOneWidget);
+      expect(find.text('Kaynaklar (2)'), findsOneWidget); // sentence case, no mono eyebrow
       expect(find.text('Course catalog'), findsNothing);
       await tapVisible(tester, find.byKey(const Key('sources-toggle')));
       await tester.pumpAndSettle();

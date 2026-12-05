@@ -88,7 +88,7 @@ void main() {
       await tapVisible(tester, find.byKey(const Key('starter-0')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mezuniyet durumumu hesapla'), findsOneWidget);
+      expect(find.text('Mezuniyete ne kaldı?'), findsOneWidget);
       expect(find.text('Doğrulandı'), findsOneWidget);
       expect(find.text("CRN'leri kopyala"), findsOneWidget);
       // Chat streams over /ask/stream with the same multipart contract as /ask/.
@@ -216,19 +216,22 @@ void main() {
   });
 
   testWidgets(
-    'profile tab renders the server-computed audit and sign-out returns to login',
+    'profile keeps program, term, year and account only; sign-out returns to login',
     (tester) async {
-      final state = await pumpApp(tester, FakeBackend(), prefs: signedIn());
+      final backend = FakeBackend();
+      final state = await pumpApp(tester, backend, prefs: signedIn());
 
       await tester.tap(find.text('Profil'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('audit-completed')), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('audit-completed'))).data,
-        '69',
-      );
-      expect(find.textContaining('CS 395'), findsOneWidget);
+      // Mirrors the web: no degree-audit card (graduation status is asked in the chat), no
+      // audit request, no mono upper-case eyebrow.
+      expect(find.byKey(const Key('audit-completed')), findsNothing);
+      expect(find.textContaining('CS 395'), findsNothing);
+      expect(backend.requests.where((r) => r.url.path.endsWith('/degree-audit')), isEmpty);
+      expect(find.byKey(const Key('program')), findsOneWidget);
+      expect(find.text('Müfredat'), findsOneWidget);
+      expect(find.text('MÜFREDAT'), findsNothing);
 
       await tester.ensureVisible(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
@@ -264,5 +267,83 @@ void main() {
 
     expect(state.session, isNull);
     expect(find.byKey(const Key('sign-in')), findsOneWidget);
+  });
+
+  testWidgets('while answering, send becomes a labelled Stop; Stop shows "Durduruldu"', (tester) async {
+    final gate = Completer<void>();
+    final backend = FakeBackend()
+      ..streamStatus = const [('understand', 'active'), ('understand', 'done'), ('search', 'active')]
+      ..streamGate = gate;
+    await pumpApp(tester, backend, prefs: signedIn());
+
+    await tapVisible(tester, find.byKey(const Key('starter-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final stop = find.byKey(const Key('stop'));
+    expect(stop, findsOneWidget);
+    expect(find.descendant(of: stop, matching: find.text('Durdur')), findsOneWidget);
+    expect(find.bySemanticsLabel('Yanıtı durdur'), findsOneWidget);
+    expect(find.byKey(const Key('send')), findsNothing);
+
+    await tester.tap(stop);
+    await tester.pumpAndSettle();
+
+    // The finished step keeps its tick, the running one closes neutrally, nothing claims an
+    // answer was prepared.
+    expect(find.text('Durduruldu'), findsOneWidget);
+    expect(find.textContaining('adımda hazırlandı'), findsNothing);
+    expect(find.text('Doğrulandı'), findsNothing);
+    expect(find.byKey(const Key('stop')), findsNothing);
+    expect(find.byKey(const Key('send')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('steps-toggle')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate((w) => w is AdvisuIcon && w.icon == AdvisuIcons.minus),
+      findsWidgets,
+    );
+    expect(find.bySemanticsLabel(RegExp(r'Resmî kaynaklarda arıyorum \(tamamlanmadı\)')), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Doğrulandı'), findsNothing); // the late rest of the stream is ignored
+  });
+
+  testWidgets('a provider failure ends the steps as "Yanıt hazırlanamadı", in plain language', (tester) async {
+    final backend = FakeBackend()
+      ..streamStatus = const [
+        ('understand', 'active'),
+        ('understand', 'done'),
+        ('write', 'active'),
+        ('write', 'incomplete'),
+      ]
+      ..streamAnswer = {
+        'response': 'Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın?',
+        'intent': 'rate_limited',
+        'error': true,
+        'sources': <String>[],
+        'confidence': {'status': 'provider_unavailable'},
+      };
+    await pumpApp(tester, backend, prefs: signedIn());
+
+    await tapVisible(tester, find.byKey(const Key('starter-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yanıt hazırlanamadı'), findsOneWidget);
+    expect(find.textContaining('adımda hazırlandı'), findsNothing);
+    expect(find.textContaining('Şu an çok yoğunum', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a failure before any answer reads as plain language, never a status code', (tester) async {
+    final backend = FakeBackend()
+      ..streamStatus = const [('understand', 'active')]
+      ..streamErrorCode = 'http_503';
+    await pumpApp(tester, backend, prefs: signedIn());
+
+    await tapVisible(tester, find.byKey(const Key('starter-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Şu an çok yoğunum', findRichText: true), findsOneWidget);
+    expect(find.textContaining('503', findRichText: true), findsNothing);
+    expect(find.text('Yanıt hazırlanamadı'), findsOneWidget);
   });
 }

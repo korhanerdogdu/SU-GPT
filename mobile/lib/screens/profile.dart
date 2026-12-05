@@ -19,7 +19,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _program;
   String? _term;
   int? _year;
-  DegreeAudit? _audit;
   bool _loading = true;
   bool _saving = false;
   bool _loaded = false;
@@ -43,17 +42,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final curricula = await app.api.curricula();
       final profile = await app.api.profile(session.username);
-      DegreeAudit? audit;
-      if (profile.isComplete) {
-        audit = await app.api.degreeAudit(session.username);
-      }
       if (mounted) {
         setState(() {
           _curricula = curricula;
           _program = profile.major;
           _term = profile.curriculumTerm;
           _year = profile.academicYear;
-          _audit = audit;
         });
       }
     } catch (error) {
@@ -71,9 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _saving = true);
     try {
       await app.api.saveProfile(session.username, curriculum: match.first, academicYear: _year);
-      final audit = await app.api.degreeAudit(session.username);
       if (mounted) {
-        setState(() => _audit = audit);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(app.t('saved'))));
       }
     } catch (error) {
@@ -95,9 +87,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? const Center(child: CircularProgressIndicator())
             : PageBody(
                 children: [
-                  PageIntro(eyebrow: app.t('profileEyebrow'), title: app.t('profileTitle'), lede: app.t('profileLede')),
-                  _AuditCard(app: app, audit: _audit),
-                  const SizedBox(height: AdvisuSpace.s4),
+                  PageIntro(title: app.t('profileTitle')),
                   _curriculumCard(app),
                   const SizedBox(height: AdvisuSpace.s4),
                   _SettingsCard(app: app),
@@ -114,7 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Eyebrow(app.t('curriculum')),
+          Kicker(app.t('curriculum')),
           const SizedBox(height: AdvisuSpace.s4),
           _Field(
             label: app.t('program'),
@@ -191,136 +181,8 @@ class _Field extends StatelessWidget {
   );
 }
 
-/// The server-computed audit. Numbers are displayed exactly as returned; only the bar fractions
-/// are derived for display.
-class _AuditCard extends StatelessWidget {
-  const _AuditCard({required this.app, required this.audit});
-  final AppState app;
-  final DegreeAudit? audit;
-
-  String _title(String raw) =>
-      raw.split(' ').map((word) => word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}').join(' ');
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final audit = this.audit;
-    final available = audit != null && audit.available;
-    return SurfaceCard(
-      elevated: available,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Eyebrow(app.t('audit'), color: c.primaryEmphasis)),
-              if (available)
-                StatusChip(
-                  label: app.t(audit.status == 'complete' ? 'complete' : 'inProgress'),
-                  tone: audit.status == 'complete' ? Tone.success : Tone.accent,
-                  icon: audit.status == 'complete' ? AdvisuIcons.check : AdvisuIcons.clock,
-                ),
-            ],
-          ),
-          const SizedBox(height: AdvisuSpace.s4),
-          if (!available)
-            InlineNotice(audit?.message ?? app.t('auditNeedProfile'), tone: Tone.primary)
-          else ...[
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: AdvisuSpace.s2,
-              children: [
-                Text(
-                  '${audit.completedSu ?? 0}',
-                  key: const Key('audit-completed'),
-                  style: AdvisuType.numeralXl.copyWith(color: c.foreground),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AdvisuSpace.s2),
-                  child: Text(
-                    app.t('suOf', {'total': '${audit.totalSu}'}),
-                    style: AdvisuType.body.copyWith(color: c.foregroundMuted),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AdvisuSpace.s4),
-            BrandProgress(
-              value: audit.fraction,
-              height: 10,
-              complete: audit.status == 'complete',
-              semanticLabel: app.t('auditProgress'),
-            ),
-            if (audit.categories.isNotEmpty) ...[
-              const SizedBox(height: AdvisuSpace.s6),
-              Eyebrow(app.t('categories')),
-              const SizedBox(height: AdvisuSpace.s3),
-              for (final category in audit.categories) _CategoryRow(title: _title(category.name), category: category),
-            ],
-            if (audit.missingRequired.isNotEmpty) ...[
-              const SizedBox(height: AdvisuSpace.s2),
-              Text(
-                app.t('missingRequired'),
-                style: AdvisuType.label.copyWith(color: c.foreground, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: AdvisuSpace.s2),
-              Wrap(
-                spacing: AdvisuSpace.s2,
-                runSpacing: AdvisuSpace.s2,
-                children: [
-                  for (final code in audit.missingRequired) StatusChip(label: code, tone: Tone.accent),
-                ],
-              ),
-            ],
-            const SizedBox(height: AdvisuSpace.s5),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AdvisuIcon(AdvisuIcons.shieldCheck, size: AdvisuIconMetrics.sizeSm, color: c.secondaryEmphasis),
-                const SizedBox(width: AdvisuSpace.s2),
-                Expanded(
-                  child: Text(app.t('deterministic'), style: AdvisuType.caption.copyWith(color: c.foregroundMuted)),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.title, required this.category});
-  final String title;
-  final AuditCategory category;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final required = category.required;
-    final fraction = (required == null || required == 0) ? 0.0 : (category.completed / required).toDouble();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AdvisuSpace.s4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(child: Text(title, style: AdvisuType.bodySm.copyWith(color: c.foreground, fontWeight: FontWeight.w500))),
-              const SizedBox(width: AdvisuSpace.s2),
-              Text('${category.completed}/${required ?? '—'}', style: AdvisuType.data.copyWith(color: c.foreground)),
-            ],
-          ),
-          const SizedBox(height: AdvisuSpace.s2),
-          BrandProgress(value: fraction, height: 6, complete: fraction >= 1, semanticLabel: title),
-        ],
-      ),
-    );
-  }
-}
-
+/// Account: appearance, interface language, who is signed in, and sign-out. The degree audit is
+/// not here: it lives in the chat ("Mezuniyete ne kaldı?"), so nothing is duplicated.
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.app});
   final AppState app;
@@ -336,7 +198,7 @@ class _SettingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Eyebrow(app.t('settings')),
+          Kicker(app.t('settings')),
           const SizedBox(height: AdvisuSpace.s4),
           label(app.t('theme')),
           SegmentedButton<ThemeMode>(

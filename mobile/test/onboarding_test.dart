@@ -138,19 +138,20 @@ void main() {
       await tapAndSettle(tester, find.byKey(const Key('onboarding-starter-0')));
       expect(find.byKey(const Key('chat-onboarding')), findsNothing);
       expect(find.byKey(const Key('chat-thread')), findsOneWidget);
-      expect(askedQuestions(backend).single, contains('Mezuniyet durumumu hesapla'));
+      expect(askedQuestions(backend).single, contains('Mezuniyete ne kaldı?'));
       expect(find.text('Doğrulandı'), findsOneWidget);
     });
 
     testWidgets('the Profile tab shows the profile saved during onboarding', (tester) async {
       final backend = newStudent();
       await pumpChat(tester, backend);
-      // The Profile tab was built (and loaded an empty profile) when the shell opened.
-      expect(find.byKey(const Key('audit-completed'), skipOffstage: false), findsNothing);
       await answerProgramAndTerm(tester);
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Profil')));
       await tester.pumpAndSettle();
-      expect(tester.widget<Text>(find.byKey(const Key('audit-completed'))).data, '69');
+      // Profile = program, entry term, year and account; the degree audit lives in the chat.
+      final program = tester.widget<DropdownButtonFormField<String>>(find.byKey(const Key('program')));
+      expect(program.initialValue, 'CS');
+      expect(find.byKey(const Key('audit-completed')), findsNothing);
     });
 
     testWidgets('an attached transcript goes to the existing upload endpoint as a PDF', (tester) async {
@@ -294,7 +295,7 @@ void main() {
       expect(find.text('Add your transcript'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const Key('onboarding-skip')));
       expect(find.text('All set. You could start with one of these:'), findsOneWidget);
-      expect(find.text('Calculate my degree progress'), findsOneWidget);
+      expect(find.text("What's left until I graduate?"), findsOneWidget);
     });
   });
 

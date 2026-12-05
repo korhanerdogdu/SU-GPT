@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:advisu_mobile/api.dart';
 import 'package:advisu_mobile/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,6 +178,50 @@ void main() {
     expect(partial.text, isEmpty);
   });
 
+  test('askStream passes the additive "incomplete" state of an unanswered question', () async {
+    await api.login('student', 'student');
+    backend.streamStatus = const [
+      ('understand', 'active'),
+      ('understand', 'done'),
+      ('write', 'active'),
+      ('write', 'incomplete'),
+    ];
+    final statuses = <String>[];
+    await api.askStream(
+      username: 'student',
+      question: 'x',
+      sessionId: 'm-1',
+      onToken: (_) {},
+      onStatus: (stage, state) => statuses.add('$stage:$state'),
+    );
+    expect(statuses.last, 'write:incomplete');
+  });
+
+  test('askStream stops when cancelled: the subscription ends and AskCancelled is thrown', () async {
+    await api.login('student', 'student');
+    final gate = Completer<void>();
+    backend
+      ..streamStatus = const [('understand', 'active')]
+      ..streamGate = gate;
+    final stop = Completer<void>();
+    final statuses = <String>[];
+    final pending = api.askStream(
+      username: 'student',
+      question: 'x',
+      sessionId: 'm-1',
+      onToken: (_) => fail('no token after Stop'),
+      onStatus: (stage, state) {
+        statuses.add('$stage:$state');
+        if (!stop.isCompleted) stop.complete();
+      },
+      cancel: stop.future,
+    );
+    await expectLater(pending, throwsA(isA<AskCancelled>()));
+    gate.complete(); // the rest of the answer arrives too late: nothing is delivered
+    await Future<void>.delayed(Duration.zero);
+    expect(statuses, ['understand:active']);
+  });
+
   test('every pipeline stage has a label in both catalogues', () {
     for (final stage in progressStages) {
       for (final locale in supportedLocales) {
@@ -292,7 +338,7 @@ void main() {
       '2 ders · 6 SU',
     );
     expect(translate('en', 'missing-key'), 'missing-key');
-    // Eyebrows upper-case with the interface locale: Turkish keeps the dotted İ.
+    // Locale-aware upper case: Turkish keeps the dotted İ.
     expect(upperFor('tr', 'Akademik danışman'), 'AKADEMİK DANIŞMAN');
     expect(upperFor('en', 'Academic advisor'), 'ACADEMIC ADVISOR');
   });

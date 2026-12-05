@@ -93,6 +93,8 @@ abstract final class AdvisuIcons {
   static const arrowUpRight = AdvisuIconData('ArrowUpRight', [_P('M7 17 17 7M8.5 7H17v8.5')]);
   static const chevronDown = AdvisuIconData('ChevronDown', [_P('m6.5 9.5 5.5 5.5 5.5-5.5')]);
   static const plus = AdvisuIconData('Plus', [_P('M12 5v14M5 12h14')]);
+  static const minus = AdvisuIconData('Minus', [_P('M6 12h12')]);
+  static const stop = AdvisuIconData('Stop', [_R(7, 7, 10, 10)]);
   static const close = AdvisuIconData('Close', [_P('M6.5 6.5l11 11M17.5 6.5l-11 11')]);
   static const check = AdvisuIconData('Check', [_P('m5 12.5 4.5 4.5L19 7.5')]);
   static const newChat = AdvisuIconData('NewChat', [_bubble, _P('M12.5 7.5v5M10 10h5')]);
@@ -157,7 +159,7 @@ abstract final class AdvisuIcons {
   /// Every icon, for the gallery test.
   static const all = [
     chat, calendar, book, cap, signOut, globe, sun, moon, arrowRight, arrowUp, arrowUpRight,
-    chevronDown, plus, close, check, newChat, paperclip, copy, search, reset, eye, eyeOff, user, key,
+    chevronDown, plus, minus, stop, close, check, newChat, paperclip, copy, search, reset, eye, eyeOff, user, key,
     shieldCheck, listCheck, trend, audit, inbox, file, alert, info, clock, history, spark, server,
   ];
 }

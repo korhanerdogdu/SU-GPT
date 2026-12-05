@@ -298,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   constraints: const BoxConstraints(maxWidth: 240),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s3),
-                    child: Eyebrow(app.t('demo'), textAlign: TextAlign.center),
+                    child: Kicker(app.t('demo'), textAlign: TextAlign.center),
                   ),
                 ),
                 const Expanded(child: Divider()),
@@ -363,7 +363,7 @@ class _Promise extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Eyebrow(app.t('eyebrow'), color: colors.primaryEmphasis, marker: true),
+        Kicker(app.t('eyebrow'), color: colors.primaryEmphasis),
         const SizedBox(height: AdvisuSpace.s2),
         Semantics(
           header: true,

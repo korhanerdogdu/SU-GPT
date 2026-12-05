@@ -6,8 +6,6 @@ import '../design/icons.dart';
 import '../design/motion.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
-import '../l10n.dart';
-import '../state.dart';
 
 /// Horizontal page margin from the token grid (phone 16, tablet 24).
 double pageMargin(BuildContext context) =>
@@ -38,39 +36,29 @@ class PageBody extends StatelessWidget {
   }
 }
 
-/// Uppercase mono label (type token `overline`) above headlines, fields and sections.
-class Eyebrow extends StatelessWidget {
-  const Eyebrow(this.text, {super.key, this.color, this.textAlign, this.marker = false});
+/// A short lead-in above a heading or a group, in the normal UI type: `body-sm`, weight 600,
+/// sentence case, no tracking (web `.kicker`, design system §3). The mono, letter-spaced
+/// upper-case eyebrow is retired from the student UI.
+class Kicker extends StatelessWidget {
+  const Kicker(this.text, {super.key, this.color, this.textAlign});
   final String text;
   final Color? color;
   final TextAlign? textAlign;
 
-  /// Page-level eyebrows carry the amber 6-px square (design system §3); section labels don't.
-  final bool marker;
-
   @override
-  Widget build(BuildContext context) {
-    final locale = AppScope.maybeOf(context)?.locale ?? 'en';
-    final label = Text(
-      upperFor(locale, text),
-      textAlign: textAlign,
-      style: AdvisuType.overline.copyWith(color: color ?? context.colors.foregroundMuted),
-    );
-    if (!marker) return label;
-    return Row(
-      children: [
-        Container(width: 6, height: 6, color: context.colors.accent),
-        const SizedBox(width: AdvisuSpace.s2),
-        Flexible(child: label),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: textAlign,
+    style: AdvisuType.bodySm.copyWith(
+      color: color ?? context.colors.foregroundMuted,
+      fontWeight: FontWeight.w600,
+    ),
+  );
 }
 
-/// Page rhythm shared with the web: eyebrow → headline → one-sentence lede.
 class PageIntro extends StatelessWidget {
-  const PageIntro({super.key, required this.eyebrow, required this.title, this.lede, this.trailing});
-  final String eyebrow;
+  const PageIntro({super.key, this.kicker, required this.title, this.lede, this.trailing});
+  final String? kicker;
   final String title;
   final String? lede;
   final Widget? trailing;
@@ -87,8 +75,10 @@ class PageIntro extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Eyebrow(eyebrow, color: colors.primaryEmphasis, marker: true),
-                const SizedBox(height: AdvisuSpace.s2),
+                if (kicker != null) ...[
+                  Kicker(kicker!, color: colors.primaryEmphasis),
+                  const SizedBox(height: AdvisuSpace.s2),
+                ],
                 Semantics(
                   header: true,
                   child: Text(title, style: AdvisuType.headline.copyWith(color: colors.foreground)),
