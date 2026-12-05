@@ -1,0 +1,71 @@
+{
+  "benchmark": "retrieval_v2",
+  "split": "dev",
+  "dataset_file": "data/benchmark/retrieval_v2_dev.jsonl",
+  "dataset_sha256": "38fc288cc6133cca408eebf84f3208f06a0df4a89b63475881ddd08971c9c236",
+  "corpus_fingerprint": "5e15f8aa3b53a049",
+  "corpus_chunks": 38061,
+  "configs": {
+    "bm25f_meta_legacy": {
+      "name": "bm25f_meta_legacy",
+      "sparse": true,
+      "dense_key": null,
+      "rrf_k": 60,
+      "sparse_weight": 1.0,
+      "dense_weight": 1.0,
+      "candidate_depth": 200,
+      "metadata_boost": true,
+      "expansion": "none",
+      "record_policy": "legacy"
+    },
+    "hybrid_e5_small_meta_k10_w11_qxrewrite": {
+      "name": "hybrid_e5_small_meta_k10_w11_qxrewrite",
+      "sparse": true,
+      "dense_key": "e5_small",
+      "rrf_k": 10,
+      "sparse_weight": 1.0,
+      "dense_weight": 1.0,
+      "candidate_depth": 200,
+      "metadata_boost": true,
+      "expansion": "rewrite",
+      "record_policy": "source_aware"
+    }
+  },
+  "dense_caches": [
+    "e5_small__5e15f8aa3b53a049.npy"
+  ],
+  "runner": "server/evaluation/run_retrieval_v2.py",
+  "runner_sha256": "5f0a5482db832f795a48133f8655bbd002be9e6f86bf7e09e7c9902254d0fbdc",
+  "preregistration_sha256": "1d2d4c6cba1fad23023dff58468ea609468abfef25ca8322080ee8c0bf9ad14a",
+  "git": {
+    "commit": "14fcd5c07dc798152a9a794138ce9d198067ee80",
+    "working_tree_dirty": true
+  },
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 3,
+    "mps_available": true,
+    "retrieval_lab_device": "auto"
+  },
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20261205,
+    "ci": "percentile 95%",
+    "permutation": 10000
+  },
+  "timestamp_utc": "2026-12-05T23:07:03Z",
+  "n_items": 676,
+  "dense_keys": [
+    "e5_small"
+  ],
+  "query_view": "raw",
+  "artifacts_sha256": {
+    "rankings/scope_none/bm25f_meta_legacy.jsonl": "f98ae1fbabb8448e0dc08b62368a5e0d983744bd73c560e41ad55e7543beda53",
+    "rankings/scope_none/hybrid_e5_small_meta_k10_w11_qxrewrite.jsonl": "da841913beccc465d82ed348a08113a8de915037c909d3d191bbfe57e334eb8f",
+    "rankings/scope_policy/bm25f_meta_legacy.jsonl": "eded4acf891d79a24e2c2337d961fcbdd02af96eb97e1c4bd0dec84b344fe3bf",
+    "rankings/scope_policy/hybrid_e5_small_meta_k10_w11_qxrewrite.jsonl": "32c3d00284911066cf28ee35f3cc62ac3a4161321b32a864efc697d8aa2bc576"
+  }
+}

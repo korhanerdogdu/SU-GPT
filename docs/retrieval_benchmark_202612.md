@@ -494,6 +494,31 @@ flowchart LR
    not worth it" is established only for the mmarco MiniLM class.
 7. **Test re-use:** this is the first scoring of v2 test; any further method selected after
    reading these numbers needs a fresh split or v3.
+8. **Gold ids are content-addressed.** Suggested-program chunk ids end in a content digest. The
+   DSA plan was replaced by the 2026 PDF after v2 was frozen (`d66cc73`), so every DSA
+   suggested-program chunk has a new id and the frozen gold for those rows no longer resolves.
+   See section 15a.
+
+## 15a. Post-DSA regression check (2026-12-06, dev only)
+
+The winner and the legacy baseline were re-scored on the dev split against the current corpus
+(`outputs/retrieval_v2/dev__dev_post_dsa_regression`). The test split was not re-scored.
+
+| Config (dev, scope policy) | Hit@1 | Hit@5 | nDCG@10 |
+|---|---|---|---|
+| winner, frozen run (`dev__grid_e5s_srcaware`) | 0.825 | 0.938 | 0.892 |
+| winner, current corpus | 0.817 | 0.928 | 0.883 |
+| `bm25f_meta_legacy`, current corpus | 0.676 | 0.827 | 0.756 |
+
+Exactly 7 of 676 dev rows changed, all in one direction, and all 7 have gold in the DSA
+suggested plan (`v2_01089`, `v2_01096`, `v2_01097`, `v2_01113`, `v2_01120`, `v2_01137`,
+`v2_01145`). In each, the top-ranked chunk is the new chunk for the same course or semester
+(for example, MATH 102 in semester 2 and the semester 6 and 8 plans). The ranking is right; the
+frozen gold id is stale. With these 7 rows set aside, the two runs are identical, so the update
+causes no retrieval regression. The frozen test split has 16 rows with DSA suggested-program
+gold, so a test re-score on the current corpus would understate the winner by up to 16 rows.
+The frozen datasets were not edited. A v3 dataset should key suggested-program gold on
+`(program, plan, course_code | semester)` instead of the chunk digest.
 
 ## 16. Reproduce
 
