@@ -12,6 +12,7 @@ stateful request into a cross-user read or claim an existing session.
 """
 
 import re
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -61,6 +62,134 @@ def resolve_reference(question: str, working_context: dict[str, Any] | None) -> 
     if last_intent and _FOLLOWUP_RE.search(question or ""):
         return f"{question} (conversation context: the previous intent was {last_intent})"
     return question
+
+
+@dataclass(frozen=True)
+class StandaloneRewrite:
+    """A follow-up rewritten into a standalone question, and the rule that did it."""
+
+    text: str
+    changed: bool
+    rule: str
+
+
+# Discourse cues that open a follow-up but carry no content ("peki", "ya", "what about" ...).
+_LEADING_CUE_RE = re.compile(
+    r"^\s*(?:(?:peki|ya|yani|tamam|öyleyse|oyleyse|o\s+zaman|ok(?:ay)?|so|and|then|"
+    r"what\s+about|how\s+about)\b[\s,]*)+",
+    re.IGNORECASE,
+)
+# Explicit references to "the course we were talking about"; replaced in place by the code.
+_COURSE_ANAPHORA_RE = re.compile(
+    r"\b(?:(?:this|that|the\s+same|same)\s+course|"
+    r"(?:bu|o|şu|su|aynı|ayni)\s+ders(?:in|i|e|te|ten|ten|den)?)\b",
+    re.IGNORECASE,
+)
+_PRONOUN_IT_RE = re.compile(r"\bit\b", re.IGNORECASE)
+_PRONOUN_ITS_RE = re.compile(r"\bits\b", re.IGNORECASE)
+# Course attributes: a short follow-up asking about one of these, with no course named, is about
+# the previous course ("hocası kim?", "learning outcomes?"). Stems are listed in both languages.
+_COURSE_ATTRIBUTE_RE = re.compile(
+    r"önkoşul|onkosul|prereq|kredi|credit|\bects\b|\bakts\b|hoca|instructor|teach|syllabus|"
+    r"izlence|sınav|sinav|exam|final|midterm|vize|quiz|çıkmış|cikmis|past\s+(?:exam|paper)|"
+    r"öğrenme\s+çıktı|ogrenme\s+cikti|outcome|notlandır|notlandir|grading|graded|workload|"
+    r"iş\s+yükü|is\s+yuku|içeri|iceri|cover|kapsa|konu|topic|açılıyor|aciliyor|offered|"
+    r"section|\bcrn\b|saat|when\s+does|meet|çalış|calis|study|zor\b|hard\b|kolay|easy",
+    re.IGNORECASE,
+)
+# Program-level or personal topics: a follow-up about these changed the subject, so the previous
+# course must not be injected ("peki mezuniyetime kaç kredi kaldı?").
+_TOPIC_SHIFT_RE = re.compile(
+    r"mezun|graduat|\bmajor|anadal|\bminor|yandal|\bgpa\b|ortalama|transcript|transkript|"
+    r"erasmus|exchange|değişim|degisim|staj|intern|yurt|dorm|teşekkür|tesekkur|thank",
+    re.IGNORECASE,
+)
+# Words left over in a pure substitution follow-up ("peki CS 437 de mi?", "ya CS 308 için?").
+_SUBSTITUTION_FILLER = {
+    "de", "da", "mi", "mı", "mu", "mü", "için", "icin", "for", "too", "then", "also", "peki",
+    "ne", "olacak", "olur", "nasıl", "nasil",
+}
+_COURSE_WITH_SUFFIX_RE = re.compile(
+    r"\b[A-Za-z]{2,5}\s*-?\s*\d{3}[0-9A-Za-z]?(?:['’]\w+)?", re.UNICODE
+)
+_ELLIPTICAL_MAX_TOKENS = 6
+
+
+def _strip_cue(question: str) -> str:
+    return _LEADING_CUE_RE.sub("", question or "", count=1).strip()
+
+
+def _inject_code(text: str, code: str) -> tuple[str, str] | None:
+    """Replace an explicit course reference with ``code``; None when there is no reference."""
+    if _COURSE_ANAPHORA_RE.search(text):
+        return _COURSE_ANAPHORA_RE.sub(code, text, count=1), "anaphora"
+    if _PRONOUN_ITS_RE.search(text):
+        return _PRONOUN_ITS_RE.sub(f"{code}'s", text, count=1), "anaphora"
+    if _PRONOUN_IT_RE.search(text):
+        return _PRONOUN_IT_RE.sub(code, text, count=1), "anaphora"
+    return None
+
+
+def rewrite_standalone(
+    question: str,
+    working_context: dict[str, Any] | None,
+    prior_user_question: str | None = None,
+) -> StandaloneRewrite:
+    """Rewrite a course follow-up into a standalone question, deterministically.
+
+    Three rules, applied only when the session has a previous course and the follow-up does not
+    change the subject (graduation, major, GPA, exchange, thanks ...):
+
+    * substitution: "peki CS 300?" after "CS 412'nin önkoşulu nedir?" becomes the previous
+      question with the new course code;
+    * anaphora: "who teaches it?" / "bu dersin kaç kredisi var?" get the code in place of the
+      reference;
+    * ellipsis: a short follow-up about a course attribute ("hocası kim?", "learning outcomes?")
+      gets the code prepended.
+
+    The rewrite only inserts a course code and drops an opening discourse cue, so the text stays
+    in the student's language; answer language is still decided from the original question. Any
+    other follow-up is returned unchanged, which is the safe default: a missing code makes the
+    downstream engines abstain or ask, whereas a stale code silently answers the wrong course.
+    """
+    original = question or ""
+    context = working_context or {}
+    last_course = context.get("last_course_id")
+    if not last_course:
+        return StandaloneRewrite(original, False, "no_context")
+    body = _strip_cue(original)
+    if not body:
+        return StandaloneRewrite(original, False, "empty")
+
+    codes = _COURSE_RE.findall(body.upper())
+    if codes:
+        remainder = _COURSE_WITH_SUFFIX_RE.sub(" ", body)
+        leftover = [t for t in re.findall(r"\w+", remainder.lower()) if t not in _SUBSTITUTION_FILLER]
+        previous_code = extract_course_code(prior_user_question or "")
+        if not leftover and len(codes) == 1 and previous_code and prior_user_question:
+            new_code = f"{codes[0][0]} {codes[0][1]}"
+            rewritten = _COURSE_RE.sub(new_code, prior_user_question, count=1)
+            if extract_course_code(rewritten) != new_code:
+                # The prior question spelled the code in lower case; substitute case-insensitively.
+                rewritten = re.sub(
+                    _COURSE_RE.pattern, new_code, prior_user_question, count=1, flags=re.IGNORECASE
+                )
+            return StandaloneRewrite(rewritten.strip(), True, "substitution")
+        return StandaloneRewrite(original, False, "standalone")
+
+    explicit_anaphora = bool(_COURSE_ANAPHORA_RE.search(body))
+    if _TOPIC_SHIFT_RE.search(body) and not explicit_anaphora:
+        return StandaloneRewrite(original, False, "topic_shift")
+
+    injected = _inject_code(body, last_course)
+    if injected is not None:
+        text, rule = injected
+        return StandaloneRewrite(text, True, rule)
+
+    tokens = re.findall(r"\w+", body)
+    if len(tokens) <= _ELLIPTICAL_MAX_TOKENS and _COURSE_ATTRIBUTE_RE.search(body):
+        return StandaloneRewrite(f"{last_course} {body}", True, "ellipsis")
+    return StandaloneRewrite(original, False, "unchanged")
 
 
 def _automatic_title(turns: list[dict[str, str]]) -> str:

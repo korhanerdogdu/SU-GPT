@@ -47,6 +47,10 @@ LLM_CIRCUIT_RECOVERY_SECONDS = float(os.getenv("LLM_CIRCUIT_RECOVERY_SECONDS", "
 # LLM_MAX_TOKENS name remains the explicit override for backwards compatibility.
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", os.getenv("MAX_OUTPUT_TOKENS", "1024")))
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0"))
+# Groq reasoning models (openai/gpt-oss-*): low/medium/high. Unset keeps the provider default.
+# See docs/generation_benchmark_202612.md before changing; hidden reasoning tokens count against
+# LLM_MAX_TOKENS.
+LLM_REASONING_EFFORT = os.getenv("LLM_REASONING_EFFORT", "").strip().lower() or None
 CONVERSATION_RETENTION_DAYS = max(1, int(os.getenv("CONVERSATION_RETENTION_DAYS", "90")))
 MAX_TRANSCRIPT_MESSAGES = max(2, int(os.getenv("MAX_TRANSCRIPT_MESSAGES", "200")))
 COURSE_REVIEWS_ENABLED = os.getenv("COURSE_REVIEWS_ENABLED", "false").strip().lower() == "true"
@@ -102,26 +106,22 @@ EMBEDDING_MODEL_NAME = os.getenv(
 )
 EMBEDDING_DEVICE = os.getenv("EMBEDDING_DEVICE", "auto").strip().lower()
 EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "64"))
-CROSS_ENCODER_MODEL_NAME = os.getenv(
-    "CROSS_ENCODER_MODEL_NAME",
-    "cross-encoder/ms-marco-MiniLM-L-6-v2",
-)
-CROSS_ENCODER_DEVICE = os.getenv("CROSS_ENCODER_DEVICE", "auto").strip().lower()
 RETRIEVAL_CANDIDATE_K = int(os.getenv("RETRIEVAL_CANDIDATE_K", "20"))
 RERANK_TOP_K = int(os.getenv("RERANK_TOP_K", "6"))
 
 # Retrieval modes (Section 3). The other modes exist so the evaluation track can ablate one
 # component at a time; the product always runs this default and no longer exposes a picker.
 #
-# Default is `hybrid_meta`: BM25F over the structured curriculum corpus, fused by RRF with
-# multilingual-E5-small, then soft metadata/record-type boosts. On the 499-query held-out
-# test split it reaches Recall@10 0.9419 against 0.5992 for the BM25 baseline
-# (+0.343, 95% CI [+0.299, +0.389], p=0.0001) with no subgroup regression, and it replaced
-# `hybrid` after the 2026-07-28 benchmark. See docs/retrieval_benchmark_report.md.
+# Default is `hybrid_meta`, served by modules.lab_retriever with the v2 Rule A winner: BM25F +
+# multilingual-E5-small (RRF k=10, equal weights), deterministic query rewrite, source-aware
+# metadata/record-type boost. On the frozen 1,408-query v2 test split (profile scope) it reaches
+# Hit@5 0.888 against 0.781 for the previously deployed BM25F + source-blind boost (+0.107,
+# 95% CI [+0.089, +0.124], p=0.0001) with no slice regression. The first-stage knobs are the
+# ADVISU_LAB_* variables read in lab_retriever. See docs/retrieval_benchmark_202612.md.
 #
 # Fallbacks, in order: set DEFAULT_RETRIEVAL_MODE=hybrid for the previous Chroma path,
 # =bm25 for the plain lexical baseline, or ADVISU_LAB_DENSE=false to run the winner's
-# lexical half only (Recall@10 0.9178) when the E5 model is unavailable.
+# lexical half only (v2 test Hit@5 0.871); a missing dense cache degrades to the same.
 DEFAULT_RETRIEVAL_MODE = os.getenv("DEFAULT_RETRIEVAL_MODE", "hybrid_meta").strip().lower()
 ENABLE_RERANKING = os.getenv("ENABLE_RERANKING", "true").strip().lower() == "true"
 BM25_TOP_K = int(os.getenv("BM25_TOP_K", "25"))

@@ -26,21 +26,25 @@ Non-negotiable behavior:
 
 ```text
 request validation and authentication
-  -> HMAC-keyed atomic admission reservation
+  -> language analysis (fixes the answer language; refusals are localized)
   -> category-specific content-safety classification
   -> prompt-injection / extraction guardrail
-  -> language analysis
-  -> canonical intent resolution
+  -> HMAC-keyed atomic admission reservation
   -> profile or course-history command, if present
-  -> deterministic major/planner/schedule/audit path, if applicable
+  -> deterministic follow-up rewrite (conversation_memory.rewrite_standalone)
+  -> canonical intent resolution (intent v2 classifier, keyword guards below tau)
+  -> official course/instructor lookup or out-of-scope redirect, if applicable
+  -> deterministic major/planner/schedule/GPA/audit path, if applicable
   -> profile-scoped retrieval policy
-  -> hybrid retrieval and optional reranking
+  -> hybrid retrieval and source-gated reranking
   -> retrieval instruction-boundary quarantine
   -> bounded provider adapter
-  -> output, citation, secret, language, and reasoning validation
+  -> output, citation, secret, language, and reasoning validation + claim-level grounding v2
   -> confidence admission or safe abstention
   -> usage reconciliation with actual provider telemetry
 ```
+
+Full description with diagrams: `docs/pipeline_architecture.md`.
 
 The order is load-bearing. In particular:
 
@@ -54,6 +58,12 @@ The order is load-bearing. In particular:
   something. Refused requests cost nothing: content-safety and guardrail blocks return before the
   reservation is taken, so abuse cannot consume a student's allowance. Token and cost
   reconciliation is separate — a deterministic answer still settles at zero tokens and zero spend.
+- A question the student stops (`/ask/stream` client disconnect) cancels the pipeline; nothing is
+  persisted, and it counts toward the allowance only if the provider had already been called
+  (the conservative pre-call token estimate is charged). An answer already complete when the
+  student stops is kept and counted. CPU-bound steps (intent, retrieval, reranking) run in a
+  worker thread under `/ask/stream` behind one lock so status events flush live; `/ask/` keeps
+  the inline call. An unanswered question closes its last stage as `incomplete`, never `done`.
 
 ## 3. Architecture map
 
@@ -61,10 +71,18 @@ The order is load-bearing. In particular:
 
 - `server/main.py`: FastAPI routes and request orchestration
 - `server/modules/auth.py`: signed bearer tokens and principal checks
+- `server/modules/user_accounts.py`: unified e-mail sign-in/sign-up (`POST /auth/continue`),
+  scrypt hashes, NIST password policy, domain restriction (`docs/auth_flow.md`)
 - `server/modules/localization.py`: server-visible Turkish/English messages
 - `server/modules/language.py`: explainable TR/EN/mixed detection
-- `server/modules/intents.py`: canonical English intent vocabulary and legacy boundary
-- `server/modules/intent_detector.py`: benchmark-selected classifier with lazy model loading
+- `server/modules/intents.py`: canonical English intent vocabulary (incl. `out_of_scope`) and
+  legacy boundary
+- `server/modules/intent_detector.py`: `IntentV2Classifier` (multilingual-e5-base + LR, T = 0.46,
+  tau = 0.40; active only when `data/benchmark/intent_v2/model_selection.json` approves
+  `server/models/intent_v2_classifier.joblib`), falling back to the legacy detector on any error
+  (`docs/intent_benchmark_202612.md`)
+- `server/modules/conversation_memory.py`: bounded session memory and the deterministic
+  standalone follow-up rewrite (no provider call)
 - `server/modules/rag_router.py`: deterministic bilingual route guards
 
 ### Academic engines
@@ -81,9 +99,21 @@ The order is load-bearing. In particular:
 - `server/modules/retrieval_modes.py`: evaluation-compatible retrieval contracts
 - `server/modules/catalog_retriever.py`: scoped structured/dense/BM25 fusion path
 - `server/modules/bm25_retriever.py`: lexical retrieval
-- `server/modules/reranker.py`: optional CrossEncoder reranking
-- `server/modules/load_vectorstore.py`: guarded public ingestion and Chroma access
+- `server/modules/lab_retriever.py`: production adapter for the benchmarked first stage and the
+  optional second stage (`ADVISU_LAB_*`, `ADVISU_RERANK`); degrades to BM25F, never cold-builds
+  embeddings in the server
+- `server/retrieval_lab/pipeline.py`: the one first-stage implementation (query variants, BM25F
+  + dense arms, RRF, source-aware metadata boost) shared by the benchmark and production
+- `server/retrieval_lab/rerank.py`: cross-encoder, RRF-fusion and source-gated rerankers
+- `server/retrieval_lab/build_cache.py`: offline dense-cache build per corpus fingerprint
+- `docs/retrieval_benchmark_202612.md`: current retrieval/reranking evidence and decisions
+  (frozen protocol: `docs/retrieval_v2_preregistration.md`)
+- `server/modules/load_vectorstore.py`: guarded public ingestion and Chroma access (legacy path
+  and fallback only)
 - `server/modules/source_indexer.py`: automatic public source indexing
+
+Removed and not to be revived: `modules/reranker.py` (English ms-marco + additive bonus, measured
+harmful), `modules/hybrid_retriever.py`, `modules/dense_retriever.py`.
 
 Do not duplicate metadata scoping inside a new retriever. Every retrieval mode must receive the
 same active profile filter so ablation changes ranking rather than corpus access.
@@ -109,7 +139,12 @@ evaluation protocol; never silently update the recorded hash.
   profanity, and CS-technical exemptions
 - `server/modules/guardrails.py`: prompt injection, secret extraction, encoded input, retrieval
   poisoning, output leakage, and citation authorization
-- `server/modules/confidence.py`: observable-signal answer admission
+- `server/modules/claim_coverage.py`: grounding v2 — claim units, hard checks (course codes,
+  value+unit numbers, category minimums, prerequisite direction, instructors) and best-span
+  support >= 0.6; evidence = retrieved + server-computed documents, never chat history
+  (`docs/generation_benchmark_202612.md`)
+- `server/modules/confidence.py`: observable-signal answer admission (no numeric threshold; the
+  preregistered Youden-J search selected none)
 - `server/modules/resource_controls.py`: application admission and reconciliation
 - `server/modules/rate_limit_backends.py`: atomic in-memory/Redis state engines
 
@@ -134,15 +169,45 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 - `frontend/src/contexts/LocaleContext.tsx`: the only interface-locale state
 - `frontend/src/localization/resources.ts`: the only typed UI translation catalogue
 - `frontend/src/contexts/AuthContext.tsx`: authentication state and token lifecycle
-- `frontend/src/pages/LoginPage.tsx`: branded responsive sign-in experience
+- `frontend/src/components/brand/Logo.tsx`: the only logo; vector mark and wordmark (`docs/brand.md`)
+- `frontend/src/components/layout/AppShell.tsx`: the one frame for signed-in pages (rail, title bar,
+  phone tab bar); pages must not draw their own header or navigation
+- `frontend/src/pages/LandingPage.tsx`: public landing page at `/welcome`; signed-out visitors land here
+- `frontend/src/pages/LoginPage.tsx`: the one "continue" screen (e-mail + password) for sign-in
+  and sign-up; `/signup` redirects here
+- `frontend/src/pages/DevPage.tsx`: `/dev` developer guide — pipeline schema and technique audit,
+  rendered from `frontend/src/data/pipelineAudit.json` and `pipelineStages.ts`
 - `frontend/src/pages/ChatPage.tsx`: streaming conversation surface and usage refresh
+- `frontend/src/components/chat/Onboarding.tsx`: deterministic first-run onboarding in the chat
+  (program, entry term, transcript) over existing endpoints; no model call
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
 - `frontend/src/pages/CoursesPage.tsx`: course history and admin upload
-- `frontend/src/pages/ProfilePage.tsx`: curriculum profile and degree audit
+- `frontend/src/pages/ProfilePage.tsx`: curriculum profile and account (the degree audit is asked in chat)
 - `frontend/src/pages/SchedulePage.tsx`: schedule workspace and export
 
 Do not add a second language context or translation dictionary. The answer language and interface
 locale are intentionally separate concepts.
+
+### Mobile
+
+- `mobile/`: Flutter client (iOS, Android) for the same FastAPI endpoints. It adds no server code
+  and never computes academic facts; it renders the stable answer contract.
+- `mobile/lib/api.dart`: the only HTTP client; `mobile/lib/theme.dart`: brand tokens mirrored from
+  the web; `mobile/lib/l10n.dart`: mobile interface strings (TR/EN, kept symmetric by a test).
+- Server address: `--dart-define=API_URL=...` or the field on the sign-in screen
+  (Android emulator: `http://10.0.2.2:8000`).
+
+### Pipeline documentation and technique audit
+
+Read before retrieval, intent, prompting or evaluation work:
+
+- `docs/pipeline_architecture.md`: the pipeline as built, stage by stage, with diagrams
+- `docs/evaluation_summary_202612.md`: every benchmark with n, CI, protocol and status
+- `docs/cs455_technique_map.md`: each technique as adopted / rejected / deferred / BLOCKED / n/a,
+  with the next experiment
+- `frontend/src/data/pipelineAudit.json` + `pipelineStages.ts`: the same evidence for `/dev`;
+  update them together with the docs. `docs/llm_techniques_audit.md` is the superseded November
+  audit, kept as history.
 
 ## 4. Selected integrated methods
 
@@ -156,8 +221,15 @@ conflicting subsystems.
 | Daily allowance UI | Visible remaining-count meter |
 | Daily allowance storage | HMAC-keyed atomic provider-usage backend, not plaintext Mongo counters |
 | Intent naming | Canonical English application identifiers with one legacy artifact boundary |
+| Intent classification | Frozen multilingual-e5-base + LR, temperature-scaled, tau = 0.40 abstention to the keyword guard chain (test macro-F1 0.779) |
+| Follow-up context | Deterministic standalone rewrite in the student's language (no LLM rewrite) |
+| Retrieval first stage | BM25F + multilingual-e5-small, RRF k = 10 (1:1), deterministic query rewrite, source-aware metadata boost; raw (rewritten) question, no intent suffix |
+| Reranking | mmarco-mMiniLMv2-L12 cross-encoder, RRF-fused, depth 10, only on syllabus / suggested-plan cues |
+| Prose chunking | Shipped syllabus splitter (~1,400 chars, 180 overlap, course prelude); structured rows never re-chunked |
+| Grounding | `claim_coverage` v2 (structured hard checks + span support 0.6) |
+| Decoding | Temperature 0, max 1024 tokens, provider-default reasoning effort (low effort rejected) |
 | Localization | One typed frontend catalogue and one backend message catalogue |
-| Login experience | Branded split-screen layout integrated with the existing auth/theme/locale contracts |
+| Sign-in | One "continue" step (`POST /auth/continue`): sign in or create an account for an allowed e-mail domain |
 | Model access | Provider-neutral adapter with explicit experimental activation gates |
 | Academic decisions | Deterministic engines with confidence-based abstention |
 
@@ -168,6 +240,9 @@ Rejected parallel implementations must stay removed:
 - A fail-open shared quota backend
 - A duplicate general message catalogue
 - Direct private-chat or instructor-review ingestion
+- An unconditional (ungated) cross-encoder, the additive ms-marco reranker, int8 reranker
+  quantization, multi-query RRF and the English context suffix for follow-ups — each measured
+  worse on frozen splits
 
 ## 5. Data and storage boundaries
 
@@ -180,7 +255,12 @@ Rejected parallel implementations must stay removed:
 - `data/curricula/registry.jsonl`
 - `data/course_catalog/current.jsonl`
 - `data/schedule/*.jsonl`
+- `data/syllabi/<TERM>.jsonl` and `<TERM>.chunks.jsonl` (official syllabi; 202502 is chunked)
 - `data/benchmark/*`
+
+The retrieval-lab corpus (degree requirements, minors, suggested programmes, syllabus chunks) is
+fingerprinted; the live fingerprint is `5e15f8aa3b53a049` (38,061 chunks, after the 2026 DSA plan
+revision). The retrieval v2 study was scored on `1b27093912e7a481`, which differs only in DSA rows.
 
 `degree_requirements` is the binding source for graduation calculations. Suggested-program rows
 have `data_role=suggested_program`, `authority_level=official_advisory`, and a non-binding status;
@@ -213,11 +293,21 @@ Use `.env.example` as the schema. Real `.env` files and credentials remain untra
 
 Important groups:
 
-- Provider: `LLM_PROVIDER`, provider keys/models/base URLs, retries, timeout, token limit
+- Provider: `LLM_PROVIDER`, provider keys/models/base URLs, retries, timeout, token limit;
+  `LLM_REASONING_EFFORT` (Groq only, validated; unset = provider default, the measured choice)
 - Experimental OpenRouter: explicit feature flag, reasoning controls, exact model
-- Authentication: production passwords and token secret
+- Authentication: production passwords and token secret; `ACCOUNT_EMAIL_DOMAINS` (comma list of
+  domains allowed to sign up through `POST /auth/continue`)
 - Privacy: abuse/quota HMAC keyring and course-review HMAC secret
-- Retrieval: default mode, candidate depth, final top-k, embedding and reranker settings
+- Retrieval: `DEFAULT_RETRIEVAL_MODE=hybrid_meta`, `ADVISU_LAB_DENSE`, `ADVISU_LAB_DENSE_MODEL`,
+  `ADVISU_LAB_RRF_K`, `ADVISU_LAB_SPARSE_WEIGHT` / `ADVISU_LAB_DENSE_WEIGHT`,
+  `ADVISU_LAB_EXPANSION`, `ADVISU_RERANK` (`gated_fuse_mmarco_l12` | `off` | ...),
+  `ADVISU_RERANK_DEPTH`, `RETRIEVAL_CANDIDATE_K`, `RERANK_TOP_K`; code defaults equal the v2
+  winners and a test pins them. After any corpus change rebuild the dense cache offline
+  (`cd server && ../.venv/bin/python -m retrieval_lab.build_cache --model e5_small --device cpu`);
+  the server never encodes the corpus
+- Intent: `INTENT_V2_ENABLED` (default on; `0` reverts to the legacy detector)
+- Database: `MONGO_URI` for host runs, `DOCKER_MONGO_URI` for the compose backend
 - Resource control: request windows, daily provider/token/cost limits, concurrency, backend
 - Features: course-review flag and consent version
 
@@ -231,19 +321,34 @@ Minimum gate for any behavior change:
 
 ```bash
 .venv/bin/pytest -q
-cd frontend && npm run build
+cd frontend && npm test && npm run build
+cd mobile && flutter analyze && flutter test   # when mobile/ changed
 ```
+
+When the configured MongoDB is unreachable, `python server/scripts/run_local_mockdb.py` runs the
+API on an in-memory database for local UI work only (needs `pip install mongomock-motor`).
 
 Current accepted baseline:
 
-- 333 Python tests passing
-- Frontend TypeScript/Vite production build passing
+Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
+
+- 652 Python tests passing (2026-12-05)
+- Frontend: 85 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
+  warning)
+- Flutter: 100 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
 - 52/52 deterministic security v2 cases
 - 42-case layered input benchmark: recall 1.0, F1 1.0, false-refusal rate 0.0
 - Language benchmark: TR 100/100, EN 100/100, mixed 20/20
 - Bounded `/ask/` endpoint benchmark: 12/12
-- Suggested-program AEHR@5: 59/60 (98.33%); suggested-program dimensions: 52/52
-- Frozen metadata-BM25F retrieval regression: Recall@10 91.18%
+- Suggested-program AEHR@5: 55/60 (91.67%, target 90%; the earlier 59/60 figure predates the August run recorded in `outputs/retrieval_lab/suggested_programs/latest_summary.json`); suggested-program dimensions: 52/52
+- Frozen metadata-BM25F retrieval regression (v1 test): Recall@10 91.18% (re-measured 2026-12-05)
+- Retrieval v2 test, profile scope (scored once; `docs/retrieval_benchmark_202612.md`): first
+  stage Hit@5 0.888, with the gated reranker Hit@1 0.800 / Hit@5 0.893; v2 test may not be used
+  to select further methods
+- Intent v2 test (160 utterances, touched once; `docs/intent_benchmark_202612.md`):
+  routing-stack macro-F1 0.779 [0.663, 0.832] vs 0.605 for the previous classifier
+- Grounding v2 held-out authored rows (`docs/generation_benchmark_202612.md`): fabrication catch
+  14/14, false refusal 4/10 (legacy 3/14, 6/10); judge `faithful` kappa 0.75 on 50 labels
 
 Suggested-program validation and benchmark:
 
@@ -314,10 +419,24 @@ AWS deployment is deferred. Do not add infrastructure, publish services, or acti
 providers without an explicit new request. Current work is optimized for local correctness,
 security, reproducible evaluation, and reversible provider experiments.
 
+Local runtime: `docker compose up mongo` serves MongoDB 7 on `127.0.0.1:27017` for host (`.venv`)
+runs; the compose backend reads `DOCKER_MONGO_URI` (default `mongodb://mongo:27017`), never the
+host `MONGO_URI`. Generator: `openai/gpt-oss-20b` for development, `openai/gpt-oss-120b` as the
+production target (Groq). The API process loads multilingual-e5-small and the mmarco reranker at
+index build (about 0.5 GB each) and multilingual-e5-base for intent v2 lazily (about 1.1 GB); each
+has a logged fallback (`docs/pipeline_architecture.md` section 4).
+
 ## 11. Known technical debt
 
-- Route-level frontend code splitting is still needed to remove the Vite large-chunk warning.
 - FastAPI startup hooks should eventually move to lifespan handlers.
 - Third-party loader and test-client deprecation warnings need dependency migration.
 - The bounded endpoint security set is not a substitute for an independent penetration test.
 - Live-provider quality and cost claims require the exact preregistered split and configuration.
+- Sign-in has no e-mail ownership verification and no university SSO, no password reset/change,
+  and no session revocation beyond token expiry (`docs/auth_flow.md`); close before production.
+- Memory footprint: three encoders plus the BM25F index, MongoDB and the dev servers leave little
+  headroom on 8 GB hosts (one crash under parallel jobs). Serialize heavy jobs; larger models
+  (bge-reranker-v2-m3, bge-m3, e5-base dense) need a bigger host.
+- Retrieval v2 and intent v2 test splits have been read; further method selection needs fresh
+  (v3) splits. Generation Stage B and the confidence-threshold test are BLOCKED by the provider
+  daily token cap.

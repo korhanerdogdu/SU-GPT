@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="adviSU">
+  <!-- adviSU app icon: the inverse mark on the night tile. Geometry mirrors src/components/brand/Logo.tsx. -->
+  <defs>
+    <linearGradient id="leaf" x1="8" y1="24" x2="30" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D8E7F7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="32" cy="38" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1F5FAE" stop-opacity=".55"/><stop offset="1" stop-color="#1F5FAE" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#081A33"/>
+  <rect width="64" height="64" rx="15" fill="url(#glow)"/>
+  <g transform="translate(32 33) scale(.8) translate(-32 -32)">
+    <path d="M30 27.5C24.6 24.2 16.4 22.7 8.5 23.6V58.2L17.6 48.4C22.3 48.4 26.6 49.7 30 52.4Z" fill="url(#leaf)"/>
+    <path d="M34 27.5C39.4 24.2 47.6 22.7 55.5 23.6V47.9C47.6 47 39.4 48.6 34 52.4Z" fill="#82B0E3"/>
+    <path d="M32 5.5 52 13.2 32 20.9 12 13.2Z" fill="#F6A823"/>
+    <path d="M21.5 17.2V21.6C24.4 24.1 28 25.3 32 25.3S39.6 24.1 42.5 21.6V17.2L32 21.3Z" fill="#F6A823" opacity=".82"/>
+    <path d="M52 13.2V21.5" stroke="#F6A823" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <circle cx="52" cy="22.6" r="1.9" fill="#F6A823"/>
+  </g>
+</svg>

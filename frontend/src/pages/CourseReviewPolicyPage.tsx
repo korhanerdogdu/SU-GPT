@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import HelpButton from "@/components/HelpButton";
+import Logo from "@/components/brand/Logo";
+import { IconArrowLeft, IconCheck, IconInfo, IconLock } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import type { TranslationKey } from "@/localization/resources";
@@ -107,30 +109,55 @@ export default function CourseReviewPolicyPage() {
     t(`policy.point${number}` as TranslationKey)
   );
   return (
-    <main className="min-h-screen bg-background px-5 py-12 text-foreground">
-      <article id="privacy" className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-7 shadow-sm">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-foreground">{t("policy.title")}</h1>
-          <div className="flex items-center gap-2">
+    <div className="min-h-dvh bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:px-6">
+          <Link to="/" aria-label="adviSU" className="mark-press rounded-xl">
+            <Logo markClassName="h-9 w-9" wordClassName="text-[1.35rem]" interactive />
+          </Link>
+          <span className="util-capsule">
             <HelpButton />
             <LanguageToggle />
             <ThemeToggle />
-          </div>
+          </span>
         </div>
-        {loading && <p role="status">{t("common.loading")}</p>}
-        {loadError && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-destructive-emphasis">{t("review.loadError")}</p>}
+      </header>
+      <main className="relative">
+        <div aria-hidden="true" className="brand-wash pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-x-0 top-0 h-80 opacity-50 [mask-image:linear-gradient(180deg,#000,transparent)]" />
+        <div className="relative mx-auto max-w-prose px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
+          <div className="animate-rise-in">
+            <h1 className="text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display-md">{t("policy.title")}</h1>
+            <p className="mt-5 text-body-lg text-muted-foreground">{t("policy.body")}</p>
+          </div>
+      <article id="privacy" className="surface mt-10 p-6 text-[0.95rem] leading-relaxed sm:p-8">
+        {loading && <p role="status" className="text-muted-foreground">{t("common.loading")}</p>}
+        {loadError && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-destructive-emphasis">{t("review.loadError")}</p>}
         {!loading && !loadError && !policy?.enabled && (
-          <p className="rounded-md bg-warning/10 p-3 font-medium text-warning">{t("policy.status")}</p>
+          <p className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-subtle px-4 py-3 font-medium text-accent-emphasis">
+            <IconInfo className="h-5 w-5 shrink-0" />
+            {t("policy.status")}
+          </p>
         )}
-        <p className="mt-5">{t("policy.body")}</p>
-        <ul className="mt-5 list-disc space-y-2 pl-6">
-          {points.map((point) => <li key={point}>{point}</li>)}
+        <h2 className="mt-6 flex items-center gap-2.5 text-title-lg">
+          <span className="icon-chip h-9 w-9"><IconLock className="h-[18px] w-[18px]" /></span>
+          {t("policy.rulesTitle")}
+        </h2>
+        <ul className="mt-5 space-y-3.5">
+          {points.map((point) => (
+            <li key={point} className="flex gap-3">
+              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary-subtle text-secondary-emphasis">
+                <IconCheck className="h-3 w-3" strokeWidth={2.5} />
+              </span>
+              <span>{point}</span>
+            </li>
+          ))}
         </ul>
 
         {policy?.enabled && (
-          <section className="mt-8 border-t border-border pt-7" aria-labelledby="review-form-title">
-            <h2 id="review-form-title" className="text-xl font-bold text-foreground">{t("review.title")}</h2>
-            <p className="mt-2 rounded-md bg-primary/10 p-3 text-primary-emphasis">{t("review.courseOnly")}</p>
+          <section className="mt-10 border-t border-border pt-8" aria-labelledby="review-form-title">
+            <h2 id="review-form-title" className="text-title-lg text-foreground">{t("review.title")}</h2>
+            <p className="mt-3 rounded-xl bg-primary-subtle p-4 text-primary-emphasis">{t("review.courseOnly")}</p>
             <a href="#privacy" className="mt-2 inline-block text-sm text-primary-emphasis underline">{t("review.privacyLink")}</a>
             {!isAuthenticated ? (
               <p className="mt-5"><Link to="/login" className="text-primary-emphasis underline">{t("review.signIn")}</Link></p>
@@ -145,19 +172,20 @@ export default function CourseReviewPolicyPage() {
                     placeholder={t("review.courseCodePlaceholder")}
                     maxLength={16}
                     pattern="[A-Za-z]{2,6}[ -]?[0-9]{3,5}[A-Za-z]?"
-                    className="mt-1 block w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="mt-2 block h-11 w-full rounded-xl border border-border-strong bg-card px-3.5 text-foreground shadow-xs outline-none transition-[border-color,box-shadow] hover:border-primary/40 focus:border-ring focus:ring-4 focus:ring-ring/20"
                   />
                 </label>
                 {COURSE_REVIEW_DIMENSIONS.map((dimension) => (
-                  <fieldset key={dimension} className="rounded-lg border border-border p-3">
-                    <legend className="px-1 font-medium">{t(DIMENSION_KEYS[dimension])}</legend>
-                    <div className="flex flex-wrap gap-3">
+                  <fieldset key={dimension} className="rounded-xl border border-border p-4">
+                    <legend className="px-1 text-label">{t(DIMENSION_KEYS[dimension])}</legend>
+                    <div className="mt-1 grid grid-cols-5 gap-2">
                       {[1, 2, 3, 4, 5].map((score) => (
                         <label
                           key={score}
-                          className="flex min-h-[2rem] min-w-[2rem] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 py-1 has-[:checked]:border-primary-emphasis has-[:checked]:bg-primary/10 has-[:checked]:text-primary-emphasis hover:bg-muted"
+                          className="flex h-11 cursor-pointer items-center justify-center rounded-xl border border-border font-ledger font-semibold transition-colors duration-fast hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
                         >
                           <input
+                            className="sr-only"
                             type="radio"
                             name={dimension}
                             value={score}
@@ -179,18 +207,18 @@ export default function CourseReviewPolicyPage() {
                     placeholder={t("review.commentPlaceholder")}
                     maxLength={1000}
                     rows={4}
-                    className="mt-1 block w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="mt-2 block h-11 w-full rounded-xl border border-border-strong bg-card px-3.5 text-foreground shadow-xs outline-none transition-[border-color,box-shadow] hover:border-primary/40 focus:border-ring focus:ring-4 focus:ring-ring/20"
                   />
                 </label>
-                <label className="flex items-start gap-2">
-                  <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
+                <label className="flex items-start gap-3 rounded-xl bg-muted/60 p-4">
+                  <input type="checkbox" className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
                   <span>{t("review.consent")}</span>
                 </label>
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="submit"
                     disabled={submitting || !consent}
-                    className="rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-50"
+                    className="h-11 rounded-xl bg-primary px-5 font-semibold text-primary-foreground shadow-sm transition-[background-color,transform] hover:bg-blue-600 active:scale-[0.98] disabled:opacity-45"
                   >
                     {t(submitting ? "review.submitting" : "review.submit")}
                   </button>
@@ -199,7 +227,7 @@ export default function CourseReviewPolicyPage() {
                       type="button"
                       disabled={deleting}
                       onClick={onDelete}
-                      className="rounded-lg border border-destructive/40 px-4 py-2 text-destructive-emphasis disabled:opacity-50"
+                      className="h-11 rounded-xl border border-destructive/40 px-5 font-semibold text-destructive-emphasis transition-colors hover:bg-destructive/10 disabled:opacity-45"
                     >
                       {t(deleting ? "review.deleting" : "review.delete")}
                     </button>
@@ -215,14 +243,14 @@ export default function CourseReviewPolicyPage() {
               </p>
             )}
             {isAuthenticated && aggregateState === "idle" && aggregate && (
-              <section className="mt-5 rounded-lg bg-muted/40 p-4" aria-labelledby="aggregate-title">
-                <h3 id="aggregate-title" className="font-bold">{t("review.aggregateTitle")}</h3>
+              <section className="mt-6 rounded-2xl bg-muted/50 p-5" aria-labelledby="aggregate-title">
+                <h3 id="aggregate-title" className="text-title">{t("review.aggregateTitle")}</h3>
                 {!aggregate.available ? (
                   <p className="mt-2">{t("review.aggregateSuppressed")}</p>
                 ) : (
                   <div className="mt-2">
                     <p>{t("review.reviewCount", { count: aggregate.reviewCount ?? 0 })}</p>
-                    <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
                       {COURSE_REVIEW_DIMENSIONS.map((dimension) => (
                         <div key={dimension} className="flex justify-between gap-3">
                           <dt>{t(DIMENSION_KEYS[dimension])}</dt>
@@ -236,10 +264,13 @@ export default function CourseReviewPolicyPage() {
             )}
           </section>
         )}
-        <Link to="/login" className="mt-7 inline-block font-medium text-primary-emphasis underline">
-          {t("policy.back")}
-        </Link>
       </article>
-    </main>
+          <Link to="/" className="group mt-8 inline-flex items-center gap-2 font-medium text-primary-emphasis hover:underline underline-offset-4">
+            <IconArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+            {t("policy.back")}
+          </Link>
+        </div>
+      </main>
+    </div>
   );
 }

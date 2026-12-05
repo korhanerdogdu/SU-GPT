@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from modules import curriculum_registry
+from modules import pipeline_progress
 
 
 _MAJOR_PATTERNS = (
@@ -28,6 +29,9 @@ class AcademicProfileCommand:
 
 
 def parse_academic_profile_command(text: str) -> AcademicProfileCommand | None:
+    # First call of /ask after authorization, safety, guardrail and admission: understanding
+    # the question (command parsing, follow-up rewrite, intent) starts here.
+    pipeline_progress.stage(pipeline_progress.UNDERSTAND)
     raw = text or ""
     major = None
     for pattern in _MAJOR_PATTERNS:

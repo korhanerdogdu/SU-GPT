@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 import main as main_module
 from modules import intents
+from modules.localization import message as localized_message
 from modules.auth import issue_token
 
 
@@ -37,7 +38,7 @@ def _patch_common_memory(monkeypatch, working_context: dict | None = None, captu
     monkeypatch.setattr(
         main_module,
         "route_query",
-        lambda _question, resolved_intent=None: SimpleNamespace(
+        lambda _question, resolved_intent=None, **_routing: SimpleNamespace(
             intent=resolved_intent or intents.OTHER,
             base_intent=intents.OTHER,
             confidence=1.0,
@@ -205,7 +206,8 @@ def test_course_learning_outcomes_and_summary_wording_use_official_lookup(monkey
     ).json()
     assert turkish["intent"] == intents.COURSE_DETAIL
     assert "CS 302" in turkish["response"]
-    assert "Dil modeli" not in turkish["response"]
+    assert localized_message("errors.rate_limited", "tr") not in turkish["response"]
+    assert localized_message("confidence.provider_unavailable", "tr") not in turkish["response"]
 
 
 def test_non_academic_recommendation_redirects_instead_of_asking_interest(monkeypatch):
@@ -467,4 +469,4 @@ def test_short_final_schedule_summary_does_not_rebuild_or_dump_table(monkeypatch
     assert "CS 310" in body["response"]
     assert "10116" in body["response"]
     assert "Weekly Schedule" not in body["response"]
-    assert "I could not find enough official evidence" not in body["response"]
+    assert localized_message("confidence.insufficient_evidence", "en") not in body["response"]

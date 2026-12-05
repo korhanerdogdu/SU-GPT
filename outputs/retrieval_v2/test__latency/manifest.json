@@ -1,0 +1,87 @@
+{
+  "benchmark": "retrieval_v2",
+  "split": "test",
+  "dataset_file": "data/benchmark/retrieval_v2_test.jsonl",
+  "dataset_sha256": "a904caf0a019cfaa1755a4b3ffd242714c7a7305ced69dd212960f6d5c59f7aa",
+  "corpus_fingerprint": "1b27093912e7a481",
+  "corpus_chunks": 38061,
+  "configs": {
+    "bm25f_meta_legacy": {
+      "name": "bm25f_meta_legacy",
+      "sparse": true,
+      "dense_key": null,
+      "rrf_k": 60,
+      "sparse_weight": 1.0,
+      "dense_weight": 1.0,
+      "candidate_depth": 200,
+      "metadata_boost": true,
+      "expansion": "none",
+      "record_policy": "legacy"
+    },
+    "bm25f_meta_qxrewrite": {
+      "name": "bm25f_meta_qxrewrite",
+      "sparse": true,
+      "dense_key": null,
+      "rrf_k": 60,
+      "sparse_weight": 1.0,
+      "dense_weight": 1.0,
+      "candidate_depth": 200,
+      "metadata_boost": true,
+      "expansion": "rewrite",
+      "record_policy": "source_aware"
+    },
+    "hybrid_e5_small_meta_k10_w11_qxrewrite": {
+      "name": "hybrid_e5_small_meta_k10_w11_qxrewrite",
+      "sparse": true,
+      "dense_key": "e5_small",
+      "rrf_k": 10,
+      "sparse_weight": 1.0,
+      "dense_weight": 1.0,
+      "candidate_depth": 200,
+      "metadata_boost": true,
+      "expansion": "rewrite",
+      "record_policy": "source_aware"
+    },
+    "hybrid_e5_small_meta_k30_w11_qxrewrite": {
+      "name": "hybrid_e5_small_meta_k30_w11_qxrewrite",
+      "sparse": true,
+      "dense_key": "e5_small",
+      "rrf_k": 30,
+      "sparse_weight": 1.0,
+      "dense_weight": 1.0,
+      "candidate_depth": 200,
+      "metadata_boost": true,
+      "expansion": "rewrite",
+      "record_policy": "source_aware"
+    }
+  },
+  "dense_caches": [
+    "e5_small__1b27093912e7a481.npy"
+  ],
+  "runner": "server/evaluation/run_retrieval_v2.py",
+  "runner_sha256": "5f0a5482db832f795a48133f8655bbd002be9e6f86bf7e09e7c9902254d0fbdc",
+  "preregistration_sha256": "1d2d4c6cba1fad23023dff58468ea609468abfef25ca8322080ee8c0bf9ad14a",
+  "git": {
+    "commit": "8fb8bdd9085f272aeee7c102141d01c882d55965",
+    "working_tree_dirty": true
+  },
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 3,
+    "mps_available": true,
+    "retrieval_lab_device": "auto"
+  },
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20261205,
+    "ci": "percentile 95%",
+    "permutation": 10000
+  },
+  "timestamp_utc": "2026-12-05T13:48:58Z",
+  "mode": "latency",
+  "latency_sample": 200,
+  "artifacts_sha256": {}
+}

@@ -1,0 +1,21 @@
+{
+  "model_key": "e5_small",
+  "model_name": "intfloat/multilingual-e5-small",
+  "corpus_fingerprint": "1b27093912e7a481",
+  "corpus_chunks": 38061,
+  "cache_file": "e5_small__1b27093912e7a481.npy",
+  "embedding_dim": 384,
+  "cache_bytes": 58461824,
+  "device": "cpu",
+  "torch_threads": 8,
+  "reused_rows": 0,
+  "encode_seconds": 461.36,
+  "wall_seconds_incl_model_load": 461.54,
+  "already_cached": false,
+  "machine": "arm64",
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "torch": "2.15.0",
+  "built_at_utc": "2026-12-05T11:16:35Z",
+  "cache_sha256": "4bee7fa9e243a984650ecf9838beead402d93bce82587a610391da826869d6e8",
+  "cache_sha256_note": "backfilled 2026-12-05 after the build (field added to build_cache.py later)"
+}

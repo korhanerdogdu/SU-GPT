@@ -31,7 +31,7 @@ from itertools import combinations
 from pathlib import Path
 
 from modules.config import DEGREE_DATA_DIR
-from modules import course_planner
+from modules import course_planner, pipeline_progress
 
 
 _SECONDARY_COMPONENTS = {"Recitation", "Laboratory", "Discussion", "Lab", "Recitation/Discussion"}
@@ -260,6 +260,7 @@ def _block_conflicts(block: Block, placed: list[Section]) -> bool:
 
 
 def build_timetable(recommended_codes: list[str], term: str | None = None) -> TimetableResult:
+    pipeline_progress.stage(pipeline_progress.SCHEDULE)
     term = term or latest_term() or "202601"
     catalog = _sections_by_course(term)
     codes = [course_planner.normalize_code(c) for c in recommended_codes if c]
@@ -334,6 +335,7 @@ def build_timetable_for_load(
     student is required to take regardless of load. They are always included in every candidate
     combination tried; only the remaining, genuinely optional courses vary.
     """
+    pipeline_progress.stage(pipeline_progress.SCHEDULE)
     codes = list(dict.fromkeys(course_planner.normalize_code(code) for code in candidate_codes if code))
     mandatory = [
         code for code in dict.fromkeys(course_planner.normalize_code(c) for c in (mandatory_codes or []) if c)
@@ -612,6 +614,7 @@ def validate_schedule_payload(payload: dict) -> dict:
     CRNs, TBA flags, and conflicts are recomputed from nested sections/meetings so clients cannot
     accidentally leave stale derived values after an edit.
     """
+    pipeline_progress.stage(pipeline_progress.SCHEDULE)
     clean = deepcopy(payload)
     term = str(clean.get("term") or "").strip()
     if not re.fullmatch(r"\d{6}", term):

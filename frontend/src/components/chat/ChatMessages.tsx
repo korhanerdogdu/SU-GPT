@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, Loader2 } from "lucide-react";
+import { LogoMark } from "@/components/brand/Logo";
+import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconFileCode, IconMinus } from "@/components/icons";
 import { Link } from "react-router-dom";
-import * as XLSX from "xlsx";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -9,6 +9,7 @@ import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { type StructuredContent, type StructuredTable } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
+import { endedUnanswered, stepLabelKey, type ProgressStep } from "@/lib/progress";
 
 export interface Message {
   id: string;
@@ -19,14 +20,24 @@ export interface Message {
   summary?: string;
   structuredContent?: StructuredContent | null;
   exportLinks?: Record<string, string>;
+  /** Live preparation steps reported by the server for this answer (absent for history). */
+  steps?: ProgressStep[];
+  /** Canonical intent of the answer (from the server's metadata). */
+  intent?: string;
+  /** The student pressed Stop before the answer was complete. */
+  stopped?: boolean;
+  /** The request ended without an answer (the content is a plain-language explanation). */
+  failed?: boolean;
 }
 
 interface ChatMessagesProps {
   messages: Message[];
   showSources: boolean;
+  /** Downloads the degree-audit workbook; offered on graduation-status answers. */
+  onExportAudit?: () => void;
 }
 
-export default function ChatMessages({ messages, showSources }: ChatMessagesProps) {
+export default function ChatMessages({ messages, showSources, onExportAudit }: ChatMessagesProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,9 +47,9 @@ export default function ChatMessages({ messages, showSources }: ChatMessagesProp
   // The empty state (centered greeting + composer + starters) is owned by ChatPage/EmptyState;
   // this component only renders once there is at least one message.
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 py-6 md:px-8 md:py-10">
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} showSources={showSources} />
+        <MessageBubble key={message.id} message={message} showSources={showSources} onExportAudit={onExportAudit} />
       ))}
       <div ref={endRef} />
     </div>
@@ -48,50 +59,102 @@ export default function ChatMessages({ messages, showSources }: ChatMessagesProp
 function MessageBubble({
   message,
   showSources,
+  onExportAudit,
 }: {
   message: Message;
   showSources: boolean;
+  onExportAudit?: () => void;
 }) {
   const isUser = message.role === "user";
   const { t } = useLocale();
+  const thinking = Boolean(message.pending && !message.content);
+  const steps = message.steps ?? [];
+  const activeStep = steps.find((step) => !step.done);
+  const unanswered = Boolean(message.stopped || message.failed || endedUnanswered(steps));
+  const offerAuditExport =
+    Boolean(onExportAudit) &&
+    !message.pending &&
+    !unanswered &&
+    message.intent === "graduation_status" &&
+    message.structuredContent?.kind === "degree_audit";
   return (
-    <div className={`flex items-end gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
-      {/* Assistant gets a fixed identity chip so a reader scanning the thread never confuses
-          "who said this" — the user's own bubbles are already anchored right, so they don't
-          need a mirrored avatar to read as theirs. */}
+    <div className={`flex animate-rise-in items-start gap-3 ${isUser ? "justify-end" : "justify-start"}`}>
+      {/* The assistant speaks with the mark; while it works, the mark turns its pages. The
+          student's own bubbles are anchored right, so they need no mirrored avatar. */}
       {!isUser && (
         <span
           aria-hidden="true"
-          className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-emphasis"
+          className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card shadow-xs ring-1 ring-border"
         >
-          <img src="/assets/small_witihoutbg.png" alt="" className="h-7 w-7 object-contain" />
+          <LogoMark className="h-6 w-6" state={message.pending ? "thinking" : "idle"} title="" />
         </span>
       )}
       <article
-        className={`min-w-0 max-w-[92%] px-4 py-3 text-sm leading-relaxed sm:max-w-[86%] ${
+        aria-busy={message.pending || undefined}
+        className={`min-w-0 text-[0.9375rem] leading-relaxed ${
           isUser
-            ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground shadow-sm"
-            : "rounded-2xl rounded-bl-md border border-border bg-card text-card-foreground shadow-sm"
+            ? "max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground shadow-sm sm:max-w-[72%]"
+            : "flex-1 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3.5 text-card-foreground shadow-xs sm:px-5"
         }`}
       >
-        {message.pending && !message.content ? (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
+        {/* Polite, out-of-band announcements: the current step while waiting, then "answer
+            ready". The streamed text itself is never put in a live region. */}
+        {!isUser && message.steps && (
+          <p role="status" aria-live="polite" className="sr-only">
+            {message.pending
+              ? activeStep
+                ? t(stepLabelKey(activeStep.stage))
+                : !message.content
+                  ? t("chat.thinking")
+                  : ""
+              : message.stopped
+                ? t("chat.stopped")
+                : unanswered
+                  ? t("chat.stepsUnanswered")
+                  : t("chat.answerReady")}
+          </p>
+        )}
+        {thinking && steps.length > 0 ? (
+          <ProgressSteps steps={steps} />
+        ) : thinking ? (
+          <div className="flex items-center gap-2.5 py-0.5 text-muted-foreground">
             <span>{t("chat.thinking")}</span>
+            <span className="thinking-dots inline-flex gap-1 text-primary-emphasis" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
           </div>
         ) : isUser ? (
           <div className="whitespace-pre-wrap">{message.content}</div>
         ) : (
           <>
+            {steps.length > 0 && <StepsDisclosure steps={steps} stopped={Boolean(message.stopped)} failed={Boolean(message.failed)} />}
+            {message.stopped && steps.length === 0 && !message.content && (
+              <p className="flex items-center gap-2 text-muted-foreground">
+                <NeutralGlyph />
+                {t("chat.stopped")}
+              </p>
+            )}
             <MarkdownMessage content={withoutEmbeddedSummary(message.content, message.summary)} />
             {message.pending && (
               <span
-                className="ml-1 inline-block h-4 w-0.5 animate-pulse rounded bg-primary align-middle"
+                className="ml-1 inline-block h-4 w-0.5 animate-pulse rounded bg-accent align-middle"
                 aria-label={t("chat.writing")}
               />
             )}
             {message.structuredContent && (
               <StructuredSections content={message.structuredContent} />
+            )}
+            {offerAuditExport && (
+              <button
+                type="button"
+                onClick={onExportAudit}
+                className="mt-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary-emphasis transition-colors hover:bg-primary-subtle"
+              >
+                <IconDownload className="h-3.5 w-3.5" />
+                {t("chat.auditExcel")}
+              </button>
             )}
             {/* Closing summary, written directly with no "Kısa Özet" heading. Export buttons live
                 on each table (top-right), never appended to the message. */}
@@ -108,14 +171,15 @@ function MessageBubble({
           message.sources &&
           message.sources.length > 0 && (
             <details className="mt-4 border-t border-border pt-3">
-              <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <summary className="inline-flex cursor-pointer items-center gap-1.5 rounded-md text-caption font-medium text-muted-foreground hover:text-foreground">
+                <IconFileCode className="h-3.5 w-3.5" />
                 {t("chat.sources", { count: message.sources.length })}
               </summary>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {message.sources.map((source, index) => (
                   <li
                     key={`${source}-${index}`}
-                    className="rounded-md border border-border bg-muted px-2 py-1 font-mono text-[11px] text-muted-foreground"
+                    className="rounded-md border border-border bg-muted px-2 py-1 font-ledger text-[11px] text-muted-foreground"
                   >
                     {source}
                   </li>
@@ -125,6 +189,88 @@ function MessageBubble({
           )}
       </article>
     </div>
+  );
+}
+
+/**
+ * The answer's preparation, as it happens: finished steps carry a check, the running step has a
+ * small turning ring and a soft shimmer. Rows rise in as the server reports them. Reduced motion
+ * stops the ring and the shimmer (global rule in index.css) and keeps every row in place.
+ */
+function ProgressSteps({ steps }: { steps: ProgressStep[] }) {
+  const { t } = useLocale();
+  return (
+    <ol aria-label={t("chat.stepsTitle")} className="space-y-2 py-0.5">
+      {steps.map((step) => (
+        <li key={step.stage} className="flex animate-rise-in items-center gap-2.5 text-[0.9375rem]">
+          <StepGlyph done={step.done} incomplete={step.incomplete} />
+          <span className={step.done ? "text-muted-foreground" : "text-shimmer font-medium"}>{t(stepLabelKey(step.stage))}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Neutral mark for a step that did not complete: no tick, no alarm colour. */
+function NeutralGlyph() {
+  return (
+    <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+      <IconMinus className="h-3 w-3" strokeWidth={2.75} />
+    </span>
+  );
+}
+
+function StepGlyph({ done, incomplete }: { done: boolean; incomplete?: boolean }) {
+  if (incomplete) return <NeutralGlyph />;
+  if (done) {
+    return (
+      <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary-subtle text-secondary-emphasis">
+        <IconCheck className="h-3 w-3" strokeWidth={2.75} />
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden="true" className="relative grid h-5 w-5 shrink-0 place-items-center">
+      <span className="absolute inset-0 animate-spin rounded-full border-2 border-primary/20 border-t-primary [animation-duration:900ms]" />
+      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+    </span>
+  );
+}
+
+/** Once the answer arrives, the steps fold into one line the student can open. The line tells
+ *  the truth about the outcome: "Prepared in N steps" only when an answer was given; otherwise
+ *  "Couldn't prepare an answer" or "Stopped", with a neutral mark instead of a tick. */
+function StepsDisclosure({ steps, stopped, failed }: { steps: ProgressStep[]; stopped: boolean; failed: boolean }) {
+  const { t } = useLocale();
+  const unanswered = stopped || failed || endedUnanswered(steps);
+  const summary = stopped
+    ? t("chat.stopped")
+    : unanswered
+      ? t("chat.stepsUnanswered")
+      : steps.length === 1
+        ? t("chat.stepsSummaryOne")
+        : t("chat.stepsSummary", { count: steps.length });
+  return (
+    <details className="group mb-3 border-b border-border pb-2.5">
+      <summary className="-mx-1 inline-flex min-h-[32px] cursor-pointer list-none items-center gap-1.5 rounded-lg px-1 text-caption font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground [&::-webkit-details-marker]:hidden">
+        {unanswered ? (
+          <IconMinus className="h-3.5 w-3.5" strokeWidth={2.5} />
+        ) : (
+          <IconCheck className="h-3.5 w-3.5 text-secondary-emphasis" strokeWidth={2.5} />
+        )}
+        {summary}
+        <IconChevronDown className="h-3.5 w-3.5 transition-transform duration-base ease-standard group-open:rotate-180" />
+      </summary>
+      <ol aria-label={t("chat.stepsTitle")} className="mt-2 space-y-1.5 pb-0.5">
+        {steps.map((step) => (
+          <li key={step.stage} className="flex items-center gap-2.5 text-body-sm text-muted-foreground">
+            <StepGlyph done incomplete={step.incomplete} />
+            {t(stepLabelKey(step.stage))}
+            {step.incomplete && <span className="sr-only">({t("chat.stepIncomplete")})</span>}
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -173,9 +319,10 @@ function StructuredSections({ content }: { content: StructuredContent }) {
       {content.kind === "course_schedule" && (
         <Link
           to="/schedule"
-          className="inline-flex items-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          className="group inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-[background-color,transform] hover:bg-blue-600 active:scale-[0.98]"
         >
           {t("chat.scheduleOpen")}
+          <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
     </div>
@@ -200,12 +347,12 @@ function CopyCrns({ crns }: { crns: string[] }) {
       <button
         type="button"
         onClick={copy}
-        className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-primary-emphasis hover:bg-muted"
+        className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-primary-emphasis transition-colors hover:bg-primary-subtle"
       >
-        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+        {copied ? <IconCheck className="h-3.5 w-3.5" /> : <IconCopy className="h-3.5 w-3.5" />}
         {copied ? t("chat.copied") : t("chat.copyCrns")}
       </button>
-      <span className="font-mono text-[11px] text-muted-foreground">{crns.join(" ")}</span>
+      <span className="font-ledger text-[11px] text-muted-foreground">{crns.join(" ")}</span>
     </div>
   );
 }
@@ -229,7 +376,9 @@ function StructuredTableView({ table }: { table: StructuredTable }) {
     URL.revokeObjectURL(url);
   }
 
-  function downloadXlsx() {
+  async function downloadXlsx() {
+    // The spreadsheet writer is ~400 KB; load it only when someone actually exports.
+    const XLSX = await import("xlsx");
     const header = table.columns.map((column) => column.label);
     const body = table.rows.map((row) =>
       table.columns.map((column) => row[column.key] ?? ""),
@@ -246,32 +395,32 @@ function StructuredTableView({ table }: { table: StructuredTable }) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="font-semibold text-foreground">{table.title}</h3>
+        <h3 className="text-title text-foreground">{table.title}</h3>
         {table.exportable && (
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={downloadCsv}
-              className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <Download className="h-3.5 w-3.5" /> CSV
+              <IconDownload className="h-3.5 w-3.5" /> CSV
             </button>
             <button
               type="button"
-              onClick={downloadXlsx}
-              className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+              onClick={() => void downloadXlsx()}
+              className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
-              <Download className="h-3.5 w-3.5" /> Excel
+              <IconDownload className="h-3.5 w-3.5" /> Excel
             </button>
           </div>
         )}
       </div>
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="bg-muted">
+      <div className="overflow-x-auto rounded-xl border border-border">
+        <table className="w-full border-collapse text-left text-xs tabular">
+          <thead className="bg-muted/70">
             <tr>
               {table.columns.map((column) => (
-                <th key={column.key} className="whitespace-nowrap px-3 py-2 font-semibold">
+                <th key={column.key} className="whitespace-nowrap px-3 py-2.5 text-caption font-semibold text-muted-foreground">
                   {column.label}
                 </th>
               ))}
@@ -279,7 +428,7 @@ function StructuredTableView({ table }: { table: StructuredTable }) {
           </thead>
           <tbody>
             {table.rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-t border-border">
+              <tr key={rowIndex} className="border-t border-border transition-colors hover:bg-muted/40">
                 {table.columns.map((column) => (
                   <td key={column.key} className="px-3 py-2 align-top">
                     {row[column.key] ?? "—"}
@@ -302,22 +451,27 @@ function MarkdownMessage({ content }: { content: string }) {
         rehypePlugins={[rehypeKatex]}
         components={{
           h2: ({ children }) => (
-            <h2 className="mt-5 border-t border-border pt-4 text-base font-semibold text-primary-emphasis">
+            <h2 className="mt-5 border-t border-border pt-4 font-display text-title text-foreground">
               {children}
             </h2>
           ),
-          h3: ({ children }) => <h3 className="mt-3 font-semibold">{children}</h3>,
+          h3: ({ children }) => <h3 className="mt-3 font-display font-semibold">{children}</h3>,
+          a: ({ children, href }) => (
+            <a href={href} target="_blank" rel="noreferrer" className="font-medium text-primary-emphasis underline decoration-primary/30 underline-offset-4 hover:decoration-primary">
+              {children}
+            </a>
+          ),
           p: ({ children }) => <p className="leading-relaxed">{children}</p>,
           strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
           ul: ({ children }) => <ul className="ml-5 list-disc space-y-1">{children}</ul>,
           ol: ({ children }) => <ol className="ml-5 list-decimal space-y-1">{children}</ol>,
           li: ({ children }) => <li className="pl-1">{children}</li>,
           table: ({ children }) => (
-            <div className="my-3 overflow-x-auto rounded-lg border border-border">
+            <div className="my-3 overflow-x-auto rounded-xl border border-border">
               <table className="w-full border-collapse text-xs">{children}</table>
             </div>
           ),
-          thead: ({ children }) => <thead className="bg-muted">{children}</thead>,
+          thead: ({ children }) => <thead className="bg-muted/70">{children}</thead>,
           th: ({ children }) => <th className="px-3 py-2 text-left font-semibold">{children}</th>,
           td: ({ children }) => <td className="border-t border-border px-3 py-2">{children}</td>,
           code: ({ children }) => (

@@ -148,6 +148,23 @@ export interface AuthResponse {
   expires_at: number;
 }
 
+export interface ContinueResponse extends AuthResponse {
+  /** True when this request created the account (first visit). */
+  created: boolean;
+}
+
+/** A refusal from `/auth/continue`: `code` is the server's `auth.*` key, `message` is localised. */
+export class AccountError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "AccountError";
+  }
+}
+
 export interface Course {
   id: string;
   code: string;
@@ -352,10 +369,45 @@ export async function askQuestion(
   return parseJsonOrThrow<AskResponse>(res);
 }
 
+/** Pipeline stages the server reports on `/ask/stream` while it prepares an answer
+ *  (server/modules/pipeline_progress.py). Real progress, never model reasoning. */
+export const PROGRESS_STAGES = [
+  "understand", "profile", "credits", "plan", "schedule", "gpa", "major", "search", "rank", "write", "check",
+] as const;
+export type ProgressStage = (typeof PROGRESS_STAGES)[number];
+/** `incomplete` (additive) closes the step that was running when the question was not answered. */
+export type ProgressState = "active" | "done" | "incomplete";
+const PROGRESS_STATES: readonly string[] = ["active", "done", "incomplete"];
+
+/** Why a streamed question ended without an answer, in terms the chat can phrase for a student.
+ *  `limit`: the daily/minute allowance (the server's own localized message is kept); `busy`: the
+ *  service is overloaded; `failed`: anything else. Never carries status codes into the UI. */
+export class AskStreamError extends Error {
+  constructor(
+    readonly kind: "limit" | "busy" | "failed",
+    message = "",
+  ) {
+    super(message);
+    this.name = "AskStreamError";
+  }
+}
+
+function isProgressStage(value: unknown): value is ProgressStage {
+  return typeof value === "string" && (PROGRESS_STAGES as readonly string[]).includes(value);
+}
+
 export async function askQuestionStream(
   question: string,
   onToken: (token: string) => void,
-  options: { mode?: RetrievalMode; topK?: number; promptStrategy?: string } = {},
+  options: {
+    mode?: RetrievalMode;
+    topK?: number;
+    promptStrategy?: string;
+    /** Called for every stage start (`active`) and end (`done` / `incomplete`), in order. */
+    onStatus?: (stage: ProgressStage, state: ProgressState) => void;
+    /** Aborting closes the connection; the server stops preparing the answer (Stop button). */
+    signal?: AbortSignal;
+  } = {},
 ): Promise<AskResponse> {
   const form = new FormData();
   form.append("question", question);
@@ -377,10 +429,15 @@ export async function askQuestionStream(
     method: "POST",
     headers: authHeaders(),
     body: form,
+    signal: options.signal,
   });
   if (!res.ok || !res.body) {
-    await res.text().catch(() => "");
-    throw new Error(translate(getStoredLocale(), "errors.http", { status: res.status }));
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    if (res.status === 429) {
+      // The allowance message is the server's localized, student-facing text.
+      throw new AskStreamError("limit", typeof body?.detail === "string" ? body.detail : "");
+    }
+    throw new AskStreamError(res.status === 503 ? "busy" : "failed");
   }
 
   const reader = res.body.getReader();
@@ -397,14 +454,28 @@ export async function askQuestionStream(
     for (const line of lines) {
       if (!line.trim()) continue;
       const event = JSON.parse(line) as {
-        type: "metadata" | "token" | "done";
+        type: "status" | "metadata" | "token" | "done" | "error";
         data?: Omit<AskResponse, "response">;
         text?: string;
+        stage?: string;
+        state?: string;
+        code?: string;
       };
+      if (event.type === "status") {
+        // Unknown stages (a newer server) are ignored rather than shown without a label.
+        if (isProgressStage(event.stage) && typeof event.state === "string" && PROGRESS_STATES.includes(event.state)) {
+          options.onStatus?.(event.stage, event.state as ProgressState);
+        }
+      }
       if (event.type === "metadata" && event.data) metadata = event.data;
       if (event.type === "token" && event.text) {
         response += event.text;
         onToken(event.text);
+      }
+      if (event.type === "error" && event.code && event.code !== "stream_deadline") {
+        // The pipeline failed after the stream had started; `stream_deadline` keeps what arrived.
+        const status = Number(/^http_(\d{3})$/.exec(event.code)?.[1] ?? 500);
+        throw new AskStreamError(status === 429 || status === 503 ? "busy" : "failed");
       }
     }
     if (done) break;
@@ -467,6 +538,33 @@ export async function login(username: string, password: string): Promise<AuthRes
     body: JSON.stringify({ username, password }),
   });
   return parseJsonOrThrow<AuthResponse>(res);
+}
+
+/** One step for sign-in and sign-up: the server signs in an existing account or creates one. */
+export async function continueWithEmail(
+  identifier: string,
+  password: string,
+  language: "tr" | "en",
+): Promise<ContinueResponse> {
+  const res = await fetch(`${API_URL}/auth/continue`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ identifier, password, language }),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    const detail = body?.detail;
+    if (detail && typeof detail === "object" && "code" in detail && "message" in detail) {
+      const { code, message } = detail as { code: string; message: string };
+      throw new AccountError(code, message, res.status);
+    }
+    const fallback =
+      typeof detail === "string" && res.status === 429
+        ? detail
+        : translate(language, "login.genericError");
+    throw new AccountError(res.status === 429 ? "rate_limited" : "unknown", fallback, res.status);
+  }
+  return res.json() as Promise<ContinueResponse>;
 }
 
 export async function fetchCourses(search = ""): Promise<Course[]> {

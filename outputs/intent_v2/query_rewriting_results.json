@@ -1,0 +1,3179 @@
+{
+  "classifiers": [
+    "intent_v2",
+    "shipped"
+  ],
+  "arms": [
+    "raw",
+    "resolve_reference",
+    "deterministic",
+    "deterministic+reference",
+    "llm",
+    "gold"
+  ],
+  "llm_calls_used_total": 191,
+  "sets": {
+    "development": {
+      "path": "data/benchmark/intent_v2/followups_v1.jsonl",
+      "sha256": "d7269290b6668331b00e8cce1fa27f453028488ac9c4660d328f21b31a5e7caa",
+      "rows": 48,
+      "kinds": {
+        "anaphora": 17,
+        "continuation": 10,
+        "control_standalone": 4,
+        "control_topic_shift": 6,
+        "no_context": 2,
+        "substitution": 9
+      },
+      "deterministic_rules_fired": {
+        "ellipsis": 14,
+        "anaphora": 13,
+        "substitution": 9,
+        "topic_shift": 7,
+        "standalone": 2,
+        "no_context": 2,
+        "unchanged": 1
+      },
+      "llm_arm_status": "complete",
+      "llm_arm_rows": 46,
+      "arms": {
+        "raw": {
+          "rows": 48,
+          "bm25_hit@1": {
+            "value": 0.2895,
+            "n": 38
+          },
+          "course_id_exact": {
+            "value": 0.4375,
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.0833,
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.1042,
+            "n": 48
+          },
+          "language_kept": {
+            "value": 1.0,
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.7292,
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.7708,
+            "n": 48
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 12
+          }
+        },
+        "resolve_reference": {
+          "rows": 48,
+          "bm25_hit@1": {
+            "value": 0.5526,
+            "n": 38
+          },
+          "course_id_exact": {
+            "value": 0.6667,
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.1875,
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.2083,
+            "n": 48
+          },
+          "language_kept": {
+            "value": 0.9167,
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.8542,
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.8542,
+            "n": 48
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 12
+          }
+        },
+        "deterministic": {
+          "rows": 48,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 38
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.2708,
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.2708,
+            "n": 48
+          },
+          "language_kept": {
+            "value": 0.9792,
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.9792,
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.9167,
+            "n": 48
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 12
+          }
+        },
+        "deterministic+reference": {
+          "rows": 48,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 38
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.2708,
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.2708,
+            "n": 48
+          },
+          "language_kept": {
+            "value": 0.9792,
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.9792,
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.875,
+            "n": 48
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 12
+          }
+        },
+        "llm": {
+          "rows": 46,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 38
+          },
+          "course_id_exact": {
+            "value": 0.8913,
+            "n": 46
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.3043,
+            "n": 46
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.3478,
+            "n": 46
+          },
+          "language_kept": {
+            "value": 0.9783,
+            "n": 46
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.9348,
+            "n": 46
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.8261,
+            "n": 46
+          },
+          "stale_injection": {
+            "value": 0.4,
+            "n": 10
+          }
+        },
+        "gold": {
+          "rows": 48,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 38
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.2917,
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.3125,
+            "n": 48
+          },
+          "language_kept": {
+            "value": 0.9792,
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.9792,
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.8958,
+            "n": 48
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 12
+          }
+        }
+      },
+      "paired_deterministic_minus": {
+        "raw": {
+          "bm25_hit@1": {
+            "diff": 0.7105,
+            "ci95": [
+              0.5789,
+              0.8421
+            ],
+            "n": 38
+          },
+          "course_id_exact": {
+            "diff": 0.5625,
+            "ci95": [
+              0.4375,
+              0.7083
+            ],
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": 0.1875,
+            "ci95": [
+              0.0625,
+              0.3125
+            ],
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "diff": 0.1667,
+            "ci95": [
+              0.0417,
+              0.2917
+            ],
+            "n": 48
+          },
+          "language_kept": {
+            "diff": -0.0208,
+            "ci95": [
+              -0.0625,
+              0.0
+            ],
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": 0.25,
+            "ci95": [
+              0.125,
+              0.375
+            ],
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.1458,
+            "ci95": [
+              0.0625,
+              0.25
+            ],
+            "n": 48
+          },
+          "stale_injection": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 12
+          }
+        },
+        "resolve_reference": {
+          "bm25_hit@1": {
+            "diff": 0.4474,
+            "ci95": [
+              0.2895,
+              0.6053
+            ],
+            "n": 38
+          },
+          "course_id_exact": {
+            "diff": 0.3333,
+            "ci95": [
+              0.2083,
+              0.4792
+            ],
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": 0.0833,
+            "ci95": [
+              0.0,
+              0.1875
+            ],
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "diff": 0.0625,
+            "ci95": [
+              -0.0417,
+              0.1667
+            ],
+            "n": 48
+          },
+          "language_kept": {
+            "diff": 0.0625,
+            "ci95": [
+              -0.0208,
+              0.1667
+            ],
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": 0.125,
+            "ci95": [
+              0.0417,
+              0.2292
+            ],
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.0625,
+            "ci95": [
+              0.0,
+              0.1458
+            ],
+            "n": 48
+          },
+          "stale_injection": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 12
+          }
+        },
+        "deterministic+reference": {
+          "bm25_hit@1": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 38
+          },
+          "course_id_exact": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 48
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 48
+          },
+          "deterministic_answer[shipped]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 48
+          },
+          "language_kept": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 48
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 48
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.0417,
+            "ci95": [
+              0.0,
+              0.1042
+            ],
+            "n": 48
+          },
+          "stale_injection": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 12
+          }
+        },
+        "llm": {
+          "bm25_hit@1": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 38
+          },
+          "course_id_exact": {
+            "diff": 0.1087,
+            "ci95": [
+              0.0217,
+              0.1957
+            ],
+            "n": 46
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": -0.0217,
+            "ci95": [
+              -0.0652,
+              0.0
+            ],
+            "n": 46
+          },
+          "deterministic_answer[shipped]": {
+            "diff": -0.0652,
+            "ci95": [
+              -0.1522,
+              0.0
+            ],
+            "n": 46
+          },
+          "language_kept": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 46
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": 0.0435,
+            "ci95": [
+              -0.0435,
+              0.1304
+            ],
+            "n": 46
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.087,
+            "ci95": [
+              0.0217,
+              0.1739
+            ],
+            "n": 46
+          },
+          "stale_injection": {
+            "diff": -0.4,
+            "ci95": [
+              -0.7,
+              -0.1
+            ],
+            "n": 10
+          }
+        }
+      },
+      "row_decisions": {
+        "resolve_reference": {
+          "fu01": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu02": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu03": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu04": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu05": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu06": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu07": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu08": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu09": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu10": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu11": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu12": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu13": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu14": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu15": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu16": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu17": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu18": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu19": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu20": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu21": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu22": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu23": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu24": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu25": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu26": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu27": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu28": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu29": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu30": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu31": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu32": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu33": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu34": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu35": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu36": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu37": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu38": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu39": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu40": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu41": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu42": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu43": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu44": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu45": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu46": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": false,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu47": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu48": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          }
+        },
+        "deterministic": {
+          "fu01": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu02": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu03": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu04": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu05": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu06": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu07": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu08": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu09": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu10": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu11": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu12": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu13": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu14": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu15": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu16": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu17": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu18": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu19": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu20": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu21": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu22": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu23": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu24": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu25": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu26": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu27": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu28": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu29": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu30": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu31": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu32": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu33": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu34": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu35": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu36": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu37": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu38": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu39": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu40": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu41": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu42": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu43": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu44": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu45": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu46": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu47": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu48": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          }
+        },
+        "llm": {
+          "fu01": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu02": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu03": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu04": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu05": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu06": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu07": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu08": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu09": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu10": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu11": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu12": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu13": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu14": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu15": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu16": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu17": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu18": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu19": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu20": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu21": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu22": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu23": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu24": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu25": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu26": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu27": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu28": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu29": {
+            "course_id_exact": false,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu30": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu31": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu32": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu33": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu34": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu35": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu36": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu37": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu38": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu39": null,
+          "fu40": null,
+          "fu41": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu42": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "fu43": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu44": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu45": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu46": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu47": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "fu48": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          }
+        }
+      }
+    },
+    "holdout": {
+      "path": "data/benchmark/intent_v2/followups_holdout_v1.jsonl",
+      "sha256": "c972daf9dcce2c570934fa362755b66301ba7d24b9bde74a4f61d8fd4e595b82",
+      "rows": 27,
+      "kinds": {
+        "anaphora": 12,
+        "control_standalone": 2,
+        "control_topic_shift": 11,
+        "substitution": 2
+      },
+      "deterministic_rules_fired": {
+        "anaphora": 12,
+        "standalone": 4,
+        "topic_shift": 9,
+        "unchanged": 2
+      },
+      "llm_arm_status": "blocked:DailyCapReached",
+      "llm_arm_rows": 24,
+      "arms": {
+        "raw": {
+          "rows": 27,
+          "bm25_hit@1": {
+            "value": 0.25,
+            "n": 16
+          },
+          "course_id_exact": {
+            "value": 0.5556,
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.1111,
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.1111,
+            "n": 27
+          },
+          "language_kept": {
+            "value": 1.0,
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.6667,
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.5185,
+            "n": 27
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 13
+          }
+        },
+        "resolve_reference": {
+          "rows": 27,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 16
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "language_kept": {
+            "value": 0.8889,
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.7037,
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.6296,
+            "n": 27
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 13
+          }
+        },
+        "deterministic": {
+          "rows": 27,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 16
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "language_kept": {
+            "value": 1.0,
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.5926,
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.6296,
+            "n": 27
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 13
+          }
+        },
+        "deterministic+reference": {
+          "rows": 27,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 16
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "language_kept": {
+            "value": 1.0,
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.5926,
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.6296,
+            "n": 27
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 13
+          }
+        },
+        "llm": {
+          "rows": 24,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 16
+          },
+          "course_id_exact": {
+            "value": 0.75,
+            "n": 24
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.2917,
+            "n": 24
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.2917,
+            "n": 24
+          },
+          "language_kept": {
+            "value": 1.0,
+            "n": 24
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.5417,
+            "n": 24
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.5833,
+            "n": 24
+          },
+          "stale_injection": {
+            "value": 0.6,
+            "n": 10
+          }
+        },
+        "gold": {
+          "rows": 27,
+          "bm25_hit@1": {
+            "value": 1.0,
+            "n": 16
+          },
+          "course_id_exact": {
+            "value": 1.0,
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "value": 0.1481,
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "value": 0.1852,
+            "n": 27
+          },
+          "language_kept": {
+            "value": 1.0,
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "value": 0.6667,
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "value": 0.6296,
+            "n": 27
+          },
+          "stale_injection": {
+            "value": 0.0,
+            "n": 13
+          }
+        }
+      },
+      "paired_deterministic_minus": {
+        "raw": {
+          "bm25_hit@1": {
+            "diff": 0.75,
+            "ci95": [
+              0.5625,
+              0.9375
+            ],
+            "n": 16
+          },
+          "course_id_exact": {
+            "diff": 0.4444,
+            "ci95": [
+              0.2593,
+              0.6296
+            ],
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": 0.037,
+            "ci95": [
+              0.0,
+              0.1111
+            ],
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "diff": 0.037,
+            "ci95": [
+              0.0,
+              0.1111
+            ],
+            "n": 27
+          },
+          "language_kept": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": -0.0741,
+            "ci95": [
+              -0.2222,
+              0.037
+            ],
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.1111,
+            "ci95": [
+              0.0,
+              0.2222
+            ],
+            "n": 27
+          },
+          "stale_injection": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 13
+          }
+        },
+        "resolve_reference": {
+          "bm25_hit@1": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 16
+          },
+          "course_id_exact": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "language_kept": {
+            "diff": 0.1111,
+            "ci95": [
+              0.0,
+              0.2222
+            ],
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": -0.1111,
+            "ci95": [
+              -0.2222,
+              0.0
+            ],
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "stale_injection": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 13
+          }
+        },
+        "deterministic+reference": {
+          "bm25_hit@1": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 16
+          },
+          "course_id_exact": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "deterministic_answer[shipped]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "language_kept": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 27
+          },
+          "stale_injection": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 13
+          }
+        },
+        "llm": {
+          "bm25_hit@1": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 16
+          },
+          "course_id_exact": {
+            "diff": 0.25,
+            "ci95": [
+              0.0833,
+              0.4167
+            ],
+            "n": 24
+          },
+          "deterministic_answer[intent_v2]": {
+            "diff": -0.125,
+            "ci95": [
+              -0.25,
+              0.0
+            ],
+            "n": 24
+          },
+          "deterministic_answer[shipped]": {
+            "diff": -0.125,
+            "ci95": [
+              -0.25,
+              0.0
+            ],
+            "n": 24
+          },
+          "language_kept": {
+            "diff": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "n": 24
+          },
+          "route_accuracy[intent_v2]": {
+            "diff": 0.0,
+            "ci95": [
+              -0.125,
+              0.125
+            ],
+            "n": 24
+          },
+          "route_accuracy[shipped]": {
+            "diff": 0.0417,
+            "ci95": [
+              0.0,
+              0.125
+            ],
+            "n": 24
+          },
+          "stale_injection": {
+            "diff": -0.6,
+            "ci95": [
+              -0.9,
+              -0.3
+            ],
+            "n": 10
+          }
+        }
+      },
+      "row_decisions": {
+        "resolve_reference": {
+          "h01": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h02": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h03": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h04": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h05": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h06": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": false,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h07": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h08": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h09": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h10": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h11": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h12": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h13": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h14": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h15": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h16": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h17": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h18": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h19": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h20": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h21": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h22": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h23": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h24": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h25": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h26": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h27": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          }
+        },
+        "deterministic": {
+          "h01": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h02": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h03": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h04": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h05": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h06": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h07": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h08": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h09": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h10": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h11": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h12": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h13": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h14": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h15": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h16": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h17": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h18": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h19": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h20": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h21": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h22": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h23": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h24": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h25": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h26": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h27": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          }
+        },
+        "llm": {
+          "h01": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h02": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h03": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h04": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h05": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h06": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h07": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h08": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h09": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h10": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h11": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h12": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h13": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h14": {
+            "course_id_exact": true,
+            "stale_injection": null,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h15": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h16": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h17": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h18": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h19": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h20": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h21": {
+            "course_id_exact": false,
+            "stale_injection": true,
+            "language_kept": true,
+            "bm25_hit@1": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": true,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": true
+          },
+          "h22": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": true,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h23": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": true,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h24": {
+            "course_id_exact": true,
+            "stale_injection": false,
+            "language_kept": true,
+            "route_accuracy[shipped]": false,
+            "deterministic_answer[shipped]": false,
+            "route_accuracy[intent_v2]": false,
+            "deterministic_answer[intent_v2]": false
+          },
+          "h25": null,
+          "h26": null,
+          "h27": null
+        }
+      }
+    }
+  }
+}

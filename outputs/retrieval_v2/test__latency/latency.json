@@ -1,0 +1,45 @@
+{
+  "latency": {
+    "bm25f_meta_legacy": {
+      "n": 200,
+      "p50_ms": 16.94995850016312,
+      "p95_ms": 113.19333569981609,
+      "mean_ms": 38.39789251499951,
+      "sparse_p95_ms": 112.75648540017755,
+      "dense_p95_ms": 0.0008330498530995101
+    },
+    "bm25f_meta_qxrewrite": {
+      "n": 200,
+      "p50_ms": 19.957041999759895,
+      "p95_ms": 117.48315974987234,
+      "mean_ms": 44.90717066499201,
+      "sparse_p95_ms": 116.61737704998812,
+      "dense_p95_ms": 0.0007521002316934747
+    },
+    "hybrid_e5_small_meta_k10_w11_qxrewrite": {
+      "n": 200,
+      "p50_ms": 36.98018749992116,
+      "p95_ms": 135.3704660497442,
+      "mean_ms": 62.45899934000818,
+      "sparse_p95_ms": 117.83667949973731,
+      "dense_p95_ms": 16.7672315499658
+    },
+    "hybrid_e5_small_meta_k30_w11_qxrewrite": {
+      "n": 200,
+      "p50_ms": 35.53404149988637,
+      "p95_ms": 134.59019345027627,
+      "mean_ms": 60.5684281499839,
+      "sparse_p95_ms": 117.99789789979512,
+      "dense_p95_ms": 15.983760749759313
+    }
+  },
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 3,
+    "mps_available": true,
+    "retrieval_lab_device": "auto"
+  }
+}

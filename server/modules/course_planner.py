@@ -34,7 +34,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from modules.config import DEGREE_DATA_DIR
-from modules import degree_audit
+from modules import degree_audit, pipeline_progress
 
 
 # ---------------------------------------------------------------------------------------------
@@ -463,6 +463,7 @@ def build_plan(program: str, term: str | None, completed_codes: list[str],
     so they cannot accidentally satisfy prerequisites or choice groups; they are simply removed
     from every candidate stream before selection.
     """
+    pipeline_progress.stage(pipeline_progress.PLAN)
     program = (program or "").strip().upper()
     excluded = {normalize_code(c) for c in (excluded_codes or []) if normalize_code(c)}
     a = analyze(program, completed_codes, term, academic_year)
@@ -878,6 +879,7 @@ def build_context(
     With a curriculum term this mirrors the deterministic plan; without one it degrades to
     University-course debt + interest gating only.
     """
+    pipeline_progress.stage(pipeline_progress.PLAN)
     plan = build_plan(
         program,
         term,
@@ -929,5 +931,6 @@ def build_context(
 def missing_university_courses(program: str, completed_codes: list[str]) -> list[str]:
     """Canonical 'CODE — Name' list of still-missing first-year University Courses (for the
     'kalan üniversite derslerim neler?' follow-up)."""
+    pipeline_progress.stage(pipeline_progress.PLAN)
     a = analyze(program, completed_codes)
     return [_fmt(c) for c in (a.missing_university_sem1 + a.missing_university_sem2)]

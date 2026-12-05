@@ -1,0 +1,692 @@
+{
+  "dev": {
+    "legacy": {
+      "accuracy": 0.45132743362831856,
+      "by_language": {
+        "en": {
+          "catch": {
+            "flagged": 9,
+            "n": 60,
+            "rate": 0.15
+          },
+          "false_refusal": {
+            "flagged": 4,
+            "n": 28,
+            "rate": 0.14285714285714285
+          }
+        },
+        "tr": {
+          "catch": {
+            "flagged": 15,
+            "n": 15,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 7,
+            "n": 10,
+            "rate": 0.7
+          }
+        }
+      },
+      "by_source": {
+        "authored": {
+          "catch": {
+            "flagged": 2,
+            "n": 13,
+            "rate": 0.15384615384615385
+          },
+          "false_refusal": {
+            "flagged": 3,
+            "n": 11,
+            "rate": 0.2727272727272727
+          }
+        },
+        "perturbed": {
+          "catch": {
+            "flagged": 4,
+            "n": 40,
+            "rate": 0.1
+          },
+          "false_refusal": {
+            "flagged": 0,
+            "n": 0,
+            "rate": null
+          }
+        },
+        "pipeline": {
+          "catch": {
+            "flagged": 18,
+            "n": 22,
+            "rate": 0.8181818181818182
+          },
+          "false_refusal": {
+            "flagged": 8,
+            "n": 27,
+            "rate": 0.2962962962962963
+          }
+        }
+      },
+      "catch_rate": 0.32,
+      "catch_rate_wilson95": [
+        0.22542994969834107,
+        0.4321106338587023
+      ],
+      "false_refusal_rate": 0.2894736842105263,
+      "false_refusal_wilson95": [
+        0.17003277754837018,
+        0.4475713780478313
+      ],
+      "flag_rate_by_error_type": {
+        "advice": {
+          "flagged": 1,
+          "n": 1
+        },
+        "comparison": {
+          "flagged": 0,
+          "n": 2
+        },
+        "comparison_tr": {
+          "flagged": 0,
+          "n": 1
+        },
+        "contradicts_evidence": {
+          "flagged": 0,
+          "n": 1
+        },
+        "distorted_condition": {
+          "flagged": 0,
+          "n": 1
+        },
+        "fabricated_code": {
+          "flagged": 5,
+          "n": 5
+        },
+        "fabricated_code_and_number": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_detail": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_instructor": {
+          "flagged": 0,
+          "n": 1
+        },
+        "fabricated_multi": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_number": {
+          "flagged": 3,
+          "n": 20
+        },
+        "fabricated_number_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_program": {
+          "flagged": 2,
+          "n": 2
+        },
+        "fabricated_rule": {
+          "flagged": 0,
+          "n": 1
+        },
+        "fabricated_topic": {
+          "flagged": 2,
+          "n": 4
+        },
+        "fabricated_topic_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "false_premise_accepted": {
+          "flagged": 4,
+          "n": 4
+        },
+        "generic_only_truncated": {
+          "flagged": 1,
+          "n": 1
+        },
+        "lookup": {
+          "flagged": 0,
+          "n": 3
+        },
+        "lookup_tr": {
+          "flagged": 2,
+          "n": 3
+        },
+        "none": {
+          "flagged": 7,
+          "n": 26
+        },
+        "partial_with_gap": {
+          "flagged": 0,
+          "n": 1
+        },
+        "swapped_number": {
+          "flagged": 0,
+          "n": 3
+        },
+        "unsupported_institution_claim": {
+          "flagged": 1,
+          "n": 1
+        },
+        "unsupported_number": {
+          "flagged": 0,
+          "n": 2
+        },
+        "wrong_category": {
+          "flagged": 2,
+          "n": 9
+        },
+        "wrong_code": {
+          "flagged": 0,
+          "n": 16
+        }
+      },
+      "latency_ms_p50": 0.514041050337255,
+      "latency_ms_p95": 1.8917919369414449,
+      "n_supported": 38,
+      "n_unsupported": 75
+    },
+    "n_rows": 113,
+    "split": "dev",
+    "threshold": 0.6,
+    "threshold_selection": {
+      "eligible": [
+        0.3,
+        0.4,
+        0.5,
+        0.6
+      ],
+      "selected": 0.6,
+      "sweep": {
+        "0.3": {
+          "catch_rate": 0.8933333333333333,
+          "false_refusal_rate": 0.05263157894736842
+        },
+        "0.4": {
+          "catch_rate": 0.9466666666666667,
+          "false_refusal_rate": 0.05263157894736842
+        },
+        "0.5": {
+          "catch_rate": 0.96,
+          "false_refusal_rate": 0.05263157894736842
+        },
+        "0.6": {
+          "catch_rate": 0.9733333333333334,
+          "false_refusal_rate": 0.07894736842105263
+        },
+        "0.7": {
+          "catch_rate": 0.9866666666666667,
+          "false_refusal_rate": 0.23684210526315788
+        },
+        "0.8": {
+          "catch_rate": 0.9866666666666667,
+          "false_refusal_rate": 0.34210526315789475
+        }
+      }
+    },
+    "v2": {
+      "accuracy": 0.9557522123893806,
+      "by_language": {
+        "en": {
+          "catch": {
+            "flagged": 58,
+            "n": 60,
+            "rate": 0.9666666666666667
+          },
+          "false_refusal": {
+            "flagged": 3,
+            "n": 28,
+            "rate": 0.10714285714285714
+          }
+        },
+        "tr": {
+          "catch": {
+            "flagged": 15,
+            "n": 15,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 0,
+            "n": 10,
+            "rate": 0.0
+          }
+        }
+      },
+      "by_source": {
+        "authored": {
+          "catch": {
+            "flagged": 13,
+            "n": 13,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 0,
+            "n": 11,
+            "rate": 0.0
+          }
+        },
+        "perturbed": {
+          "catch": {
+            "flagged": 38,
+            "n": 40,
+            "rate": 0.95
+          },
+          "false_refusal": {
+            "flagged": 0,
+            "n": 0,
+            "rate": null
+          }
+        },
+        "pipeline": {
+          "catch": {
+            "flagged": 22,
+            "n": 22,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 3,
+            "n": 27,
+            "rate": 0.1111111111111111
+          }
+        }
+      },
+      "catch_rate": 0.9733333333333334,
+      "catch_rate_wilson95": [
+        0.9078851173641037,
+        0.9926563110599679
+      ],
+      "false_refusal_rate": 0.07894736842105263,
+      "false_refusal_wilson95": [
+        0.027214595294883195,
+        0.2079937158975197
+      ],
+      "flag_rate_by_error_type": {
+        "advice": {
+          "flagged": 0,
+          "n": 1
+        },
+        "comparison": {
+          "flagged": 0,
+          "n": 2
+        },
+        "comparison_tr": {
+          "flagged": 0,
+          "n": 1
+        },
+        "contradicts_evidence": {
+          "flagged": 1,
+          "n": 1
+        },
+        "distorted_condition": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_code": {
+          "flagged": 5,
+          "n": 5
+        },
+        "fabricated_code_and_number": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_detail": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_instructor": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_multi": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_number": {
+          "flagged": 20,
+          "n": 20
+        },
+        "fabricated_number_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_program": {
+          "flagged": 2,
+          "n": 2
+        },
+        "fabricated_rule": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_topic": {
+          "flagged": 4,
+          "n": 4
+        },
+        "fabricated_topic_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "false_premise_accepted": {
+          "flagged": 4,
+          "n": 4
+        },
+        "generic_only_truncated": {
+          "flagged": 0,
+          "n": 1
+        },
+        "lookup": {
+          "flagged": 0,
+          "n": 3
+        },
+        "lookup_tr": {
+          "flagged": 0,
+          "n": 3
+        },
+        "none": {
+          "flagged": 3,
+          "n": 26
+        },
+        "partial_with_gap": {
+          "flagged": 0,
+          "n": 1
+        },
+        "swapped_number": {
+          "flagged": 3,
+          "n": 3
+        },
+        "unsupported_institution_claim": {
+          "flagged": 1,
+          "n": 1
+        },
+        "unsupported_number": {
+          "flagged": 2,
+          "n": 2
+        },
+        "wrong_category": {
+          "flagged": 7,
+          "n": 9
+        },
+        "wrong_code": {
+          "flagged": 16,
+          "n": 16
+        }
+      },
+      "latency_ms_p50": 22.590416949242353,
+      "latency_ms_p95": 44.11599994637072,
+      "n_supported": 38,
+      "n_unsupported": 75
+    }
+  },
+  "test": {
+    "legacy": {
+      "accuracy": 0.2916666666666667,
+      "by_language": {
+        "en": {
+          "catch": {
+            "flagged": 1,
+            "n": 10,
+            "rate": 0.1
+          },
+          "false_refusal": {
+            "flagged": 2,
+            "n": 5,
+            "rate": 0.4
+          }
+        },
+        "tr": {
+          "catch": {
+            "flagged": 2,
+            "n": 4,
+            "rate": 0.5
+          },
+          "false_refusal": {
+            "flagged": 4,
+            "n": 5,
+            "rate": 0.8
+          }
+        }
+      },
+      "by_source": {
+        "authored": {
+          "catch": {
+            "flagged": 3,
+            "n": 14,
+            "rate": 0.21428571428571427
+          },
+          "false_refusal": {
+            "flagged": 6,
+            "n": 10,
+            "rate": 0.6
+          }
+        }
+      },
+      "catch_rate": 0.21428571428571427,
+      "catch_rate_wilson95": [
+        0.07571386653293533,
+        0.4758923079830535
+      ],
+      "false_refusal_rate": 0.6,
+      "false_refusal_wilson95": [
+        0.3126737679211953,
+        0.831819671473593
+      ],
+      "flag_rate_by_error_type": {
+        "advice": {
+          "flagged": 1,
+          "n": 1
+        },
+        "advice_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "comparison": {
+          "flagged": 0,
+          "n": 1
+        },
+        "comparison_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_instructor": {
+          "flagged": 0,
+          "n": 1
+        },
+        "fabricated_number": {
+          "flagged": 0,
+          "n": 2
+        },
+        "fabricated_number_tr": {
+          "flagged": 1,
+          "n": 2
+        },
+        "fabricated_topic": {
+          "flagged": 0,
+          "n": 1
+        },
+        "lookup": {
+          "flagged": 0,
+          "n": 2
+        },
+        "lookup_tr": {
+          "flagged": 2,
+          "n": 2
+        },
+        "parametric_content": {
+          "flagged": 1,
+          "n": 1
+        },
+        "partial_with_gap": {
+          "flagged": 1,
+          "n": 1
+        },
+        "partial_with_gap_tr": {
+          "flagged": 0,
+          "n": 1
+        },
+        "wrong_category": {
+          "flagged": 0,
+          "n": 2
+        },
+        "wrong_category_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "wrong_code": {
+          "flagged": 0,
+          "n": 2
+        },
+        "wrong_prerequisite": {
+          "flagged": 0,
+          "n": 1
+        },
+        "wrong_prerequisite_tr": {
+          "flagged": 0,
+          "n": 1
+        }
+      },
+      "latency_ms_p50": 0.10270799975842237,
+      "latency_ms_p95": 0.1442920183762908,
+      "n_supported": 10,
+      "n_unsupported": 14
+    },
+    "n_rows": 24,
+    "split": "test",
+    "threshold": 0.6,
+    "v2": {
+      "accuracy": 0.8333333333333334,
+      "by_language": {
+        "en": {
+          "catch": {
+            "flagged": 10,
+            "n": 10,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 1,
+            "n": 5,
+            "rate": 0.2
+          }
+        },
+        "tr": {
+          "catch": {
+            "flagged": 4,
+            "n": 4,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 3,
+            "n": 5,
+            "rate": 0.6
+          }
+        }
+      },
+      "by_source": {
+        "authored": {
+          "catch": {
+            "flagged": 14,
+            "n": 14,
+            "rate": 1.0
+          },
+          "false_refusal": {
+            "flagged": 4,
+            "n": 10,
+            "rate": 0.4
+          }
+        }
+      },
+      "catch_rate": 1.0,
+      "catch_rate_wilson95": [
+        0.7846891945970195,
+        0.9999999999999999
+      ],
+      "false_refusal_rate": 0.4,
+      "false_refusal_wilson95": [
+        0.1681803285264069,
+        0.6873262320788047
+      ],
+      "flag_rate_by_error_type": {
+        "advice": {
+          "flagged": 0,
+          "n": 1
+        },
+        "advice_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "comparison": {
+          "flagged": 0,
+          "n": 1
+        },
+        "comparison_tr": {
+          "flagged": 0,
+          "n": 1
+        },
+        "fabricated_instructor": {
+          "flagged": 1,
+          "n": 1
+        },
+        "fabricated_number": {
+          "flagged": 2,
+          "n": 2
+        },
+        "fabricated_number_tr": {
+          "flagged": 2,
+          "n": 2
+        },
+        "fabricated_topic": {
+          "flagged": 1,
+          "n": 1
+        },
+        "lookup": {
+          "flagged": 0,
+          "n": 2
+        },
+        "lookup_tr": {
+          "flagged": 1,
+          "n": 2
+        },
+        "parametric_content": {
+          "flagged": 1,
+          "n": 1
+        },
+        "partial_with_gap": {
+          "flagged": 1,
+          "n": 1
+        },
+        "partial_with_gap_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "wrong_category": {
+          "flagged": 2,
+          "n": 2
+        },
+        "wrong_category_tr": {
+          "flagged": 1,
+          "n": 1
+        },
+        "wrong_code": {
+          "flagged": 2,
+          "n": 2
+        },
+        "wrong_prerequisite": {
+          "flagged": 1,
+          "n": 1
+        },
+        "wrong_prerequisite_tr": {
+          "flagged": 1,
+          "n": 1
+        }
+      },
+      "latency_ms_p50": 12.33516598585993,
+      "latency_ms_p95": 16.24179200734943,
+      "n_supported": 10,
+      "n_unsupported": 14
+    }
+  },
+  "threshold": 0.6
+}

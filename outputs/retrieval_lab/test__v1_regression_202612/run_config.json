@@ -1,0 +1,26 @@
+{
+  "split": "test",
+  "methods": [
+    "metadata_bm25f",
+    "hybrid_bm25f_e5_meta"
+  ],
+  "n_items": 505,
+  "n_scorable": 499,
+  "corpus_fingerprint": "1b27093912e7a481",
+  "corpus_chunks": 38061,
+  "git_commit": "8fb8bdd9085f272aeee7c102141d01c882d55965",
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "python": "3.12.9",
+    "machine": "arm64",
+    "torch": "2.15.0",
+    "device": "mps"
+  },
+  "top_k_max": 100,
+  "latency_sample": 60,
+  "timestamp_utc": "2026-12-05T13:47:50Z",
+  "artifacts_sha256": {
+    "rankings/hybrid_bm25f_e5_meta.jsonl": "0f0fe687392bec8b018c3845ae9530f07e3252b8204697613d5d75251756141e",
+    "rankings/metadata_bm25f.jsonl": "79a0fee1e2f03bb3150b452d4e9d646cc25503a79fe8889d36dd518fc4437814"
+  }
+}

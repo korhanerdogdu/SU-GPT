@@ -11,7 +11,7 @@ mixed retrieval context.
 import re
 from dataclasses import dataclass
 
-from modules import degree_audit, intents
+from modules import degree_audit, intents, pipeline_progress
 
 
 COURSE_REQUIREMENT_LOOKUP = intents.COURSE_REQUIREMENT_LOOKUP
@@ -140,6 +140,7 @@ def lookup(
     course_code: str,
     language: str = "tr",
 ) -> RequirementLookup | None:
+    pipeline_progress.stage(pipeline_progress.SEARCH)
     normalized_program = str(program or "").strip().upper()
     normalized_term = str(curriculum_term or "").strip()
     normalized_course = normalize_course_code(course_code)

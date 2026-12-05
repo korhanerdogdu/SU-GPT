@@ -47,6 +47,9 @@ class SourceSpec:
     output_stem: str
     plan_type: str = "standard"
     track: str = "standard"
+    # Official department URL of a byte-identical copy of `filename` (checked by SHA-256 when it
+    # was recorded). None when no identical file could be located online; never a guess.
+    source_url: str | None = None
 
 
 SOURCE_SPECS: tuple[SourceSpec, ...] = (
@@ -65,6 +68,7 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "fast_track_1",
         "fast_track",
         "fast_track_1",
+        source_url="https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan-fast-track-1.pdf",
     ),
     SourceSpec(
         "cs_sampleprograms_v2.xlsx_-_fast_track_2_1.pdf",
@@ -74,6 +78,7 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "fast_track_2",
         "fast_track",
         "fast_track_2",
+        source_url="https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan-fast-track-2.pdf",
     ),
     SourceSpec(
         "cs_sampleprograms_v2.xlsx_-_fast_track_3.pdf",
@@ -83,6 +88,7 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "fast_track_3",
         "fast_track",
         "fast_track_3",
+        source_url="https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan-fast-track-3.pdf",
     ),
     SourceSpec(
         "cs_sampleprograms_v2.xlsx_-_standard_track_0.pdf",
@@ -90,13 +96,15 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "BSCS",
         "Computer Science and Engineering",
         "standard",
+        source_url="https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan.pdf",
     ),
     SourceSpec(
-        "dsa-suggested-course-plan_0.pdf",
+        "dsa-suggested-course-plan_3.pdf",
         "DSA",
         "BSDSA",
         "Data Science and Analytics",
         "standard",
+        source_url="https://fens.sabanciuniv.edu/sites/fens.sabanciuniv.edu/files/2026-01/dsa-suggested-course-plan_3.pdf",
     ),
     SourceSpec("ECONBA_1.pdf", "ECON", "BAECON", "Economics", "standard"),
     SourceSpec(
@@ -112,6 +120,7 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "BSIE",
         "Industrial Engineering",
         "standard",
+        source_url="https://ie.sabanciuniv.edu/sites/ie.sabanciuniv.edu/files/2026-11/ie-coursetable-v4.xlsx_-_ie_course_plan_0_0.pdf",
     ),
     SourceSpec(
         "mat_courseplan.pdf",
@@ -119,6 +128,7 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "BSMAT",
         "Materials Science and Nano Engineering",
         "standard",
+        source_url="https://mat.sabanciuniv.edu/sites/mat.sabanciuniv.edu/files/2026-11/mat_courseplan.pdf",
     ),
     SourceSpec(
         "me_v2.xlsx_-_sheet1.pdf",
@@ -134,8 +144,18 @@ SOURCE_SPECS: tuple[SourceSpec, ...] = (
         "Political Science and International Relations",
         "standard",
     ),
-    SourceSpec("psyrecommended.pdf", "PSY", "BAPSY", "Psychology", "standard"),
+    SourceSpec(
+        "psyrecommended.pdf",
+        "PSY",
+        "BAPSY",
+        "Psychology",
+        "standard",
+        source_url="https://psy.sabanciuniv.edu/sites/psy.sabanciuniv.edu/files/2025-06/psyrecommended.pdf",
+    ),
 )
+
+
+OFFICIAL_URL_RE = re.compile(r"^https://([a-z0-9-]+\.)*sabanciuniv\.edu/[^\s]+$")
 
 
 REQUIRED_KEYS = {
@@ -373,7 +393,7 @@ def _repair_source_artifacts(
         "Principles of Atatürk and the History of the Turkish",
     }:
         title = "Principles of Atatürk and the History of the Turkish Revolution II"
-    if source_file == "dsa-suggested-course-plan_0.pdf":
+    if source_file in {"dsa-suggested-course-plan_0.pdf", "dsa-suggested-course-plan_3.pdf"}:
         title = {
             "IF 100": "Computational Approaches to Problem Solving",
             "MATH 203": "Introduction to Probability",
@@ -483,6 +503,19 @@ def _parse_course_row(
             }.get(code, "Elective")
         code = None
     prerequisites = _row_value(row, mapping, "prerequisites") or None
+    course_type = _row_value(row, mapping, "course_type") or None
+    if course_type == "Elecve":
+        course_type = "Elective"
+    if source_file == "dsa-suggested-course-plan_3.pdf" and course_type in {
+        # The 2026 revision overprints the "University C." cell with neighbouring text, so the
+        # text layer interleaves the two strings; the rendered cell reads "University C.".
+        "TUurnkivisehr sRiteyv oCl.u",
+        "iUngniversity C.",
+    }:
+        course_type = "University C."
+    if source_file == "dsa-suggested-course-plan_3.pdf" and code in {"HIST 191", "HIST 192"}:
+        # The wrapped title tail ("...Revolution I"/"II") spills into the prerequisite cell.
+        prerequisites = re.sub(r"^tion I{1,2}\b\s*", "", prerequisites or "").strip() or None
     if source_file == "me_v2.xlsx_-_sheet1.pdf":
         if prerequisites == "Courses":
             prerequisites = None
@@ -492,11 +525,7 @@ def _parse_course_row(
         "course_code": code,
         "course_title": title,
         "course_group": course_group,
-        "course_type": (
-            "Elective"
-            if _row_value(row, mapping, "course_type") == "Elecve"
-            else (_row_value(row, mapping, "course_type") or None)
-        ),
+        "course_type": course_type,
         "su_credits": _number(_row_value(row, mapping, "su_credits")),
         "ects": _number(_row_value(row, mapping, "ects")),
         "engineering_ects": _number(_row_value(row, mapping, "engineering_ects")),
@@ -772,7 +801,7 @@ def _common(
         "term_kind": context.get("term_kind"),
         "term_label": context.get("term_label"),
         "source_authority": "Sabanci University",
-        "source_url": None,
+        "source_url": spec.source_url,
         "source_file": spec.filename,
         "source_document": source_document,
         "corpus_document": f"suggested_programs/{spec.program}/{spec.output_stem}.jsonl",
@@ -1084,9 +1113,11 @@ def validate_rows(rows: list[dict[str, Any]], *, source_document: str = "") -> l
                 errors.append(f"{source_document}:{line_number}: {key} must be numeric or null")
         if not isinstance(row.get("text"), str) or not row["text"].strip():
             errors.append(f"{source_document}:{line_number}: empty text")
-        if row.get("source_url") is not None:
+        source_url = row.get("source_url")
+        if source_url is not None and not OFFICIAL_URL_RE.match(str(source_url)):
             errors.append(
-                f"{source_document}:{line_number}: source_url must remain null unless supplied by source"
+                f"{source_document}:{line_number}: source_url must be null or an official "
+                "https://*.sabanciuniv.edu URL"
             )
         if row.get("document_type") in {"suggested_program_course", "suggested_program_track"}:
             if not row.get("course_code") and not row.get("course_title"):
@@ -1094,14 +1125,42 @@ def validate_rows(rows: list[dict[str, Any]], *, source_document: str = "") -> l
     return errors
 
 
-def convert(input_dir: Path, output_dir: Path) -> dict[str, int]:
-    missing = [spec.filename for spec in SOURCE_SPECS if not (input_dir / spec.filename).is_file()]
+def convert(
+    input_dir: Path, output_dir: Path, programs: set[str] | None = None
+) -> dict[str, int]:
+    """Convert every source, or only the given programs.
+
+    A partial run rewrites just those programs' JSONL and manifest entries and keeps the rest of
+    the existing manifest, so a dataset can be refreshed when some department sources are
+    temporarily unavailable without regenerating (or losing) the others.
+    """
+    selected = [spec for spec in SOURCE_SPECS if programs is None or spec.program in programs]
+    if programs is not None and not selected:
+        raise ValueError(f"No source specs match programs {sorted(programs)}")
+    missing = [spec.filename for spec in selected if not (input_dir / spec.filename).is_file()]
     if missing:
         raise FileNotFoundError("Missing expected source PDFs: " + ", ".join(missing))
     output_counts: dict[str, int] = {}
     all_ids: set[str] = set()
     manifest_sources: list[dict[str, Any]] = []
-    for spec in SOURCE_SPECS:
+    previous_entries: dict[str, dict[str, Any]] = {}
+    manifest_path = output_dir / "manifest.json"
+    if programs is not None and manifest_path.is_file():
+        previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        previous_entries = {
+            item["output_document"]: item
+            for item in previous.get("sources", [])
+            if isinstance(item, dict) and item.get("output_document")
+        }
+        for spec in SOURCE_SPECS:
+            if spec in selected:
+                continue
+            kept = output_dir / spec.program / f"{spec.output_stem}.jsonl"
+            if kept.is_file():
+                for line in kept.read_text(encoding="utf-8").splitlines():
+                    if line.strip():
+                        all_ids.add(json.loads(line)["chunk_id"])
+    for spec in selected:
         pdf_path = input_dir / spec.filename
         extracted = _extract_pdf(pdf_path, spec)
         rows = _build_rows(pdf_path, spec, extracted)
@@ -1141,15 +1200,26 @@ def convert(input_dir: Path, output_dir: Path) -> dict[str, int]:
                 "program_name": spec.program_name,
                 "plan_type": spec.plan_type,
                 "track": spec.track,
+                "source_url": spec.source_url,
                 "output_document": relative,
                 "row_count": len(rows),
             }
         )
+    if programs is not None:
+        converted = {item["output_document"]: item for item in manifest_sources}
+        manifest_sources = []
+        for spec in SOURCE_SPECS:
+            key = f"suggested_programs/{spec.program}/{spec.output_stem}.jsonl"
+            entry = converted.get(key) or previous_entries.get(key)
+            if entry is not None:
+                if key not in converted:
+                    entry = {**entry, "source_url": entry.get("source_url", spec.source_url)}
+                manifest_sources.append(entry)
     manifest = {
         "schema_version": 1,
         "data_role": "suggested_program",
         "source_authority": "Sabanci University",
-        "source_url_policy": "null_when_not_supplied_by_source",
+        "source_url_policy": "official_url_of_byte_identical_copy_else_null",
         "source_count": len(manifest_sources),
         "validation": {
             "status": "passed",
@@ -1178,10 +1248,16 @@ def main() -> None:
         type=Path,
         default=PROJECT_ROOT / "data" / "suggested_programs",
     )
+    parser.add_argument(
+        "--programs",
+        nargs="+",
+        help="Convert only these programs (e.g. CS IE); other programs keep their current output.",
+    )
     args = parser.parse_args()
     input_dir = args.input_dir.expanduser().resolve()
     output_dir = args.output_dir.expanduser().resolve()
-    counts = convert(input_dir, output_dir)
+    programs = {item.upper() for item in args.programs} if args.programs else None
+    counts = convert(input_dir, output_dir, programs)
     print(f"Input: {input_dir}")
     print(f"Output: {output_dir}")
     print(f"PDFs converted: {len(counts)}")

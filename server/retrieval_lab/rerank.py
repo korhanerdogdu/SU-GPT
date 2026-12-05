@@ -38,13 +38,22 @@ def doc_raw(chunk: Chunk) -> str:
 
 
 def doc_contextual(chunk: Chunk) -> str:
-    """Metadata header before the body: critical fields survive right-truncation."""
+    """Metadata header before the body: critical fields survive right-truncation.
+
+    Empty fields are omitted rather than rendered as "[Catalog year: ]": suggested programmes
+    carry no catalog year and syllabi no programme, and an empty slot is noise to the model.
+    A syllabus's term is its OFFERING term, so it is labelled as such, not as a catalog year.
+    (For curriculum and minor rows, which carry every field, the header is unchanged.)
+    """
+    syllabus = chunk.data_role == "course_syllabus"
+    program = f"{chunk.program} {chunk.meta.get('program_name') or ''}".strip()
+    term = chunk.curriculum_term
     head = [
         f"[Course: {chunk.course_id} {chunk.course_title}]".strip() if chunk.course_id else "",
-        f"[Program: {chunk.program} {chunk.meta.get('program_name') or ''}]".strip(),
-        f"[Catalog year: {chunk.curriculum_term}]",
+        f"[Program: {program}]" if program else "",
+        (f"[Offering term: {term}]" if syllabus else f"[Catalog year: {term}]") if term else "",
         f"[Requirement type: {chunk.requirement_category.replace('_', ' ')}]" if chunk.requirement_category else "",
-        f"[Record: {chunk.document_type.replace('_', ' ')}]",
+        f"[Record: {chunk.document_type.replace('_', ' ')}]" if chunk.document_type else "",
     ]
     return "\n".join(h for h in head if h) + "\n" + chunk.text
 
@@ -175,11 +184,17 @@ class CrossEncoderReranker(Reranker):
         query_format: str = "raw",
         max_length: int = 512,
         batch_size: int = 32,
+        device: str | None = None,
+        quantize: str | None = None,
     ) -> None:
+        if quantize not in (None, "int8_dynamic"):
+            raise ValueError(f"unknown quantize={quantize!r}; known: None, 'int8_dynamic'")
         self.name = name
         self.corpus = corpus
         self.lexicon = lexicon
         self.model_name = model_name
+        self.device = device
+        self.quantize = quantize
         self.doc_fn = DOC_FORMATS[doc_format]
         self.query_fn = QUERY_FORMATS[query_format]
         self.max_length = max_length
@@ -198,8 +213,25 @@ class CrossEncoderReranker(Reranker):
             from .dense import _resolve_device
 
             t0 = time.perf_counter()
-            self._model = CrossEncoder(self.model_name, device=_resolve_device(),
-                                       max_length=self.max_length)
+            device = self.device or _resolve_device()
+            if self.quantize:
+                # Dynamic int8 quantisation of the Linear layers is a CPU-only kernel.
+                device = "cpu"
+            model = CrossEncoder(self.model_name, device=device, max_length=self.max_length)
+            if self.quantize == "int8_dynamic":
+                import torch
+
+                engines = torch.backends.quantized.supported_engines
+                if torch.backends.quantized.engine not in engines or torch.backends.quantized.engine == "none":
+                    # Apple silicon ships only qnnpack; x86 builds default to fbgemm/x86.
+                    torch.backends.quantized.engine = next(
+                        e for e in ("x86", "fbgemm", "qnnpack") if e in engines)
+                # In place on the whole CrossEncoder module tree (sentence-transformers >= 5 exposes
+                # the HF model through a read-only property, so it cannot be reassigned).
+                torch.ao.quantization.quantize_dynamic(
+                    model, {torch.nn.Linear}, dtype=torch.qint8, inplace=True
+                )
+            self._model = model
             self.load_seconds = time.perf_counter() - t0
         return self._model
 
@@ -374,3 +406,32 @@ class FusionReranker(Reranker):
         rankings = [c.rerank(query, candidates, base) for c in self.components]
         return reciprocal_rank_fusion(rankings, k=self.rrf_k, weights=self.weights,
                                       top=len(candidates))
+
+
+# --- source-gated second stage ------------------------------------------------------------------------
+
+class SourceGatedReranker(Reranker):
+    """Apply `inner` only to questions that explicitly ask for a PROSE source; else keep the order.
+
+    Measured on v2 dev: a multilingual cross-encoder improves the ranking among syllabus text and
+    suggested-plan rows but demotes the exact structured row (programme x catalog year x
+    category) the first stage already put first for curriculum and minor questions. The gate is
+    the same deterministic vocabulary the metadata boost uses (`fusion.source_cue`), so no model
+    decides when the model runs.
+    """
+
+    def __init__(self, name: str, inner: Reranker,
+                 sources: Sequence[str] = ("syllabus", "suggested_program")) -> None:
+        self.name = name
+        self.inner = inner
+        self.sources = tuple(sources)
+
+    def applies(self, query: str) -> bool:
+        from .fusion import source_cue
+
+        return source_cue(query) in self.sources
+
+    def rerank(self, query: str, candidates: Sequence[str], base: Ranking) -> Ranking:
+        if not self.applies(query):
+            return list(base)
+        return self.inner.rerank(query, candidates, base)

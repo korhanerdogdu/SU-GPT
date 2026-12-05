@@ -1,7 +1,9 @@
-import { Languages } from "lucide-react";
+import { IconGlobe } from "@/components/icons";
 import { useLocale } from "@/contexts/LocaleContext";
+import { cn } from "@/lib/utils";
 
-export default function LanguageToggle({ className = "" }: { className?: string }) {
+/** Switches the interface locale only; answers still follow the language of the question. */
+export default function LanguageToggle({ className = "", inverse = false }: { className?: string; inverse?: boolean }) {
   const { toggleLocale, t } = useLocale();
   return (
     <button
@@ -9,9 +11,9 @@ export default function LanguageToggle({ className = "" }: { className?: string 
       onClick={toggleLocale}
       title={t("language.change")}
       aria-label={t("language.change")}
-      className={`inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2 py-1.5 text-xs font-bold text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground ${className}`}
+      className={cn("util-btn gap-1.5 px-2.5 font-ledger text-[0.72rem] font-semibold", inverse && "util-btn-inverse", className)}
     >
-      <Languages className="h-4 w-4" /> {t("language.short")}
+      <IconGlobe className="h-[18px] w-[18px]" /> {t("language.short")}
     </button>
   );
 }

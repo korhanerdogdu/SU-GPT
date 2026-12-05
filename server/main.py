@@ -1,7 +1,9 @@
 import asyncio
 import json
 import os
+import dataclasses
 import re
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -23,11 +25,16 @@ from modules.file_lifecycle import (
     cascade_delete_source,
     ingest_exam_upload,
 )
-from modules.intent_detector import get_intent
+from modules import intent_detector
+from modules import pipeline_progress
+from modules.intent_detector import IntentDecision, get_intent, get_intent_decision
 from modules.llm import answer_without_context_with_telemetry, detect_language, get_llm_chain
 from modules.llm_providers import LLMProviderError, ProviderRateLimitError
 from modules.auth import AuthenticationError, Principal, bearer_token, issue_token, verify_token
-from modules.claim_coverage import claim_coverage_supported
+from modules.claim_coverage import (
+    SERVER_GROUNDING_DOCUMENT_TYPES as _SERVER_GROUNDING_DOCUMENT_TYPES,
+    claim_coverage_supported,
+)
 from modules.confidence import ConfidenceSignals, assess as assess_confidence
 from modules.guardrails import (
     assess_input,
@@ -53,6 +60,7 @@ from modules.resource_controls import (
 )
 from modules.rate_limit_backends import UsageReservation
 from modules.localization import message as localized_message
+from modules import user_accounts
 from modules.query_handlers import query_chain
 from modules.config import (
     ADMIN_PASSWORD,
@@ -92,6 +100,7 @@ from modules.mongodb import (
     compute_gpa,
     ensure_database,
     ensure_user,
+    users as users_collection,
     get_academic_profile,
     get_completed_course_codes,
     get_latest_transcript_summary,
@@ -893,14 +902,101 @@ ACADEMIC_TOPIC_RE = re.compile(
     re.IGNORECASE,
 )
 
-def _should_redirect_without_retrieval(question: str, intent: str) -> bool:
+def _should_redirect_without_retrieval(
+    question: str, intent: str, *, classifier_confident: bool = False
+) -> bool:
     """Keep clearly non-academic chatter/frustration out of the evidence-bound RAG path."""
-    if intent != intents.OTHER:
+    if intent not in {intents.OTHER, intents.OUT_OF_SCOPE}:
         return False
     text = question or ""
     if official_lookup.is_instructor_profile_question(text) or official_lookup.is_instructor_teaching_question(text):
         return False
+    if intent == intents.OUT_OF_SCOPE:
+        # Only the intent-v2 classifier emits OUT_OF_SCOPE, only above its dev-calibrated
+        # threshold, and only after every deterministic guard declined the question -- so an
+        # incidental academic keyword ("film izleme programı") must not pull it into retrieval.
+        return True
+    if classifier_confident:
+        # A confident academic-OTHER ("when is add/drop?") is a procedural question the keyword
+        # list below never covered; it goes to retrieval, which abstains if nothing supports it.
+        return False
     return not ACADEMIC_TOPIC_RE.search(text)
+
+
+def _detect_intent(question: str) -> IntentDecision:
+    """The classifier's decision for this turn.
+
+    Tests that predate intent-v2 monkeypatch ``main.get_intent`` to force a label; that seam is
+    honoured as an unconfident decision so the historical guards-first order applies to them.
+    """
+    if get_intent is not intent_detector.get_intent:
+        return IntentDecision(intents.to_canonical(get_intent(question)), 0.0, False, "override")
+    return get_intent_decision(question)
+
+
+#: Measured on the intent-v2 dev split: deferring the official course-card lookup to a confident,
+#: different classifier label (e.g. "which first-year courses am I missing? I didn't take HIST 191")
+#: removes lookups that answered a question nobody asked. Kept as a named switch so the benchmark
+#: can replay both arms.
+OFFICIAL_LOOKUP_DEFERS_TO_CONFIDENT_CLASSIFIER = True
+_OFFICIAL_LOOKUP_COMPATIBLE_INTENTS = frozenset({intents.COURSE_DETAIL, intents.OTHER})
+
+
+def _official_lookup_answer(question: str, language: str, resolved_intent: str, confident: bool):
+    if (
+        OFFICIAL_LOOKUP_DEFERS_TO_CONFIDENT_CLASSIFIER
+        and confident
+        and resolved_intent not in _OFFICIAL_LOOKUP_COMPATIBLE_INTENTS
+    ):
+        return None
+    return official_lookup.answer(question, language=language)
+
+
+# Turkish "çıkar" is both the imperative "remove" and the aorist "comes up": "CS 300 finalinde ne
+# çıkar?" ("what comes up on the CS 300 final?") used to be parsed as a standalone command that
+# deleted CS 300 from the student's course history. A question form is never a removal command.
+_COMMAND_QUESTION_FORM_RE = re.compile(
+    r"\bne\s+(?:çıkar|cikar|çıkıyor|cikiyor|çıkıyo|cikiyo)\b|\b(?:çıkar|cikar)\s*m[ıi]\b",
+    re.IGNORECASE,
+)
+# "...programdan çıkar" / "remove it from my schedule" edits a timetable, not the transcript.
+_SCHEDULE_SOURCE_RE = re.compile(
+    r"\b(?:program|takvim)(?:dan|den|ımdan|imdan|ından|indan)\b|"
+    r"\bfrom\s+(?:the|my|this)\s+(?:schedule|timetable|plan)\b",
+    re.IGNORECASE,
+)
+# "CS 204'ten F aldım, tekrar alıp B alırsam ortalamam ne olur?" is a GPA what-if; recording it
+# as a standalone history update swallowed the actual question.
+_HYPOTHETICAL_RE = re.compile(r"\b\w+(?:rsam|rsem)\b|\bif\s+i\b|\bwhat\s+if\b", re.IGNORECASE)
+# "Is CS 455 worth taking?" asks for advice; it is not "I am taking CS 455" (found on the intent-v2
+# test split, where it marked the course as enrolled -- a post-hoc fix, see the report).
+_ADVICE_TAKING_RE = re.compile(
+    r"\b(?:worth|consider(?:ing)?|about|recommend|suggest|before|after|into|avoid)\s+taking\b",
+    re.IGNORECASE,
+)
+
+
+def _course_history_command(question: str):
+    """parse_course_history_command, minus phrasings measured to be questions, not commands."""
+    text = question or ""
+    if _is_schedule_mutation_text(text):
+        return None
+    if _COMMAND_QUESTION_FORM_RE.search(text):
+        return None
+    if SCHEDULE_EXCLUSION_RE.search(text) and _SCHEDULE_SOURCE_RE.search(text):
+        return None
+    if gpa_planner.is_gpa_projection_query(text) and _HYPOTHETICAL_RE.search(text):
+        return None
+    command = parse_course_history_command(text)
+    if command is None:
+        return None
+    if command.status == "enrolled" and _ADVICE_TAKING_RE.search(text):
+        return None
+    if command.standalone and "?" in text:
+        # "MATH 101'i geçtim ama sayılıyor mu?" records the stated fact *and* is answered; a
+        # standalone command used to end the turn and swallow the question.
+        return dataclasses.replace(command, standalone=False)
+    return command
 
 
 def _is_graduation_intent(question: str) -> bool:
@@ -1132,7 +1228,18 @@ def _resolve_intent(
     question: str,
     detected_intent: str,
     working_context: dict | None = None,
+    *,
+    classifier_confident: bool = False,
 ) -> str:
+    """Context rules -> product-contract phrasings -> confident classifier -> keyword guards.
+
+    ``classifier_confident`` is True only when the benchmark-selected intent-v2 classifier is
+    active and its temperature-scaled probability clears the dev-calibrated threshold
+    (modules.intent_detector). The intent-v2 benchmark (docs/intent_benchmark_202612.md) measured
+    the cold keyword guards below overriding a confident classifier far more often than they
+    corrected it, so they now only decide when the classifier abstains. With the default
+    ``False`` the historical guards-first order is unchanged.
+    """
     previous_intent = (working_context or {}).get("last_intent")
     normalized = re.sub(r"\s+", " ", (question or "").strip().lower())
     graduation_followups = (
@@ -1163,6 +1270,13 @@ def _resolve_intent(
         return previous_intent
     if previous_intent == intents.WEEKLY_SCHEDULE and _is_interest_schedule_followup(question, working_context):
         return intents.WEEKLY_SCHEDULE
+    if classifier_confident and detected_intent:
+        # Product-contract phrasings (the starter chips) keep their fixed meaning first.
+        if CURRENT_TERM_SCHEDULE_RE.search(question or ""):
+            return intents.WEEKLY_SCHEDULE
+        if UNTIL_GRAD_RECOMMENDATION_RE.search(question or ""):
+            return intents.COURSE_RECOMMENDATION
+        return intents.to_canonical(detected_intent)
     if MINOR_INTENT_RE.search(question or ""):
         return intents.MINOR
     if CURRENT_TERM_SCHEDULE_RE.search(question or ""):
@@ -1241,6 +1355,17 @@ def _recommendation_retrieval_query(question: str) -> str:
         "Sabanci CS BSCS course catalog core electives area electives free electives "
         f"schedule instructors {RECOMMENDATION_TERM} AI NLP Data Web Systems Security"
     )
+
+
+#: Modes served by the benchmarked lab first stage (modules.lab_retriever). It rewrites queries
+#: itself; on the v2 retrieval test the intent-keyword suffix below cost it 7.2 points Hit@1 and
+#: 2.3 points Hit@5 (docs/retrieval_benchmark_202612.md, section 7.5).
+_RAW_QUERY_RETRIEVAL_MODES = frozenset({"hybrid_meta", "hybrid_rerank"})
+
+
+def _query_for_retrieval_mode(mode: str, question: str, augmented_query: str) -> str:
+    """The query text a retrieval mode receives: raw for the lab retriever, augmented otherwise."""
+    return question if mode in _RAW_QUERY_RETRIEVAL_MODES else augmented_query
 
 
 def _retrieval_query_for_intent(question: str, intent: str, program: str | None = None) -> str:
@@ -2053,6 +2178,78 @@ async def login(payload: LoginPayload, request: Request):
     }
 
 
+class ContinuePayload(BaseModel):
+    identifier: str = Field(min_length=1, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+    language: Literal["tr", "en"] | None = None
+
+
+def _account_error(code: str, status_code: int, language: str) -> HTTPException:
+    return HTTPException(
+        status_code=status_code,
+        detail={"code": code, "message": localized_message(code, language)},
+    )
+
+
+@app.post("/auth/continue")
+async def continue_with_email(payload: ContinuePayload, request: Request):
+    """One step for sign-in and sign-up: verify an existing account or create a new one.
+
+    The environment demo/admin accounts keep working here; every other identifier is a
+    Sabanci e-mail account stored in MongoDB with a scrypt hash (modules.user_accounts).
+    """
+    language = payload.language or "en"
+    try:
+        rate_key = user_accounts.normalize_identifier(payload.identifier)
+    except user_accounts.AccountError:
+        rate_key = payload.identifier.strip().casefold()
+    try:
+        resource_controller.check_login_attempt(
+            username=rate_key,
+            client_address=request.client.host if request.client else None,
+        )
+    except ResourceLimitError as exc:
+        raise _resource_limit_http_exception(exc, language=language) from exc
+    try:
+        role = user_accounts.demo_account_role(
+            payload.identifier,
+            payload.password,
+            accounts={
+                ADMIN_USERNAME: (ADMIN_PASSWORD, "admin"),
+                STUDENT_USERNAME: (STUDENT_PASSWORD, "student"),
+            },
+        )
+        if role is not None:
+            username = ADMIN_USERNAME if role == "admin" else STUDENT_USERNAME
+            created = False
+            try:
+                await ensure_user(username, role=role)
+            except Exception:
+                logger.exception("Could not sync user to MongoDB")
+        else:
+            try:
+                outcome = await user_accounts.continue_with_password(
+                    users_collection, payload.identifier, payload.password
+                )
+            except user_accounts.AccountError:
+                raise
+            except Exception as exc:  # Mongo unreachable: fail closed, never leak details
+                logger.error("account store unavailable (error_class=%s)", type(exc).__name__)
+                raise user_accounts.AccountError("auth.unavailable", 503) from exc
+            username, role, created = outcome.username, outcome.role, outcome.created
+    except user_accounts.AccountError as exc:
+        raise _account_error(exc.code, exc.status_code, language) from exc
+    token, expires_at = issue_token(username, role)
+    return {
+        "username": username,
+        "role": role,
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_at": expires_at,
+        "created": created,
+    }
+
+
 @app.get("/course-reviews/policy")
 async def course_review_policy(language: str = "en"):
     """Public, identity-free policy metadata; the feature remains off by default."""
@@ -2538,6 +2735,51 @@ async def export_degree_audit(username: str, request: Request, format: str = "xl
     )
 
 
+#: Serializes the CPU-bound pipeline steps (intent classification, retrieval and reranking) that
+#: used to run one at a time on the event loop. Taking the same lock in worker threads keeps that
+#: one-at-a-time property (lazy model loads, shared indexes) while freeing the loop.
+_BLOCKING_PIPELINE_LOCK = threading.Lock()
+
+
+def _serialized_pipeline_call(function, /, *args, **kwargs):
+    with _BLOCKING_PIPELINE_LOCK:
+        return function(*args, **kwargs)
+
+
+async def _pipeline_blocking(function, /, *args, **kwargs):
+    """Run a CPU-bound pipeline step so ``/ask/stream`` status events flush when they happen.
+
+    Under ``/ask/stream`` (a progress reporter is bound) the step runs in a worker thread, so the
+    event loop keeps writing status lines while retrieval or classification works; the copied
+    context carries the reporter into the thread. ``POST /ask/`` and scripts keep the previous
+    inline call. Both paths take the same lock, so steps never run concurrently with each other.
+    The resource controller is untouched: admission and reconciliation stay on the loop and
+    ``finish`` receives the explicit admission lease.
+    """
+    if pipeline_progress.is_reporting():
+        return await asyncio.to_thread(_serialized_pipeline_call, function, *args, **kwargs)
+    return _serialized_pipeline_call(function, *args, **kwargs)
+
+
+#: Confidence states under which the student received no answer to the question (an abstention
+#: or a provider failure). Used by ``/ask/stream`` to close the step list honestly.
+_UNANSWERED_CONFIDENCE = frozenset({
+    "profile_required",
+    "curriculum_unavailable",
+    "provider_unavailable",
+    "cannot_verify",
+    "safe_abstention",
+})
+
+
+def _answer_was_given(payload: dict) -> bool:
+    if payload.get("error"):
+        return False
+    confidence = payload.get("confidence")
+    status = confidence.get("status") if isinstance(confidence, dict) else None
+    return status not in _UNANSWERED_CONFIDENCE
+
+
 @app.post("/ask/")
 async def ask_question(
     request: Request,
@@ -2563,6 +2805,7 @@ async def ask_question(
     usage_total_tokens = 0
     usage_cost_usd: float | None = None
     provider_attempted = False
+    stopped_by_client = False
     admission = None
 
     def _stamp(payload: dict) -> dict:
@@ -2703,11 +2946,7 @@ async def ask_question(
 
         # Explicit course-history statements are deterministic commands, not LLM guesses.
         # They update only the mentioned courses and preserve the rest of the profile.
-        course_command = (
-            None
-            if _is_schedule_mutation_text(original_question)
-            else parse_course_history_command(original_question)
-        )
+        course_command = _course_history_command(original_question)
         if course_command and username:
             course_mutation = await mutate_user_courses_by_codes(
                 username,
@@ -2848,30 +3087,58 @@ async def ask_question(
         working_context = await conversation_memory.get_working_context(
             session_id, username=username
         )
-        question = conversation_memory.resolve_reference(question, working_context)
         prior_turns = await conversation_memory.recent_turns(
             session_id, username=username, limit=3
         )
+        # Standalone query rewriting (docs/intent_benchmark_202612.md): a follow-up such as
+        # "peki önkoşulu ne?" / "what about CS 301?" becomes a standalone question carrying the
+        # course code, deterministically and without a provider call, so classification, the
+        # official course lookups and retrieval all see the course. It replaced the English
+        # "(the course being referred to is X)" suffix, which won fewer follow-ups on the frozen
+        # follow-up benchmark. Answer language was fixed from original_question above.
+        prior_user_question = str(prior_turns[-1].get("user") or "") if prior_turns else None
+        standalone = conversation_memory.rewrite_standalone(
+            question, working_context, prior_user_question
+        )
+        if standalone.changed:
+            logger.info("follow-up rewritten (rule=%s)", standalone.rule)
+            question = standalone.text
 
-        detected_intent = get_intent(question)
-        resolved_intent = _resolve_intent(question, detected_intent, working_context)
-        route = route_query(question, resolved_intent)
+        intent_decision = await _pipeline_blocking(_detect_intent, question)
+        detected_intent = intent_decision.intent
+        classifier_confident = intent_decision.confident
+        resolved_intent = _resolve_intent(
+            question, detected_intent, working_context, classifier_confident=classifier_confident
+        )
+        route = route_query(
+            question,
+            resolved_intent,
+            trust_resolved=classifier_confident,
+            base=(detected_intent, intent_decision.confidence),
+        )
         intent = resolved_intent if resolved_intent == intents.MINOR else route.intent
         logger.info(
-            "detected intent=%s resolved intent=%s route intent=%s document_types=%s confidence=%.3f",
+            "detected intent=%s (source=%s confident=%s) resolved intent=%s route intent=%s "
+            "document_types=%s confidence=%.3f",
             detected_intent,
+            intent_decision.source,
+            classifier_confident,
             resolved_intent,
             intent,
             route.document_types,
             route.confidence,
         )
 
-        early_official_answer = official_lookup.answer(
-            question,
-            language=language,
+        early_official_answer = _official_lookup_answer(
+            question, language, resolved_intent, classifier_confident
         )
 
-        if _should_redirect_without_retrieval(question, intent) and early_official_answer is None:
+        if (
+            _should_redirect_without_retrieval(
+                question, intent, classifier_confident=classifier_confident
+            )
+            and early_official_answer is None
+        ):
             answer, summary = ensure_summary_section(
                 localized_message("fallback.non_academic", language),
                 language=language,
@@ -3077,9 +3344,8 @@ async def ask_question(
                 "confidence": _confidence_public(lookup.confidence_status),
             })
 
-        official_answer = official_lookup.answer(
-            question,
-            language=language,
+        official_answer = _official_lookup_answer(
+            question, language, resolved_intent, classifier_confident
         )
         if official_answer is not None:
             await conversation_memory.append_turn(
@@ -3110,7 +3376,7 @@ async def ask_question(
                 "confidence": _confidence_public(official_answer.confidence_status),
             })
 
-        if _should_redirect_without_retrieval(question, intent):
+        if _should_redirect_without_retrieval(question, intent, classifier_confident=classifier_confident):
             answer, summary = ensure_summary_section(
                 localized_message("fallback.non_academic", language),
                 language=language,
@@ -3164,6 +3430,7 @@ async def ask_question(
         recommendation_intent = intent == intents.COURSE_RECOMMENDATION
         if (
             recommendation_intent
+            and not classifier_confident
             and not ACADEMIC_TOPIC_RE.search(question or "")
             and not _has_interest_area(question)
         ):
@@ -3725,8 +3992,9 @@ async def ask_question(
 
         # Deterministic academic follow-up (Failure A / "Kalan üniversite derslerim neler?"):
         # list the exact still-missing first-year University Courses from code — never inferred
-        # from a credit gap, and never sent to the out-of-domain fallback.
-        if _is_university_courses_query(original_question) and username:
+        # from a credit gap, and never sent to the out-of-domain fallback. The classifier label
+        # also opens this branch for phrasings the regex misses ("first-year common courses").
+        if (_is_university_courses_query(original_question) or intent == intents.UNIVERSITY_COURSES) and username:
             if not (program and profile.get("curriculum_term")):
                 return _stamp({
                     "response": _confidence_abstention_message("profile_required", language),
@@ -3760,8 +4028,9 @@ async def ask_question(
         # "What would my GPA become" is deterministic credit-weighted arithmetic over the
         # student's own course-history grades (modules.mongodb.compute_gpa), never a model guess.
         # Only needs course history, not a curriculum profile, so it runs before the
-        # program/curriculum_term-gated graduation branch below.
-        if gpa_planner.is_gpa_projection_query(original_question) and username:
+        # program/curriculum_term-gated graduation branch below. A classifier GPA label without a
+        # parseable scenario falls back to the planner's default what-if scenarios.
+        if (gpa_planner.is_gpa_projection_query(original_question) or intent == intents.GPA_PROJECTION) and username:
             gpa_data = await compute_gpa(username)
             gpa_courses_by_code = {c["code"]: c for c in gpa_data["courses"]}
             current_points = sum(
@@ -3940,6 +4209,10 @@ async def ask_question(
         vectorstore = get_vectorstore()
         effective_question = _expanded_recommendation_question(question) if recommendation_intent else question
         retrieval_query = _retrieval_query_for_intent(effective_question, intent, program=program)
+        # The benchmarked lab retriever gets the student's (follow-up-rewritten) question as is;
+        # intent scoping travels only through the metadata filter. The keyword-augmented query
+        # stays for the legacy Chroma path (`_hybrid_search`, also the lab fallback).
+        mode_query = _query_for_retrieval_mode(retrieval_mode, question, retrieval_query)
 
         # Profile-aware retrieval: scope by data_role (+ program/curriculum_term) BEFORE rerank,
         # so e.g. a CS student never sees IE requirements. Falls back to the documentType route
@@ -3958,10 +4231,11 @@ async def ask_question(
         # Section 3: the selected mode decides which retrievers run. Every mode gets the same
         # `active_filter`, so ablating a retriever never widens the corpus beyond the student's
         # program/term scope.
-        outcome = retrieval_modes.retrieve(
+        outcome = await _pipeline_blocking(
+            retrieval_modes.retrieve,
             retrieval_mode,
             vectorstore=vectorstore,
-            query=retrieval_query,
+            query=mode_query,
             top_k=context_top_k,
             candidate_k=RETRIEVAL_CANDIDATE_K,
             metadata_filter=active_filter,
@@ -4118,8 +4392,16 @@ async def ask_question(
         # citation label only proves a document was retrieved, not that its content backs every
         # sentence the model wrote, so this actually checks the raw answer against the evidence
         # text rather than leaving claim_coverage_checked permanently False.
+        # Server-computed documents (audit, planner, student profile) are evidence too; the
+        # intent marker and prior chat turns are not, so model text cannot ground itself.
         claims_supported = claim_coverage_supported(
-            raw_answer, [doc.page_content for doc in safe_evidence_docs]
+            raw_answer,
+            [doc.page_content for doc in safe_evidence_docs]
+            + [
+                doc.page_content
+                for doc in context_docs
+                if doc.metadata.get("document_type") in _SERVER_GROUNDING_DOCUMENT_TYPES
+            ],
         )
         confidence = assess_confidence(
             ConfidenceSignals(
@@ -4209,6 +4491,11 @@ async def ask_question(
         logger.info("query successful")
         return result
 
+    except asyncio.CancelledError:
+        # Only /ask/stream cancels: the student pressed Stop (or the connection dropped) before
+        # the answer was ready. Nothing is persisted; reconciliation still runs below.
+        stopped_by_client = True
+        raise
     except LLMProviderError as e:
         # Provider exceptions are already sanitized by modules.llm_providers. Keep the user-facing
         # response bounded and specific for 429s, and never persist a failed provider answer.
@@ -4252,10 +4539,17 @@ async def ask_question(
         })
     finally:
         if admission is not None:
+            # A question the student stopped counts toward the daily allowance only if the
+            # provider had already been called (tokens may have been spent; the conservative
+            # pre-call estimate stays as the token charge because the cancelled call reports no
+            # usage). Stopped earlier -- during intent, profile reads, deterministic engines or
+            # retrieval -- it was never answered and costs nothing. A question whose answer was
+            # complete before the stop is not cancelled at all and is counted as answered.
+            stopped_unanswered = stopped_by_client and not provider_attempted
             resource_controller.finish(
                 username=username,
                 total_tokens=usage_total_tokens,
-                cost_usd=usage_cost_usd,
+                cost_usd=0 if stopped_unanswered else usage_cost_usd,
                 admission=admission,
                 # The daily allowance counts answered questions, not provider invoices. Billing an
                 # only-provider-backed count made the meter sit at zero through every deterministic
@@ -4265,7 +4559,7 @@ async def ask_question(
                 # return before `begin()`, so they hold no admission and never reach this line.
                 # Token and cost reconciliation is untouched, so a deterministic answer still
                 # settles at zero tokens and zero spend.
-                provider_requests=1,
+                provider_requests=0 if stopped_unanswered else 1,
             )
 
 
@@ -4302,7 +4596,26 @@ async def ask_question_stream(
     prompt_strategy: str | None = Form(None),
     expert_mode: str | None = Form(None),
 ):
-    """NDJSON response that renders progressively while retaining the stable /ask contract."""
+    """NDJSON response that renders progressively while retaining the stable /ask contract.
+
+    Events, in order: zero or more ``status`` events (``{"type": "status", "stage": ...,
+    "state": "active" | "done" | "incomplete"}``) reported live by the pipeline stages that
+    actually ran (modules.pipeline_progress), then one ``metadata``, the ``token`` replay and
+    ``done``. The metadata payload and the answer text are exactly what ``POST /ask/`` returns.
+    Status events carry stage identifiers only -- never question text, evidence, model output or
+    reasoning -- and none are emitted for requests refused by content safety or the prompt
+    guardrail. When the question was not answered (abstention, provider failure or rate limit,
+    error) the last stage closes as ``incomplete`` rather than ``done``; a pipeline exception
+    closes it the same way before the ``error`` event.
+
+    Stop: when the client disconnects (the student pressed Stop) while the answer is still being
+    prepared, the pipeline task is cancelled. ``ask_question`` persists nothing for it and still
+    reconciles the reservation in ``finally``; the question counts toward the daily allowance
+    only if the provider had already been called. Once the answer is complete (token replay),
+    a disconnect cancels only the replay; the answered question is kept and counted.
+    """
+    from collections import deque
+
     _check_operation_limit(
         request,
         kind="stream",
@@ -4310,25 +4623,62 @@ async def ask_question_stream(
         limit=STREAM_REQUESTS_PER_MINUTE,
         language=detect_language(question),
     )
-    payload = await ask_question(
-        request=request,
-        question=question,
-        username=username,
-        session_id=session_id,
-        mode=mode,
-        top_k=top_k,
-        prompt_strategy=prompt_strategy,
-        expert_mode=expert_mode,
-    )
-    if isinstance(payload, Response):
-        return payload
 
-    response_text = str(payload.get("response") or "")
-    metadata = {key: value for key, value in payload.items() if key != "response"}
+    loop = asyncio.get_running_loop()
+    pending_status: deque[dict] = deque()
+    status_ready = asyncio.Event()
 
-    delay = _stream_chunk_delay(len(response_text))
+    def _emit_status(event: dict) -> None:
+        # Called from the event loop or from to_thread workers (provider call): deque appends are
+        # thread-safe and the wake-up is marshalled back onto the loop.
+        pending_status.append(event)
+        loop.call_soon_threadsafe(status_ready.set)
 
-    async def events():
+    reporter = pipeline_progress.Reporter(_emit_status)
+
+    async def _run_pipeline():
+        with pipeline_progress.reporting(reporter):
+            return await ask_question(
+                request=request,
+                question=question,
+                username=username,
+                session_id=session_id,
+                mode=mode,
+                top_k=top_k,
+                prompt_strategy=prompt_strategy,
+                expert_mode=expert_mode,
+            )
+
+    async def _wait_for_status_or_pipeline() -> None:
+        waiter = asyncio.create_task(status_ready.wait())
+        try:
+            await asyncio.wait({pipeline, waiter}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            waiter.cancel()
+
+    def _status_lines() -> list[str]:
+        lines = []
+        while pending_status:
+            lines.append(json.dumps(pending_status.popleft(), ensure_ascii=False) + "\n")
+        return lines
+
+    pipeline = asyncio.create_task(_run_pipeline())
+    # Retrieve the outcome of a pipeline nobody awaits any more (cancelled on disconnect, or
+    # finished after the client left) so it is never reported as an unhandled exception.
+    pipeline.add_done_callback(lambda task: task.cancelled() or task.exception())
+
+    # Authorization, conversation ownership, safety, guardrail and admission all run before the
+    # first stage is reported, so until then an HTTP error (403/429) is still returned as such.
+    await _wait_for_status_or_pipeline()
+    if pipeline.done():
+        payload = pipeline.result()
+        if isinstance(payload, Response):
+            return payload
+
+    async def _answer_lines(answer: dict):
+        response_text = str(answer.get("response") or "")
+        metadata = {key: value for key, value in answer.items() if key != "response"}
+        delay = _stream_chunk_delay(len(response_text))
         deadline = time.monotonic() + REQUEST_TIMEOUT_SECONDS
         yield json.dumps({"type": "metadata", "data": metadata}, ensure_ascii=False) + "\n"
         for chunk in response_text:
@@ -4338,6 +4688,45 @@ async def ask_question_stream(
             yield json.dumps({"type": "token", "text": chunk}, ensure_ascii=False) + "\n"
             await asyncio.sleep(delay)
         yield json.dumps({"type": "done"}, ensure_ascii=False) + "\n"
+
+    async def events():
+        try:
+            while True:
+                for line in _status_lines():
+                    yield line
+                if pipeline.done():
+                    break
+                status_ready.clear()
+                if not pending_status:
+                    await _wait_for_status_or_pipeline()
+            try:
+                answer = pipeline.result()
+            except Exception as exc:
+                logger.error("ask stream pipeline failed (error_class=%s)", type(exc).__name__)
+                code = f"http_{exc.status_code}" if isinstance(exc, HTTPException) else "pipeline_error"
+                reporter.finish(answered=False)
+                for line in _status_lines():
+                    yield line
+                yield json.dumps({"type": "error", "code": code}) + "\n"
+                return
+            if isinstance(answer, Response):
+                reporter.finish(answered=False)
+                for line in _status_lines():
+                    yield line
+                yield json.dumps({"type": "error", "code": f"http_{answer.status_code}"}) + "\n"
+                return
+            reporter.finish(answered=_answer_was_given(answer))
+            for line in _status_lines():
+                yield line
+            async for line in _answer_lines(answer):
+                yield line
+        finally:
+            # Client gone (Stop, closed tab, network) while the answer was still being prepared:
+            # stop the work instead of finishing an answer nobody will read. ask_question's own
+            # `finally` reconciles the reservation (see the docstring for what is counted).
+            if not pipeline.done():
+                logger.info("ask stream stopped by the client before the answer was ready")
+                pipeline.cancel()
 
     return StreamingResponse(
         events(),

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "data_role": "suggested_program",
   "source_authority": "Sabanci University",
-  "source_url_policy": "null_when_not_supplied_by_source",
+  "source_url_policy": "official_url_of_byte_identical_copy_else_null",
   "source_count": 13,
   "validation": {
     "status": "passed",
@@ -23,7 +23,8 @@
       "plan_type": "standard",
       "track": "standard",
       "output_document": "suggested_programs/BIO/standard.jsonl",
-      "row_count": 90
+      "row_count": 90,
+      "source_url": null
     },
     {
       "source_file": "cs_sampleprograms_v2.xlsx_-_fast_track_1_0.pdf",
@@ -35,6 +36,7 @@
       "program_name": "Computer Science and Engineering",
       "plan_type": "fast_track",
       "track": "fast_track_1",
+      "source_url": "https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan-fast-track-1.pdf",
       "output_document": "suggested_programs/CS/fast_track_1.jsonl",
       "row_count": 57
     },
@@ -48,6 +50,7 @@
       "program_name": "Computer Science and Engineering",
       "plan_type": "fast_track",
       "track": "fast_track_2",
+      "source_url": "https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan-fast-track-2.pdf",
       "output_document": "suggested_programs/CS/fast_track_2.jsonl",
       "row_count": 58
     },
@@ -61,6 +64,7 @@
       "program_name": "Computer Science and Engineering",
       "plan_type": "fast_track",
       "track": "fast_track_3",
+      "source_url": "https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan-fast-track-3.pdf",
       "output_document": "suggested_programs/CS/fast_track_3.jsonl",
       "row_count": 58
     },
@@ -74,19 +78,21 @@
       "program_name": "Computer Science and Engineering",
       "plan_type": "standard",
       "track": "standard",
+      "source_url": "https://cs.sabanciuniv.edu/sites/cs.sabanciuniv.edu/files/2026-11/recommended-course-plan.pdf",
       "output_document": "suggested_programs/CS/standard.jsonl",
       "row_count": 57
     },
     {
-      "source_file": "dsa-suggested-course-plan_0.pdf",
-      "source_document": "suggested_programs/sources/dsa-suggested-course-plan_0.pdf",
-      "source_sha256": "661928d746bf4c5b9f40bccdcf800514029005ef1247f2adda1fa127aedc0d4c",
+      "source_file": "dsa-suggested-course-plan_3.pdf",
+      "source_document": "suggested_programs/sources/dsa-suggested-course-plan_3.pdf",
+      "source_sha256": "8919a2e486e9f8cc38eeb28359e7f620222f45cd34c0f155fde31f6d22bc4c3b",
       "source_pages": 1,
       "program": "DSA",
       "degree_code": "BSDSA",
       "program_name": "Data Science and Analytics",
       "plan_type": "standard",
       "track": "standard",
+      "source_url": "https://fens.sabanciuniv.edu/sites/fens.sabanciuniv.edu/files/2026-01/dsa-suggested-course-plan_3.pdf",
       "output_document": "suggested_programs/DSA/standard.jsonl",
       "row_count": 54
     },
@@ -101,7 +107,8 @@
       "plan_type": "standard",
       "track": "standard",
       "output_document": "suggested_programs/ECON/standard.jsonl",
-      "row_count": 56
+      "row_count": 56,
+      "source_url": null
     },
     {
       "source_file": "ee_v2.xlsx_-_courseplan.pdf",
@@ -114,7 +121,8 @@
       "plan_type": "standard",
       "track": "standard",
       "output_document": "suggested_programs/EE/standard.jsonl",
-      "row_count": 83
+      "row_count": 83,
+      "source_url": null
     },
     {
       "source_file": "ie-coursetable-v4.xlsx_-_ie_course_plan_0.pdf",
@@ -126,6 +134,7 @@
       "program_name": "Industrial Engineering",
       "plan_type": "standard",
       "track": "standard",
+      "source_url": "https://ie.sabanciuniv.edu/sites/ie.sabanciuniv.edu/files/2026-11/ie-coursetable-v4.xlsx_-_ie_course_plan_0_0.pdf",
       "output_document": "suggested_programs/IE/standard.jsonl",
       "row_count": 92
     },
@@ -139,6 +148,7 @@
       "program_name": "Materials Science and Nano Engineering",
       "plan_type": "standard",
       "track": "standard",
+      "source_url": "https://mat.sabanciuniv.edu/sites/mat.sabanciuniv.edu/files/2026-11/mat_courseplan.pdf",
       "output_document": "suggested_programs/MAT/standard.jsonl",
       "row_count": 121
     },
@@ -153,7 +163,8 @@
       "plan_type": "standard",
       "track": "standard",
       "output_document": "suggested_programs/ME/standard.jsonl",
-      "row_count": 103
+      "row_count": 103,
+      "source_url": null
     },
     {
       "source_file": "PSIR BA (2).pdf",
@@ -166,7 +177,8 @@
       "plan_type": "standard",
       "track": "standard",
       "output_document": "suggested_programs/PSIR/standard.jsonl",
-      "row_count": 80
+      "row_count": 80,
+      "source_url": null
     },
     {
       "source_file": "psyrecommended.pdf",
@@ -178,6 +190,7 @@
       "program_name": "Psychology",
       "plan_type": "standard",
       "track": "standard",
+      "source_url": "https://psy.sabanciuniv.edu/sites/psy.sabanciuniv.edu/files/2025-06/psyrecommended.pdf",
       "output_document": "suggested_programs/PSY/standard.jsonl",
       "row_count": 58
     }

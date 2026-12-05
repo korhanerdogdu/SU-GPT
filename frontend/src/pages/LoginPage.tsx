@@ -1,382 +1,317 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowRight, ArrowUp, Eye, EyeOff, KeyRound, UserRound } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/contexts/AuthContext";
+import { LAST_IDENTIFIER_KEY, useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
-import { useTheme } from "@/contexts/ThemeContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageToggle from "@/components/LanguageToggle";
 import HelpButton from "@/components/HelpButton";
-import { sampleQuestions } from "@/lib/sample-questions";
+import Logo, { LogoMark } from "@/components/brand/Logo";
+import Illustration from "@/components/brand/Illustration";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCheck,
+  IconEye,
+  IconEyeOff,
+  IconKey,
+  IconMail,
+  IconSpinner,
+} from "@/components/icons";
+import { AccountError } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+/** An e-mail, or a bare username (the server appends the university domain). */
+const IDENTIFIER_RE = /^[^\s@]+(?:@[^\s@]+\.[^\s@]{2,})?$/;
+
+type Field = "identifier" | "password";
+
+/** Which field a server refusal belongs to, so the message sits next to what must change. */
+function fieldForCode(code: string): Field {
+  return code === "auth.invalid_email" || code === "auth.domain_not_allowed" ? "identifier" : "password";
+}
+
+function readLastIdentifier(): string {
+  try {
+    return localStorage.getItem(LAST_IDENTIFIER_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 /**
- * Sign-in screen.
+ * The one sign-in step: e-mail, password, "Continue". The server signs a returning student in
+ * or creates the account on a first visit, so there is no separate sign-up page and nothing else
+ * is asked here; program, entry term and transcript are collected afterwards in the chat.
  *
- * The hero is a mock composer that types out the questions students actually bring here. Those
- * questions are the product — showing one being asked says more than any description of it — and
- * typing them keeps the screen alive without decoration that means nothing.
- *
- * The page follows the app theme rather than pinning its own colours, and it is sized to fit the
- * viewport on desktop: a login screen that scrolls has failed at its one job.
+ * Left: the promise and the illustrated path. Right: the form. On phones the form comes first.
  */
-
-const TYPE_MS = 42;
-const DELETE_MS = 18;
-const HOLD_MS = 2000;
-
-/** Types one question, holds it, clears it, moves to the next. Cycles forever. */
-function useTypedQuestion(questions: readonly string[], enabled: boolean) {
-  const [index, setIndex] = useState(0);
-  const [text, setText] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const timer = useRef<number>();
-
-  // Restart cleanly when the interface language changes mid-cycle.
-  useEffect(() => {
-    setIndex(0);
-    setText("");
-    setDeleting(false);
-  }, [questions]);
-
-  useEffect(() => {
-    if (!enabled) {
-      setText(questions[index] ?? "");
-      return;
-    }
-    const target = questions[index] ?? "";
-
-    if (!deleting && text === target) {
-      timer.current = window.setTimeout(() => setDeleting(true), HOLD_MS);
-    } else if (deleting && text === "") {
-      setDeleting(false);
-      setIndex((current) => (current + 1) % questions.length);
-    } else {
-      timer.current = window.setTimeout(
-        () =>
-          setText((current) =>
-            deleting ? current.slice(0, -1) : target.slice(0, current.length + 1),
-          ),
-        deleting ? DELETE_MS : TYPE_MS,
-      );
-    }
-    return () => window.clearTimeout(timer.current);
-  }, [text, deleting, index, questions, enabled]);
-
-  // Reduced motion: no typing, just swap the whole question on a slow timer.
-  useEffect(() => {
-    if (enabled) return;
-    const id = window.setInterval(
-      () => setIndex((current) => (current + 1) % questions.length),
-      5000,
-    );
-    return () => window.clearInterval(id);
-  }, [enabled, questions.length]);
-
-  return { text, index };
-}
-
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(
-    () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return reduced;
-}
-
-/** The signature: the product's own composer, asking the product's own questions. */
-function AskDemo() {
-  const { locale, t } = useLocale();
-  const reduced = usePrefersReducedMotion();
-  const questions = useMemo(() => sampleQuestions(locale), [locale]);
-  const { text, index } = useTypedQuestion(questions, !reduced);
-  const upNext = useMemo(
-    () => [1, 2].map((step) => questions[(index + step) % questions.length]),
-    [questions, index],
-  );
-
-  return (
-    <div className="mt-7 w-full max-w-xl [@media(max-height:900px)]:lg:mt-4">
-      <p className="font-ledger text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">
-        {t("login.askLabel")}
-      </p>
-
-      <div className="mt-3 flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-lg shadow-black/5">
-        <p className="flex min-h-[2.75rem] min-w-0 flex-1 items-center text-[1.02rem] leading-snug text-foreground">
-          {text}
-          <span
-            aria-hidden="true"
-            className="ml-[3px] inline-block h-[1.15em] w-[2px] translate-y-[0.22em] bg-sabanci-gold motion-safe:animate-pulse"
-          />
-        </p>
-        <span
-          aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground"
-        >
-          <ArrowUp className="h-4 w-4" />
-        </span>
-      </div>
-
-      {/* Position in the cycle, then the two questions queued up next. The chips are part of the
-          same mock as the composer — deliberately not buttons, because nothing here can be
-          clicked until you are signed in, and a control that does nothing is worse than a label. */}
-      <div className="mt-4 flex items-center gap-1.5" aria-hidden="true">
-        {questions.map((question, dot) => (
-          <span
-            key={question}
-            className={`h-[3px] rounded-full transition-all duration-300 ${
-              dot === index ? "w-6 bg-sabanci-gold" : "w-2.5 bg-border"
-            }`}
-          />
-        ))}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2" aria-hidden="true">
-        {upNext.map((question) => (
-          <span
-            key={question}
-            className="max-w-full truncate rounded-full border border-border bg-card/60 px-3 py-1.5 text-[0.78rem] text-muted-foreground backdrop-blur-sm"
-          >
-            {question}
-          </span>
-        ))}
-      </div>
-
-      {/* The live region carries the whole question, so a screen reader never reads a half-typed
-          string letter by letter. */}
-      <p className="sr-only" aria-live="polite">
-        {questions[index]}
-      </p>
-    </div>
-  );
-}
-
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { signIn } = useAuth();
-  const { t } = useLocale();
-  const { resolvedTheme } = useTheme();
-  const [username, setUsername] = useState("");
+  const { continueWithEmail } = useAuth();
+  const { locale, t } = useLocale();
+  const [lastIdentifier] = useState(readLastIdentifier);
+  const [identifier, setIdentifier] = useState(lastIdentifier);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const ids = { identifier: useId(), password: useId(), hint: useId() };
+
+  // A returning address on this device gets the saved password; anything else is probably a
+  // first visit, where a password manager should offer to generate one.
+  const returning = Boolean(lastIdentifier) && identifier.trim().toLowerCase() === lastIdentifier;
+
+  function validateIdentifier(value: string): string | undefined {
+    const clean = value.trim();
+    if (!clean) return t("login.emailMissing");
+    if (!IDENTIFIER_RE.test(clean)) return t("login.emailInvalid");
+    return undefined;
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!username.trim() || !password.trim()) {
-      toast.error(t("login.missingFields"));
+    const next: Partial<Record<Field, string>> = {
+      identifier: validateIdentifier(identifier),
+      password: password ? undefined : t("login.passwordMissing"),
+    };
+    setErrors(next);
+    if (next.identifier || next.password) {
+      document.getElementById(next.identifier ? ids.identifier : ids.password)?.focus();
       return;
     }
     setSubmitting(true);
     try {
-      await signIn(username.trim(), password);
+      const { created } = await continueWithEmail(identifier.trim(), password, locale);
+      if (created) toast.success(t("login.created"));
       navigate("/", { replace: true });
-    } catch {
-      toast.error(t("login.invalid"));
+    } catch (err) {
+      if (err instanceof AccountError) {
+        const field = fieldForCode(err.code);
+        setErrors({ [field]: err.message });
+        document.getElementById(field === "identifier" ? ids.identifier : ids.password)?.focus();
+      } else {
+        setErrors({ password: t("login.genericError") });
+      }
     } finally {
       setSubmitting(false);
     }
   }
 
-  // The supplied dark-ground lockup (new.png, matte removed by
-  // server/scripts/make_logo_transparent.py) on dark; the navy original on light, where its
-  // white "SU" and white descriptor would disappear into the background.
-  const logo =
-    resolvedTheme === "dark" ? "/assets/adviSU-logo-dark.png" : "/assets/adviSU-logo.png";
+  function fillDemo(name: string) {
+    setIdentifier(name);
+    setPassword(name);
+    setErrors({});
+  }
+
+  const fieldLabel = "text-label text-foreground";
+  const errorText = "flex items-start gap-1.5 text-body-sm font-medium text-destructive-emphasis";
 
   return (
-    // Fits the viewport on desktop — no scrolling to reach the form. Mobile stacks and scrolls,
-    // which is the only honest option for two panels on a phone.
-    <div className="flex min-h-[100dvh] w-full flex-col bg-background text-foreground lg:h-[100dvh] lg:min-h-0 lg:flex-row lg:overflow-hidden">
-      {/* ── Left: what students ask.
-          `lg:overflow-hidden` rather than `overflow-y-auto`: on desktop this panel must never
-          own a scrollbar, so the spacing below is sized to fit instead of being allowed to
-          overflow into one. The short-viewport rules compress it further on laptop screens. */}
-      <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-6 pb-12 pt-10 sm:px-12 lg:overflow-hidden lg:px-14 lg:py-8 xl:px-20 [@media(max-height:900px)]:lg:py-5">
-        {/* Campus photograph across the outer half of the panel, cropped to its centre. It is
-            masked to nothing at its inner edge so it reads as the panel receding into place
-            rather than as a picture pasted next to the text. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-1/2"
-          style={{
-            backgroundImage: "url(/assets/campus.jpg)",
-            backgroundSize: "cover",
-            backgroundPosition: "10% center",
-            filter: "saturate(0.62) contrast(0.94)",
-            maskImage:
-              "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 30%, rgba(0,0,0,0.85) 65%, #000 100%)",
-            WebkitMaskImage:
-              "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.45) 30%, rgba(0,0,0,0.85) 65%, #000 100%)",
-          }}
-        />
+    <div className="flex min-h-dvh w-full flex-col bg-background text-foreground lg:h-dvh lg:flex-row lg:overflow-hidden">
+      {/* ── Story panel (second on phones). */}
+      <section className="relative order-2 flex min-h-0 flex-1 flex-col overflow-hidden px-6 py-12 sm:px-12 lg:order-1 lg:px-14 lg:py-10 xl:px-20">
+        <div aria-hidden="true" className="brand-wash pointer-events-none absolute inset-0" />
+        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_30%_40%,#000,transparent)]" />
 
-        {/* Veil + the two brand washes. Built from `--background`, so it darkens the photo in the
-            dark theme and lightens it in the light one without branching on the theme — which the
-            `dark:` variant could not do here anyway, since index.html pins `class="dark"`. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(90deg, hsl(var(--background)) 0%, hsl(var(--background)) 34%, hsl(var(--background) / 0.90) 58%, hsl(var(--background) / 0.74) 100%), " +
-              "linear-gradient(180deg, hsl(var(--background) / 0.55) 0%, transparent 30%, transparent 62%, hsl(var(--background) / 0.65) 100%), " +
-              "radial-gradient(ellipse 60% 55% at 15% 25%, hsl(var(--primary) / 0.14) 0%, transparent 62%), " +
-              "radial-gradient(ellipse 50% 45% at 85% 90%, rgba(214,161,58,0.10) 0%, transparent 60%)",
-          }}
-        />
+        <Link to="/welcome" className="mark-press relative hidden w-fit rounded-xl lg:block" aria-label="adviSU">
+          <Logo descriptor markClassName="h-11 w-11" wordClassName="text-[1.75rem]" interactive />
+        </Link>
 
-        {/* The lockup sits top-left and large, straight on the panel — no halo, no plate.
-            Which file depends on the theme, and it has to: the knockout carries a white "SU" and
-            a white descriptor, which is what makes it read on the dark panel, and exactly what
-            would make it vanish on the light one. */}
-        <img
-          src={logo}
-          alt="adviSU — Sabancı University Academic Advisor"
-          className="relative w-[min(72vw,17rem)] shrink-0 lg:w-[min(34vw,16rem)] xl:w-[18rem] [@media(max-height:900px)]:lg:w-[min(28vw,13rem)]"
-        />
-
-        {/* Takes the remaining height so the copy stays optically centred under the lockup. */}
-        <div className="relative flex w-full flex-1 items-center pt-8 lg:pt-0">
-          <div className="w-full max-w-2xl">
-            <p className="font-ledger text-[0.7rem] uppercase tracking-[0.2em] text-muted-foreground">
-              {t("login.eyebrow")}
-            </p>
-
-            <h1 className="mt-3 font-display text-[2.15rem] font-extrabold leading-[1.04] tracking-[-0.028em] sm:text-[2.9rem] lg:text-[2.85rem] xl:text-[3.1rem] [@media(max-height:900px)]:lg:text-[2.4rem]">
+        <div className="relative flex w-full flex-1 flex-col justify-center gap-8 lg:gap-10">
+          <div className="max-w-xl animate-rise-in">
+            <p className="kicker">{t("login.eyebrow")}</p>
+            <h1 className="mt-3 text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-display-md xl:text-display-lg">
               {t("login.headlineTop")}
               <br />
-              <span className="text-muted-foreground">{t("login.headlineBottom")}</span>
+              <span className="text-primary-emphasis">{t("login.headlineBottom")}</span>
             </h1>
-
-            <p className="mt-3 max-w-lg text-[1rem] leading-relaxed text-muted-foreground [@media(max-height:900px)]:lg:text-[0.92rem]">
-              {t("login.lede")}
-            </p>
-
-            <AskDemo />
+            <p className="mt-5 max-w-lg text-body-lg text-muted-foreground">{t("login.lede")}</p>
           </div>
+          <Illustration
+            name="hero-path-crop"
+            width={1130}
+            height={900}
+            eager
+            className="max-w-[34rem] animate-rise-in p-3 [animation-delay:120ms] sm:p-4 lg:max-h-[46vh] lg:w-auto [&_img]:lg:max-h-[calc(46vh-2rem)] [&_img]:lg:w-auto"
+          />
         </div>
       </section>
 
-      {/* ── Right: the form. Quiet, so the one action is obvious. */}
-      {/* Unlike the left panel this one keeps `overflow-y-auto`. The spacing below is sized so it
-          never triggers at normal desktop heights, but clipping the sign-in button on an unusually
-          short window would be a worse failure than a scrollbar, so the fallback stays. */}
-      <section className="relative flex w-full min-h-0 flex-col justify-center border-t border-border bg-card px-6 py-12 sm:px-12 lg:w-[28rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:py-6 lg:pb-12 xl:w-[32rem] xl:px-14">
-        <div className="absolute right-5 top-5 flex items-center gap-2">
-          <HelpButton />
-          <LanguageToggle />
-          <ThemeToggle />
+      {/* ── Form panel (first on phones). */}
+      <section className="relative order-1 flex w-full flex-col border-b border-border bg-card px-6 pb-10 pt-5 sm:px-12 lg:order-2 lg:w-[30rem] lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-l lg:py-8 xl:w-[33rem] xl:px-16">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/welcome" className="mark-press rounded-xl lg:hidden" aria-label="adviSU">
+            <Logo markClassName="h-9 w-9" wordClassName="text-[1.35rem]" interactive />
+          </Link>
+          <Link
+            to="/welcome"
+            className="hidden items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
+          >
+            <IconArrowLeft className="h-4 w-4" /> {t("login.back")}
+          </Link>
+          <span className="util-capsule">
+            <HelpButton />
+            <LanguageToggle />
+            <ThemeToggle />
+          </span>
         </div>
 
-        <div className="mx-auto w-full max-w-sm">
-          <h2 className="font-display text-[1.65rem] font-semibold tracking-[-0.02em]">
-            {t("login.welcome")}
-          </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            {t("login.subtitle")}
-          </p>
+        <div className="mx-auto my-auto w-full max-w-sm pt-10 lg:pt-0">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary-subtle ring-1 ring-primary/15">
+            <LogoMark className="h-9 w-9" state={submitting ? "thinking" : "idle"} title="" />
+          </span>
+          <h2 className="mt-6 text-headline md:text-display-sm">{t("login.welcome")}</h2>
+          <p className="mt-2 text-body text-muted-foreground">{t("login.continueSubtitle")}</p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="username"
-                className="font-ledger text-[0.68rem] uppercase tracking-[0.14em] text-muted-foreground"
-              >
-                {t("login.username")}
+          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5" aria-busy={submitting}>
+            <div className="space-y-2">
+              <Label htmlFor={ids.identifier} className={fieldLabel}>
+                {t("login.email")}
               </Label>
-              <Input
-                id="username"
-                autoComplete="username"
-                placeholder="student"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="h-11 rounded-xl border-border bg-background px-4 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
-              />
+              <div className="relative">
+                <IconMail className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id={ids.identifier}
+                  name="username"
+                  type="email"
+                  inputMode="email"
+                  // "webauthn" lets a later passkey step use conditional UI on this same field.
+                  autoComplete="username webauthn"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder={t("login.emailPlaceholder")}
+                  value={identifier}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    if (errors.identifier) setErrors((current) => ({ ...current, identifier: undefined }));
+                  }}
+                  onBlur={() => {
+                    if (identifier.trim()) setErrors((current) => ({ ...current, identifier: validateIdentifier(identifier) }));
+                  }}
+                  aria-invalid={Boolean(errors.identifier)}
+                  aria-describedby={errors.identifier ? `${ids.identifier}-error` : undefined}
+                  className={cn("h-12 pl-11 text-[0.95rem]", errors.identifier && "border-destructive focus-visible:ring-destructive")}
+                />
+              </div>
+              {errors.identifier && (
+                <p id={`${ids.identifier}-error`} role="alert" className={errorText}>
+                  {errors.identifier}
+                </p>
+              )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="password"
-                className="font-ledger text-[0.68rem] uppercase tracking-[0.14em] text-muted-foreground"
-              >
+            <div className="space-y-2">
+              <Label htmlFor={ids.password} className={fieldLabel}>
                 {t("login.password")}
               </Label>
               <div className="relative">
+                <IconKey className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  id="password"
+                  id={ids.password}
+                  name="password"
                   type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
+                  autoComplete={returning ? "current-password" : "new-password"}
                   placeholder={t("login.passwordHint")}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="h-11 rounded-xl border-border bg-background px-4 pr-11 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0"
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? `${ids.password}-error` : returning ? undefined : ids.hint}
+                  className={cn("h-12 pl-11 pr-12 text-[0.95rem]", errors.password && "border-destructive focus-visible:ring-destructive")}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-pressed={showPassword}
+                  aria-controls={ids.password}
+                  className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <IconEyeOff className="h-[18px] w-[18px]" /> : <IconEye className="h-[18px] w-[18px]" />}
                 </button>
               </div>
+              {errors.password ? (
+                <p id={`${ids.password}-error`} role="alert" className={errorText}>
+                  {errors.password}
+                </p>
+              ) : (
+                !returning && (
+                  <p id={ids.hint} className="text-caption text-muted-foreground">
+                    {t("login.passwordNewHint")}
+                  </p>
+                )
+              )}
             </div>
 
-            {/* Sabancı blue warming into the gold at the far end — the two brand colours in the
-                one place the page wants you to look. */}
-            <Button
-              type="submit"
-              style={{
-                backgroundImage:
-                  "linear-gradient(100deg, hsl(var(--primary)) 0%, hsl(var(--primary)) 42%, #B98A3C 88%, #D6A13A 100%)",
-              }}
-              className="group h-11 w-full rounded-xl text-[0.95rem] font-semibold text-primary-foreground shadow-md transition-all hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-60"
-              disabled={submitting}
-            >
-              {submitting ? t("login.submitting") : t("login.submit")}
-              {!submitting && (
-                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            <Button type="submit" size="xl" className="group w-full shadow-primary" disabled={submitting}>
+              {submitting ? (
+                <>
+                  <IconSpinner className="animate-spin" /> {t("login.continuing")}
+                </>
+              ) : (
+                <>
+                  {t("login.continue")}
+                  <IconArrowRight className="transition-transform duration-base ease-spring group-hover:translate-x-1" />
+                </>
               )}
             </Button>
+
+            <p className="text-center text-caption text-muted-foreground">
+              {t("login.consentBefore")}
+              <Link to="/course-review-policy" className="font-medium text-primary-emphasis underline-offset-4 hover:underline">
+                {t("login.consentLink")}
+              </Link>
+              {t("login.consentAfter")}
+            </p>
           </form>
 
-          <div className="mt-6 border-t border-border pt-4">
-            <p className="font-ledger text-[0.66rem] uppercase tracking-[0.14em] text-muted-foreground">
-              {t("login.demoHeading")}
-            </p>
-            <dl className="mt-2.5 space-y-2 font-ledger text-[0.78rem]">
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
-                <dt className="flex w-[7.5rem] shrink-0 items-center gap-2 text-muted-foreground">
-                  <UserRound className="h-3.5 w-3.5 shrink-0" />
-                  {t("login.demoAccounts")}
-                </dt>
-                <dd className="border-l border-border pl-3">student / student</dd>
+          {import.meta.env.DEV && (
+            <div className="mt-8">
+              <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <p className="text-caption font-medium text-muted-foreground">{t("login.demoHeading")}</p>
+                <span className="h-px flex-1 bg-border" />
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
-                <dt className="flex w-[7.5rem] shrink-0 items-center gap-2 text-muted-foreground">
-                  <KeyRound className="h-3.5 w-3.5 shrink-0" />
-                  {t("login.adminAccount")}
-                </dt>
-                <dd className="border-l border-border pl-3">admin / admin</dd>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                {(
+                  [
+                    ["student", "login.demoAccounts"],
+                    ["admin", "login.adminAccount"],
+                  ] as const
+                ).map(([name, label]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => fillDemo(name)}
+                    className="group rounded-xl border border-border bg-background px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-fast hover:border-primary/50 hover:bg-primary-subtle active:scale-[0.98]"
+                  >
+                    <span className="flex items-center justify-between text-caption text-muted-foreground">
+                      {t(label)}
+                      <IconCheck
+                        className={`h-3.5 w-3.5 text-primary-emphasis transition-opacity ${identifier === name && password === name ? "opacity-100" : "opacity-0"}`}
+                        strokeWidth={2.25}
+                      />
+                    </span>
+                    <span className="mt-1 block font-ledger text-[0.8rem] text-foreground">
+                      {name} / {name}
+                    </span>
+                  </button>
+                ))}
               </div>
-            </dl>
-          </div>
-        </div>
+              <p className="mt-2.5 text-caption text-muted-foreground">{t("login.demoHint")}</p>
+            </div>
+          )}
 
-        {/* Honest attribution: this is a course project, not a university publication, so it does
-            not claim a Sabancı copyright. */}
-        <p className="absolute inset-x-0 bottom-4 px-6 text-center font-ledger text-[0.66rem] text-muted-foreground/70 sm:px-12">
-          {t("login.footer")}
-        </p>
+          {/* Honest attribution: a course project, not a university publication. */}
+          <p className="mt-10 text-center font-ledger text-[0.66rem] text-muted-foreground">{t("login.footer")}</p>
+        </div>
       </section>
     </div>
   );

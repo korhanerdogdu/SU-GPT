@@ -1,0 +1,8 @@
+{
+  "authored_sha256": "0cb99640badd35d2724653e09b3ab7efae7837307acf566b9cbea83b8aeddd30",
+  "claim_coverage_sha256": "172f3b929a489b4a5e94f96979c4af3cfbb7e692f08e3f154fd534e9b29dcb13",
+  "pipeline_labels_sha256": "eccb7abb88ce3bc2511e81471371edfffc234b4b936c3522d68db2ad3f77c6f1",
+  "privacy": "answer and evidence text are referenced by SHA-256 only",
+  "protocol": "docs/generation_preregistration_202612.md",
+  "rows_sha256": "4b05fc51092ac75f8b01153f41120097a4c4cd6c6f59734f223d8f094bb9c918"
+}

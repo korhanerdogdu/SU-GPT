@@ -11,7 +11,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ASCENDING, UpdateOne
 
 from logger import logger
-from modules import transcript_parser
+from modules import pipeline_progress, transcript_parser
 from modules.config import (
     ADMIN_USERNAME,
     CATALOG_DATA_DIR,
@@ -193,6 +193,7 @@ def _norm_grade(value: Any) -> str | None:
 
 
 async def get_user_courses(username: str) -> list[dict[str, Any]]:
+    pipeline_progress.stage(pipeline_progress.PROFILE)
     user = await ensure_user(username)
     links = [link async for link in user_courses.find({"user_id": user["_id"]})]
     if not links:
@@ -487,6 +488,7 @@ async def get_academic_profile(username: str) -> dict[str, Any]:
     field was retired (e.g. `current_term`) still carry it, and echoing that back would resurrect
     a field the product no longer has. The stored value is left alone — it is simply not served.
     """
+    pipeline_progress.stage(pipeline_progress.PROFILE)
     user = await ensure_user(username)
     stored = user.get("academic_profile") or {}
     return {key: stored.get(key, default) for key, default in DEFAULT_ACADEMIC_PROFILE.items()}
@@ -510,6 +512,7 @@ async def set_academic_profile(username: str, profile: dict[str, Any]) -> dict[s
 
 async def get_user_preferences(username: str) -> dict[str, Any]:
     """Return persistent advising preferences, separate from transcript and generated schedules."""
+    pipeline_progress.stage(pipeline_progress.PROFILE)
     user = await ensure_user(username)
     stored = user.get("academic_preferences") or {}
     excluded = []
@@ -551,6 +554,7 @@ def _empty_user_schedule() -> dict[str, Any]:
 
 async def get_user_schedule(username: str) -> dict[str, Any]:
     """Return the user's editable weekly schedule and optimistic-lock metadata."""
+    pipeline_progress.stage(pipeline_progress.PROFILE)
     user = await ensure_user(username)
     stored = user.get("weekly_schedule") or {}
     schedule = stored.get("schedule")

@@ -69,10 +69,40 @@ class RagRoute:
         return {"documentType": {"$in": self.document_types}}
 
 
-def route_query(question: str, resolved_intent: str | None = None) -> RagRoute:
-    base_intent, confidence = get_intent_with_confidence(question)
+#: Corpus per intent when the resolved intent is trusted as-is (see ``route_query``).
+_TRUSTED_DOCUMENT_TYPES: dict[str, list[str]] = {
+    intents.REVIEW: ["review"],
+    intents.EXAM: ["exam"],
+}
+
+
+def route_query(
+    question: str,
+    resolved_intent: str | None = None,
+    *,
+    trust_resolved: bool = False,
+    base: tuple[str, float] | None = None,
+) -> RagRoute:
+    """Map a resolved intent to a retrieval route.
+
+    ``trust_resolved`` is set when the intent came from a confident intent-v2 prediction: the
+    coarse keyword re-routing below (a bare "hoca", "final", "data" or "credit") is then skipped,
+    because the intent-v2 benchmark measured it overriding correct confident predictions. The
+    syllabus refinement is kept -- it narrows a course-detail question inside the same corpus.
+    ``base`` lets the caller pass the classifier output it already computed.
+    """
+    base_intent, confidence = base if base is not None else get_intent_with_confidence(question)
     intent = resolved_intent or base_intent or intents.OTHER
     q = question or ""
+
+    if trust_resolved and resolved_intent:
+        if intent == intents.COURSE_DETAIL and SYLLABUS_RE.search(q):
+            return RagRoute("syllabus", base_intent, confidence, ["course"])
+        if intent in _TRUSTED_DOCUMENT_TYPES:
+            return RagRoute(intent, base_intent, confidence, _TRUSTED_DOCUMENT_TYPES[intent])
+        if intent in intents.CURRICULUM_INTENTS:
+            return RagRoute(intent, base_intent, confidence, ["course"])
+        return RagRoute(intent, base_intent, confidence, ["course", "exam"], use_multi_search=True)
 
     if SYLLABUS_RE.search(q):
         return RagRoute(

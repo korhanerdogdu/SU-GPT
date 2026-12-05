@@ -1,0 +1,30 @@
+{
+  "benchmark": "retrieval_v2 syllabus slice",
+  "split": "test",
+  "n_items": 478,
+  "dataset_sha256": "a904caf0a019cfaa1755a4b3ffd242714c7a7305ced69dd212960f6d5c59f7aa",
+  "ledger_sha256": "90ffbabb638c1b01b0c0ec5a25bbdaa00983eb6b1e2449611fd26f1c5bc30388",
+  "corpus_fingerprint_base": "1b27093912e7a481",
+  "first_stage": "hybrid_e5_small_meta_k10_w11_qxrewrite",
+  "chunkers": [
+    "shipped",
+    "fixed_600_o15"
+  ],
+  "runner_sha256": "703b796d6652760458f783ef006d57bfefde9544381e30dde7b71053e4dfad34",
+  "git": {
+    "commit": "8fb8bdd9085f272aeee7c102141d01c882d55965",
+    "working_tree_dirty": true
+  },
+  "preregistration_sha256": "1d2d4c6cba1fad23023dff58468ea609468abfef25ca8322080ee8c0bf9ad14a",
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 3,
+    "mps_available": true,
+    "retrieval_lab_device": "cpu"
+  },
+  "seed": 20261205,
+  "timestamp_utc": "2026-12-05T13:57:23Z"
+}

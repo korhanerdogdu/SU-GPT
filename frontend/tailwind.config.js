@@ -1,103 +1,146 @@
+import tokens from "./src/design/tokens.json";
+
+/**
+ * Tailwind reads the same tokens as the CSS variables (src/design/tokens.json): colours resolve to
+ * the generated custom properties, while the type scale, radii, shadows and motion come straight
+ * from the JSON so there is no second hand-kept copy.
+ */
+const v = (name) => `hsl(var(--${name}) / <alpha-value>)`;
+
+const palette = Object.fromEntries(
+  Object.entries(tokens.color.palette).map(([family, scale]) => [
+    family,
+    Object.fromEntries(Object.keys(scale).map((step) => [step, v(`${family}-${step}`)])),
+  ]),
+);
+
+const fontFamily = (family) => [`"${tokens.font.family[family]}"`, ...tokens.font.fallback[family]];
+
+const fontSize = Object.fromEntries(
+  Object.entries(tokens.type).map(([name, t]) => [
+    name,
+    [`${t.size / 16}rem`, { lineHeight: `${t.lineHeight / 16}rem`, letterSpacing: `${t.tracking}em`, fontWeight: String(t.weight) }],
+  ]),
+);
+
+const ease = Object.fromEntries(
+  Object.entries(tokens.motion.easing).map(([name, p]) => [name, `cubic-bezier(${p.join(", ")})`]),
+);
+const duration = Object.fromEntries(Object.entries(tokens.motion.duration).map(([name, ms]) => [name, `${ms}ms`]));
+
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: ["class"],
+  darkMode: ["selector", '[data-theme="dark"]'],
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     container: {
       center: true,
       padding: "1rem",
-      screens: {
-        "2xl": "1400px",
-      },
+      screens: { "2xl": "1400px" },
     },
     extend: {
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
+        ...palette,
+        border: { DEFAULT: v("border"), strong: v("border-strong") },
+        input: v("input"),
+        ring: v("ring"),
+        background: v("background"),
+        foreground: v("foreground"),
+        surface: { DEFAULT: v("surface"), raised: v("surface-raised"), sunken: v("surface-sunken") },
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-          emphasis: "hsl(var(--primary-emphasis))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-          emphasis: "hsl(var(--destructive-emphasis))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        success: {
-          DEFAULT: "hsl(var(--success))",
-          foreground: "hsl(var(--success-foreground))",
-        },
-        warning: {
-          DEFAULT: "hsl(var(--warning))",
-          foreground: "hsl(var(--warning-foreground))",
+          DEFAULT: v("primary"),
+          foreground: v("on-primary"),
+          emphasis: v("primary-emphasis"),
+          subtle: v("primary-subtle"),
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: v("accent"),
+          foreground: v("on-accent"),
+          emphasis: v("accent-emphasis"),
+          subtle: v("accent-subtle"),
         },
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+        secondary: {
+          DEFAULT: v("secondary"),
+          foreground: v("on-secondary"),
+          emphasis: v("secondary-emphasis"),
+          subtle: v("secondary-subtle"),
         },
-        // Sabancı palette
-        sabanci: {
-          blue: "#004B93",
-          navy: "#003B73",
-          gold: "#D6A13A",
-          light: "#D8E6F3",
-          // Same navy as the logo's own backdrop chip (`.theme-logo`) — used for utility-page
-          // top bars so they read as one brand mark with the logo, not a separate blue.
-          header: "#082447",
+        destructive: {
+          DEFAULT: v("danger"),
+          foreground: v("on-danger"),
+          emphasis: v("danger-emphasis"),
         },
-        // Sign-in surface. A deeper, colder ink than the app chrome so the entry screen reads
-        // as its own place; `teal` is lifted straight off the logo's book mark.
-        ink: {
-          DEFAULT: "#05101F",
-          raised: "#0A1A2E",
-          line: "#1B2E48",
-          slate: "#7086A3",
-          paper: "#EEF3F9",
-          teal: "#4FA3A8",
+        muted: { DEFAULT: v("surface-sunken"), foreground: v("foreground-muted") },
+        success: { DEFAULT: v("success"), foreground: v("on-success") },
+        warning: { DEFAULT: v("warning"), foreground: v("on-warning") },
+        card: { DEFAULT: v("surface"), foreground: v("foreground") },
+        popover: { DEFAULT: v("surface-raised"), foreground: v("foreground") },
+        shell: {
+          DEFAULT: v("shell"),
+          foreground: v("on-shell"),
+          muted: v("on-shell-muted"),
+          border: v("shell-border"),
         },
+        night: v("night"),
+        inverse: { DEFAULT: v("inverse-foreground"), muted: v("inverse-foreground-muted") },
+        brand: { ink: v("foreground"), teal: v("secondary"), amber: v("accent"), blue: v("primary") },
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
-        ledger: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: fontFamily("text"),
+        display: fontFamily("display"),
+        ledger: fontFamily("mono"),
+        mono: fontFamily("mono"),
       },
+      fontSize,
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        xs: `${tokens.radius.xs}px`,
+        sm: `${tokens.radius.xs}px`,
+        md: `${tokens.radius.sm}px`,
+        lg: `${tokens.radius.md}px`,
+        xl: `${tokens.radius.control}px`,
+        "2xl": `${tokens.radius.card}px`,
+        "3xl": `${tokens.radius.sheet}px`,
+        "4xl": `${tokens.radius.hero}px`,
+        control: `${tokens.radius.control}px`,
+        card: `${tokens.radius.card}px`,
+        sheet: `${tokens.radius.sheet}px`,
+        hero: `${tokens.radius.hero}px`,
       },
-      backgroundImage: {
-        "sky-night":
-          "radial-gradient(ellipse 90% 60% at 50% -10%, rgba(0, 75, 147, 0.45) 0%, rgba(0, 75, 147, 0) 65%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(0, 59, 115, 0.30) 0%, rgba(0, 59, 115, 0) 60%), linear-gradient(180deg, #0A1A33 0%, #0F2247 55%, #122A55 100%)",
+      boxShadow: {
+        xs: "var(--shadow-xs)",
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
+        xl: "var(--shadow-lg)",
+        "2xl": "var(--shadow-lg)",
+        primary: "var(--shadow-primary)",
       },
+      transitionTimingFunction: ease,
+      transitionDuration: duration,
+      maxWidth: {
+        prose: `${tokens.layout.container.prose}px`,
+        page: `${tokens.layout.container.page}px`,
+        wide: `${tokens.layout.container.wide}px`,
+      },
+      width: { rail: `${tokens.layout.rail}px` },
+      height: { "title-bar": `${tokens.layout.titleBar}px`, "tab-bar": `${tokens.layout.tabBar}px` },
       keyframes: {
-        "accordion-down": {
-          from: { height: "0" },
-          to: { height: "var(--radix-accordion-content-height)" },
+        "rise-in": {
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
         },
-        "accordion-up": {
-          from: { height: "var(--radix-accordion-content-height)" },
-          to: { height: "0" },
+        "fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        shimmer: { "0%": { backgroundPosition: "-200% 0" }, "100%": { backgroundPosition: "200% 0" } },
+        "dot-pulse": {
+          "0%, 80%, 100%": { opacity: "0.25", transform: "scale(0.8)" },
+          "40%": { opacity: "1", transform: "scale(1)" },
         },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
+        "rise-in": `rise-in ${tokens.motion.duration.slow}ms ${ease.decelerate} both`,
+        "fade-in": `fade-in ${tokens.motion.duration.base}ms ${ease.standard} both`,
+        shimmer: "shimmer 1.6s linear infinite",
+        "dot-pulse": "dot-pulse 1.2s ease-in-out infinite",
       },
     },
   },

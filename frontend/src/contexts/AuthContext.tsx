@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { login } from "@/lib/api";
-import { getStoredLocale, translate } from "@/localization/resources";
+import { continueWithEmail as continueRequest, login } from "@/lib/api";
 
 interface AuthUser {
   username: string;
@@ -13,14 +12,23 @@ interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
+  /** Legacy username sign-in (`/auth/login`), kept for the configured demo/admin accounts. */
   signIn: (username: string, password: string) => Promise<void>;
-  signUp: (username: string, email: string) => void;
+  /** The one sign-in/sign-up step. Resolves to `{ created }` so the caller can greet a newcomer. */
+  continueWithEmail: (
+    identifier: string,
+    password: string,
+    language: "tr" | "en",
+  ) => Promise<{ created: boolean }>;
   signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 const STORAGE_KEY = "su-gpt-auth";
+/** Last identifier that signed in on this device: pre-fills the e-mail field and tells the form
+ *  whether a password manager should offer the saved password or a new one. */
+export const LAST_IDENTIFIER_KEY = "advisu-last-identifier";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Read storage during the FIRST render, not in an effect. Loading it in useEffect made the
@@ -58,10 +66,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         expiresAt: result.expires_at,
       });
     },
-    // The backend currently provisions only configured accounts. Never create a client-only
-    // identity: it has no server-side credential and previously bypassed the route guard.
-    signUp: () => {
-      throw new Error(translate(getStoredLocale(), "signup.disabled"));
+    continueWithEmail: async (identifier, password, language) => {
+      const result = await continueRequest(identifier, password, language);
+      persist({
+        username: result.username,
+        email: result.username.includes("@") ? result.username : undefined,
+        role: result.role === "admin" ? "admin" : "student",
+        accessToken: result.access_token,
+        expiresAt: result.expires_at,
+      });
+      try {
+        localStorage.setItem(LAST_IDENTIFIER_KEY, result.username);
+      } catch {
+        // Private mode: the form simply starts empty next time.
+      }
+      return { created: result.created };
     },
     signOut: () => persist(null),
   };

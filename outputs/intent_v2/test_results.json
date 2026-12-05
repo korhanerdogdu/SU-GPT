@@ -1,0 +1,5331 @@
+{
+ "winner": "lr_e5-base",
+ "winner_key": "lr_e5-base",
+ "comparisons": {
+  "winner_vs_shipped_stack": {
+   "mean": 0.1809,
+   "ci95": [
+    0.0747,
+    0.2815
+   ],
+   "p_le_0": 0.0005
+  },
+  "winner_vs_shipped_standalone": {
+   "mean": 0.5154,
+   "ci95": [
+    0.415,
+    0.603
+   ],
+   "p_le_0": 0.0
+  },
+  "winner_stack_vs_guards_only": {
+   "mean": 0.221,
+   "ci95": [
+    0.1243,
+    0.3176
+   ],
+   "p_le_0": 0.0
+  }
+ },
+ "mcnemar": {
+  "winner_vs_shipped_stack": {
+   "a_right_b_wrong": 42,
+   "a_wrong_b_right": 15,
+   "p_exact": 0.00046
+  },
+  "winner_vs_shipped_standalone": {
+   "a_right_b_wrong": 76,
+   "a_wrong_b_right": 8,
+   "p_exact": 0.0
+  },
+  "winner_stack_vs_guards_only": {
+   "a_right_b_wrong": 48,
+   "a_wrong_b_right": 13,
+   "p_exact": 8e-06
+  },
+  "winner_stack_vs_winner_standalone": {
+   "a_right_b_wrong": 5,
+   "a_wrong_b_right": 8,
+   "p_exact": 0.581055
+  }
+ },
+ "stack_ci_by_language": {
+  "tr": {
+   "lr_e5-base": {
+    "macro_f1_ci95": [
+     0.6521,
+     0.8551
+    ],
+    "accuracy_ci95": [
+     0.6712,
+     0.859
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "legacy_minilm_lr": {
+    "macro_f1_ci95": [
+     0.4184,
+     0.6631
+    ],
+    "accuracy_ci95": [
+     0.425,
+     0.6667
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "guards_only": {
+    "macro_f1_ci95": [
+     0.4164,
+     0.6624
+    ],
+    "accuracy_ci95": [
+     0.4321,
+     0.6589
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "en": {
+   "lr_e5-base": {
+    "macro_f1_ci95": [
+     0.643,
+     0.861
+    ],
+    "accuracy_ci95": [
+     0.68,
+     0.8667
+    ],
+    "oos_recall_ci95": [
+     0.5,
+     1.0
+    ]
+   },
+   "legacy_minilm_lr": {
+    "macro_f1_ci95": [
+     0.4651,
+     0.7142
+    ],
+    "accuracy_ci95": [
+     0.5135,
+     0.7369
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "guards_only": {
+    "macro_f1_ci95": [
+     0.3783,
+     0.6193
+    ],
+    "accuracy_ci95": [
+     0.4156,
+     0.6486
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "mixed": {
+   "lr_e5-base": {
+    "macro_f1_ci95": [
+     0.0476,
+     0.2714
+    ],
+    "accuracy_ci95": [
+     0.1429,
+     0.8571
+    ],
+    "oos_recall_ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   "legacy_minilm_lr": {
+    "macro_f1_ci95": [
+     0.1,
+     0.3333
+    ],
+    "accuracy_ci95": [
+     0.4286,
+     1.0
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   },
+   "guards_only": {
+    "macro_f1_ci95": [
+     0.0476,
+     0.2857
+    ],
+    "accuracy_ci95": [
+     0.1429,
+     0.8571
+    ],
+    "oos_recall_ci95": [
+     1.0,
+     1.0
+    ]
+   }
+  }
+ },
+ "refit_reproduced_dev_score": {
+  "legacy_minilm_lr": true,
+  "tfidf_lr": true,
+  "lr_minilm": true,
+  "knn_minilm": true,
+  "lr_e5-small": true,
+  "knn_e5-small": true,
+  "lr_e5-base": true,
+  "knn_e5-base": true
+ },
+ "results": {
+  "guards_only": {
+   "stack": {
+    "macro_f1": 0.5615,
+    "accuracy": 0.5437,
+    "oos_recall": 1.0,
+    "per_class_f1": {
+     "graduation_status": 0.5385,
+     "course_recommendation": 0.6154,
+     "weekly_schedule": 0.4,
+     "study_plan": 0.8571,
+     "major_selection": 0.5,
+     "specialization": 0.3636,
+     "course_detail": 0.65,
+     "minor": 0.9,
+     "exam": 0.7059,
+     "review": 0.6667,
+     "university_courses": 0.5714,
+     "gpa_projection": 0.3333,
+     "other": 0.3448,
+     "out_of_scope": 0.4138
+    },
+    "macro_f1_by_language": {
+     "tr": 0.5842,
+     "en": 0.532,
+     "mixed": 0.2381
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.5513
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.5333
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.4458,
+      0.6269
+     ],
+     "accuracy_ci95": [
+      0.4569,
+      0.6299
+     ],
+     "oos_recall_ci95": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  "legacy_minilm_lr": {
+   "name": "legacy_minilm_lr",
+   "family": "legacy",
+   "tau": 0.3,
+   "stack_mode": "legacy",
+   "temperature": 1.0,
+   "latency_dev": {
+    "p50_ms": 26.13,
+    "p95_ms": 109.4
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.2589,
+    "accuracy": 0.3563,
+    "oos_recall": 0.0,
+    "per_class_f1": {
+     "graduation_status": 0.5283,
+     "course_recommendation": 0.5,
+     "weekly_schedule": 0.0,
+     "study_plan": 0.7273,
+     "major_selection": 0.6316,
+     "specialization": 0.6667,
+     "course_detail": 0.375,
+     "minor": 0.0,
+     "exam": 0.0,
+     "review": 0.0,
+     "university_courses": 0.0,
+     "gpa_projection": 0.0,
+     "other": 0.1951,
+     "out_of_scope": 0.0
+    },
+    "macro_f1_by_language": {
+     "tr": 0.2713,
+     "en": 0.247,
+     "mixed": 0.1786
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.3462
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.36
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.4286
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.2436,
+    "accuracy": 0.2875,
+    "oos_recall": 0.0,
+    "per_class_f1": {
+     "graduation_status": 0.7429,
+     "course_recommendation": 0.5263,
+     "weekly_schedule": 0.0,
+     "study_plan": 0.5,
+     "major_selection": 0.6154,
+     "specialization": 0.5,
+     "course_detail": 0.3077,
+     "minor": 0.0,
+     "exam": 0.0,
+     "review": 0.0,
+     "university_courses": 0.0,
+     "gpa_projection": 0.0,
+     "other": 0.2182,
+     "out_of_scope": 0.0
+    },
+    "macro_f1_by_language": {
+     "tr": 0.208,
+     "en": 0.2569,
+     "mixed": 0.2429
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.2564
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.2933
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.6052,
+    "accuracy": 0.5938,
+    "oos_recall": 1.0,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.6667,
+     "weekly_schedule": 0.4,
+     "study_plan": 0.8,
+     "major_selection": 0.8,
+     "specialization": 0.5,
+     "course_detail": 0.6341,
+     "minor": 0.9,
+     "exam": 0.7059,
+     "review": 0.6667,
+     "university_courses": 0.5714,
+     "gpa_projection": 0.3333,
+     "other": 0.3478,
+     "out_of_scope": 0.48
+    },
+    "macro_f1_by_language": {
+     "tr": 0.582,
+     "en": 0.6265,
+     "mixed": 0.3095
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.5513
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6267
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.7143
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.7551,
+   "coverage_at_tau": 0.5062,
+   "ece_raw": 0.0928,
+   "ece_temperature_scaled": 0.0928,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.1-0.2",
+     "n": 7,
+     "mean_confidence": 0.1868,
+     "accuracy": 0.1429
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 72,
+     "mean_confidence": 0.2459,
+     "accuracy": 0.2917
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 59,
+     "mean_confidence": 0.3433,
+     "accuracy": 0.4237
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 14,
+     "mean_confidence": 0.4266,
+     "accuracy": 0.6429
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 5,
+     "mean_confidence": 0.5292,
+     "accuracy": 0.2
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 3,
+     "mean_confidence": 0.6106,
+     "accuracy": 0.0
+    }
+   ],
+   "risk_coverage_standalone_descriptive": [
+    {
+     "tau": 0.0,
+     "coverage": 1.0,
+     "selective_accuracy": 0.3563
+    },
+    {
+     "tau": 0.05,
+     "coverage": 1.0,
+     "selective_accuracy": 0.3563
+    },
+    {
+     "tau": 0.1,
+     "coverage": 1.0,
+     "selective_accuracy": 0.3563
+    },
+    {
+     "tau": 0.15,
+     "coverage": 1.0,
+     "selective_accuracy": 0.3563
+    },
+    {
+     "tau": 0.2,
+     "coverage": 0.9563,
+     "selective_accuracy": 0.366
+    },
+    {
+     "tau": 0.25,
+     "coverage": 0.6937,
+     "selective_accuracy": 0.4234
+    },
+    {
+     "tau": 0.3,
+     "coverage": 0.5062,
+     "selective_accuracy": 0.4321
+    },
+    {
+     "tau": 0.35,
+     "coverage": 0.2875,
+     "selective_accuracy": 0.4783
+    },
+    {
+     "tau": 0.4,
+     "coverage": 0.1375,
+     "selective_accuracy": 0.4545
+    },
+    {
+     "tau": 0.45,
+     "coverage": 0.075,
+     "selective_accuracy": 0.25
+    },
+    {
+     "tau": 0.5,
+     "coverage": 0.05,
+     "selective_accuracy": 0.125
+    },
+    {
+     "tau": 0.55,
+     "coverage": 0.025,
+     "selective_accuracy": 0.0
+    },
+    {
+     "tau": 0.6,
+     "coverage": 0.0187,
+     "selective_accuracy": 0.0
+    },
+    {
+     "tau": 0.65,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    },
+    {
+     "tau": 0.7,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    },
+    {
+     "tau": 0.75,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    },
+    {
+     "tau": 0.8,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    },
+    {
+     "tau": 0.85,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    },
+    {
+     "tau": 0.9,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    },
+    {
+     "tau": 0.95,
+     "coverage": 0.0,
+     "selective_accuracy": null
+    }
+   ],
+   "confusion_matrix_stack": [
+    [
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     9,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4
+    ],
+    [
+     3,
+     0,
+     4,
+     1,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     2
+    ],
+    [
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     0,
+     0,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     13,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     9,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     3
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     2
+    ],
+    [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     2,
+     3
+    ],
+    [
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     12
+    ]
+   ],
+   "confusion_matrix_standalone": [
+    [
+     14,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     2,
+     9,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     1,
+     5,
+     0,
+     3,
+     1,
+     0,
+     4,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     8,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     2,
+     0,
+     0,
+     6,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     2,
+     7,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     9,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     0,
+     0,
+     1,
+     1,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     2,
+     9,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     5,
+     2,
+     0,
+     0,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     9,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     4,
+     2,
+     0,
+     2,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     4,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     12,
+     0
+    ]
+   ],
+   "row_predictions": [
+    {
+     "id": "gs02-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs02-02",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs02-03",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs02-04",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs03-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs03-02",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-02",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-03",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-04",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "cr01-01",
+     "gold": "course_recommendation",
+     "standalone": "graduation_status",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr01-02",
+     "gold": "course_recommendation",
+     "standalone": "graduation_status",
+     "stack": "out_of_scope",
+     "stage": "recommendation_redirect"
+    },
+    {
+     "id": "cr02-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr02-02",
+     "gold": "course_recommendation",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "recommendation_redirect"
+    },
+    {
+     "id": "cr02-03",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr05-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "recommendation_redirect"
+    },
+    {
+     "id": "cr05-02",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr05-03",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr05-04",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "recommendation_redirect"
+    },
+    {
+     "id": "cr06-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-02",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-03",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-04",
+     "gold": "course_recommendation",
+     "standalone": "other",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "ws01-01",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws01-02",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws07-01",
+     "gold": "weekly_schedule",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws07-02",
+     "gold": "weekly_schedule",
+     "standalone": "study_plan",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws07-03",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws11-01",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws11-02",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws11-03",
+     "gold": "weekly_schedule",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws11-04",
+     "gold": "weekly_schedule",
+     "standalone": "course_detail",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "sp02-01",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp02-02",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp02-03",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp12-01",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp12-02",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp13-01",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp13-02",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "sp13-03",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms04-01",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms04-02",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms08-01",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ms08-02",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms12-01",
+     "gold": "major_selection",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ms12-02",
+     "gold": "major_selection",
+     "standalone": "specialization",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms12-03",
+     "gold": "major_selection",
+     "standalone": "course_recommendation",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz06-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "sz08-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz08-02",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd02-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "cd02-02",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "cd02-03",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd02-04",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "cd12-01",
+     "gold": "course_detail",
+     "standalone": "other",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd12-02",
+     "gold": "course_detail",
+     "standalone": "specialization",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd12-03",
+     "gold": "course_detail",
+     "standalone": "other",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd14-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd14-02",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn07-01",
+     "gold": "minor",
+     "standalone": "graduation_status",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn07-02",
+     "gold": "minor",
+     "standalone": "major_selection",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn08-01",
+     "gold": "minor",
+     "standalone": "course_detail",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn08-02",
+     "gold": "minor",
+     "standalone": "course_recommendation",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn09-01",
+     "gold": "minor",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "mn09-02",
+     "gold": "minor",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "mn11-01",
+     "gold": "minor",
+     "standalone": "other",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn11-02",
+     "gold": "minor",
+     "standalone": "graduation_status",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-01",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-02",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-03",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-04",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ex10-01",
+     "gold": "exam",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ex10-02",
+     "gold": "exam",
+     "standalone": "other",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex11-01",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex11-02",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv02-01",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv02-02",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv02-03",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv02-04",
+     "gold": "review",
+     "standalone": "specialization",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "rv06-01",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "rv06-02",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "course_history_update",
+     "stage": "course_command"
+    },
+    {
+     "id": "rv08-01",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv08-02",
+     "gold": "review",
+     "standalone": "specialization",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "rv09-01",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv09-02",
+     "gold": "review",
+     "standalone": "graduation_status",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "uc03-01",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc03-02",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc04-01",
+     "gold": "university_courses",
+     "standalone": "course_detail",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc04-02",
+     "gold": "university_courses",
+     "standalone": "course_recommendation",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc10-01",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "uc10-02",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "uc10-03",
+     "gold": "university_courses",
+     "standalone": "course_detail",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp01-01",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp01-02",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp06-01",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gp06-02",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp07-01",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gp07-02",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gp10-01",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp10-02",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot03-01",
+     "gold": "other",
+     "standalone": "study_plan",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ot03-02",
+     "gold": "other",
+     "standalone": "graduation_status",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ot06-01",
+     "gold": "other",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot06-02",
+     "gold": "other",
+     "standalone": "graduation_status",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot06-03",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ot08-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ot08-02",
+     "gold": "other",
+     "standalone": "study_plan",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ot09-01",
+     "gold": "other",
+     "standalone": "course_recommendation",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot09-02",
+     "gold": "other",
+     "standalone": "course_recommendation",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "os01-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os01-02",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os01-03",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os02-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os08-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os08-02",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os11-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os11-02",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os14-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-gs03-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "course_history_update",
+     "stage": "course_command"
+    },
+    {
+     "id": "lm-gs04-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-gs07-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-gs08-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-cr06-01",
+     "gold": "course_recommendation",
+     "standalone": "study_plan",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "lm-ot01-01",
+     "gold": "other",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-sz02-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-sz03-01",
+     "gold": "specialization",
+     "standalone": "major_selection",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-sz03-02",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "lm-sz06-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "lm-cd02-01",
+     "gold": "course_detail",
+     "standalone": "course_recommendation",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-cd03-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "lm-cd06-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "lm-cd06-02",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "lm-mn04-01",
+     "gold": "minor",
+     "standalone": "specialization",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-uc03-01",
+     "gold": "university_courses",
+     "standalone": "course_recommendation",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-uc04-01",
+     "gold": "university_courses",
+     "standalone": "course_detail",
+     "stack": "course_history_update",
+     "stage": "course_command"
+    },
+    {
+     "id": "lm-uc04-02",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "lm-ot03-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "lm-os01-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-os05-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-os07-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ws15-01",
+     "gold": "weekly_schedule",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws15-02",
+     "gold": "weekly_schedule",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws16-01",
+     "gold": "weekly_schedule",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ws16-02",
+     "gold": "weekly_schedule",
+     "standalone": "major_selection",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp15-01",
+     "gold": "gpa_projection",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp15-02",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms13-01",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms13-02",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot17-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ot17-02",
+     "gold": "other",
+     "standalone": "graduation_status",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex17-01",
+     "gold": "exam",
+     "standalone": "other",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex17-02",
+     "gold": "exam",
+     "standalone": "other",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn14-01",
+     "gold": "minor",
+     "standalone": "other",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn14-02",
+     "gold": "minor",
+     "standalone": "graduation_status",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv12-01",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv12-02",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "sz16-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz16-02",
+     "gold": "specialization",
+     "standalone": "major_selection",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ws18-01",
+     "gold": "weekly_schedule",
+     "standalone": "study_plan",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws18-02",
+     "gold": "weekly_schedule",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.4789,
+      0.672
+     ],
+     "accuracy_ci95": [
+      0.5029,
+      0.6829
+     ],
+     "oos_recall_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.1781,
+      0.3039
+     ],
+     "accuracy_ci95": [
+      0.2439,
+      0.468
+     ],
+     "oos_recall_ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   }
+  },
+  "tfidf_lr": {
+   "name": "tfidf_lr",
+   "family": "tfidf",
+   "tau": 0.15,
+   "stack_mode": "arbitrated",
+   "temperature": 0.2569,
+   "latency_dev": {
+    "p50_ms": 1.59,
+    "p95_ms": 3.02
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.7392,
+    "accuracy": 0.7188,
+    "oos_recall": 0.6667,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.6111,
+     "weekly_schedule": 0.6207,
+     "study_plan": 0.8421,
+     "major_selection": 0.9412,
+     "specialization": 0.9474,
+     "course_detail": 0.6,
+     "minor": 0.8421,
+     "exam": 0.8,
+     "review": 0.6087,
+     "university_courses": 0.5263,
+     "gpa_projection": 0.8889,
+     "other": 0.6923,
+     "out_of_scope": 0.7619
+    },
+    "macro_f1_by_language": {
+     "tr": 0.8082,
+     "en": 0.6824,
+     "mixed": 0.1786
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7949
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6667
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.4286
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.7392,
+    "accuracy": 0.7188,
+    "oos_recall": 0.6667,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.6111,
+     "weekly_schedule": 0.6207,
+     "study_plan": 0.8421,
+     "major_selection": 0.9412,
+     "specialization": 0.9474,
+     "course_detail": 0.6,
+     "minor": 0.8421,
+     "exam": 0.8,
+     "review": 0.6087,
+     "university_courses": 0.5263,
+     "gpa_projection": 0.8889,
+     "other": 0.6923,
+     "out_of_scope": 0.7619
+    },
+    "macro_f1_by_language": {
+     "tr": 0.8082,
+     "en": 0.6824,
+     "mixed": 0.1786
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7949
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6667
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.4286
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.7423,
+    "accuracy": 0.7188,
+    "oos_recall": 0.6667,
+    "per_class_f1": {
+     "graduation_status": 0.6087,
+     "course_recommendation": 0.6667,
+     "weekly_schedule": 0.7097,
+     "study_plan": 0.8421,
+     "major_selection": 0.9412,
+     "specialization": 0.9474,
+     "course_detail": 0.5625,
+     "minor": 0.7778,
+     "exam": 0.8,
+     "review": 0.6667,
+     "university_courses": 0.5263,
+     "gpa_projection": 0.8889,
+     "other": 0.6923,
+     "out_of_scope": 0.7619
+    },
+    "macro_f1_by_language": {
+     "tr": 0.8143,
+     "en": 0.6839,
+     "mixed": 0.1548
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7949
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6667
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.4286
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.8502,
+   "coverage_at_tau": 1.0,
+   "ece_raw": 0.482,
+   "ece_temperature_scaled": 0.0619,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.1-0.2",
+     "n": 1,
+     "mean_confidence": 0.1795,
+     "accuracy": 1.0
+    },
+    {
+     "bin": "0.2-0.3",
+     "n": 4,
+     "mean_confidence": 0.242,
+     "accuracy": 0.5
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 14,
+     "mean_confidence": 0.3462,
+     "accuracy": 0.3571
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 18,
+     "mean_confidence": 0.4467,
+     "accuracy": 0.5556
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 16,
+     "mean_confidence": 0.5441,
+     "accuracy": 0.5625
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 15,
+     "mean_confidence": 0.6672,
+     "accuracy": 0.6
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 17,
+     "mean_confidence": 0.7456,
+     "accuracy": 0.7059
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 14,
+     "mean_confidence": 0.8454,
+     "accuracy": 0.7857
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 61,
+     "mean_confidence": 0.9693,
+     "accuracy": 0.918
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.6223,
+      0.7963
+     ],
+     "accuracy_ci95": [
+      0.6381,
+      0.7938
+     ],
+     "oos_recall_ci95": [
+      0.3636,
+      0.9
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.6213,
+      0.7991
+     ],
+     "accuracy_ci95": [
+      0.6369,
+      0.7975
+     ],
+     "oos_recall_ci95": [
+      0.3636,
+      0.9091
+     ]
+    }
+   }
+  },
+  "lr_minilm": {
+   "name": "lr_minilm",
+   "family": "frozen_encoder_lr",
+   "tau": 0.45,
+   "stack_mode": "arbitrated",
+   "temperature": 0.5282,
+   "latency_dev": {
+    "p50_ms": 25.13,
+    "p95_ms": 52.49
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.6982,
+    "accuracy": 0.6875,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.7742,
+     "course_recommendation": 0.6452,
+     "weekly_schedule": 0.6087,
+     "study_plan": 0.75,
+     "major_selection": 0.75,
+     "specialization": 0.8889,
+     "course_detail": 0.5263,
+     "minor": 0.4444,
+     "exam": 0.6667,
+     "review": 0.7273,
+     "university_courses": 0.7368,
+     "gpa_projection": 0.8889,
+     "other": 0.6087,
+     "out_of_scope": 0.7586
+    },
+    "macro_f1_by_language": {
+     "tr": 0.5845,
+     "en": 0.7795,
+     "mixed": 0.4048
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.5769
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7867
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.8571
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.6881,
+    "accuracy": 0.6562,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.8276,
+     "course_recommendation": 0.5185,
+     "weekly_schedule": 0.6087,
+     "study_plan": 0.8571,
+     "major_selection": 0.75,
+     "specialization": 0.9412,
+     "course_detail": 0.4516,
+     "minor": 0.5,
+     "exam": 0.6667,
+     "review": 0.7619,
+     "university_courses": 0.6667,
+     "gpa_projection": 0.8889,
+     "other": 0.4091,
+     "out_of_scope": 0.7857
+    },
+    "macro_f1_by_language": {
+     "tr": 0.5818,
+     "en": 0.7477,
+     "mixed": 0.4048
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.5641
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7333
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.8571
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.7249,
+    "accuracy": 0.7,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.7407,
+     "course_recommendation": 0.7143,
+     "weekly_schedule": 0.6923,
+     "study_plan": 0.8571,
+     "major_selection": 0.75,
+     "specialization": 0.9412,
+     "course_detail": 0.5641,
+     "minor": 0.5882,
+     "exam": 0.7368,
+     "review": 0.7619,
+     "university_courses": 0.5882,
+     "gpa_projection": 0.8889,
+     "other": 0.6957,
+     "out_of_scope": 0.6286
+    },
+    "macro_f1_by_language": {
+     "tr": 0.6558,
+     "en": 0.7787,
+     "mixed": 0.3095
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.6282
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7733
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.7143
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.8168,
+   "coverage_at_tau": 0.8562,
+   "ece_raw": 0.2279,
+   "ece_temperature_scaled": 0.0531,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.2-0.3",
+     "n": 3,
+     "mean_confidence": 0.2789,
+     "accuracy": 0.6667
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 12,
+     "mean_confidence": 0.3517,
+     "accuracy": 0.3333
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 17,
+     "mean_confidence": 0.4526,
+     "accuracy": 0.4118
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 18,
+     "mean_confidence": 0.546,
+     "accuracy": 0.4444
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 28,
+     "mean_confidence": 0.6523,
+     "accuracy": 0.6786
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 14,
+     "mean_confidence": 0.7452,
+     "accuracy": 0.7857
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 24,
+     "mean_confidence": 0.8465,
+     "accuracy": 0.75
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 44,
+     "mean_confidence": 0.9538,
+     "accuracy": 0.9318
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.6115,
+      0.7856
+     ],
+     "accuracy_ci95": [
+      0.6226,
+      0.775
+     ],
+     "oos_recall_ci95": [
+      0.75,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.5886,
+      0.7566
+     ],
+     "accuracy_ci95": [
+      0.6124,
+      0.7658
+     ],
+     "oos_recall_ci95": [
+      0.75,
+      1.0
+     ]
+    }
+   }
+  },
+  "knn_minilm": {
+   "name": "knn_minilm",
+   "family": "knn",
+   "tau": 0.45,
+   "stack_mode": "arbitrated",
+   "temperature": 1.0,
+   "latency_dev": {
+    "p50_ms": 22.58,
+    "p95_ms": 65.54
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.5259,
+    "accuracy": 0.5312,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.3846,
+     "weekly_schedule": 0.4615,
+     "study_plan": 0.5,
+     "major_selection": 0.5263,
+     "specialization": 0.5263,
+     "course_detail": 0.381,
+     "minor": 0.4286,
+     "exam": 0.5,
+     "review": 0.25,
+     "university_courses": 0.5333,
+     "gpa_projection": 0.8889,
+     "other": 0.5,
+     "out_of_scope": 0.8148
+    },
+    "macro_f1_by_language": {
+     "tr": 0.422,
+     "en": 0.6105,
+     "mixed": 0.3095
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.4359
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6133
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.7143
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.5248,
+    "accuracy": 0.5125,
+    "oos_recall": 0.8333,
+    "per_class_f1": {
+     "graduation_status": 0.7429,
+     "course_recommendation": 0.4545,
+     "weekly_schedule": 0.4348,
+     "study_plan": 0.4706,
+     "major_selection": 0.5,
+     "specialization": 0.5882,
+     "course_detail": 0.3871,
+     "minor": 0.4286,
+     "exam": 0.5333,
+     "review": 0.1538,
+     "university_courses": 0.5333,
+     "gpa_projection": 0.8889,
+     "other": 0.3226,
+     "out_of_scope": 0.9091
+    },
+    "macro_f1_by_language": {
+     "tr": 0.4587,
+     "en": 0.5725,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.4487
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.5733
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.6308,
+    "accuracy": 0.625,
+    "oos_recall": 1.0,
+    "per_class_f1": {
+     "graduation_status": 0.7333,
+     "course_recommendation": 0.64,
+     "weekly_schedule": 0.6154,
+     "study_plan": 0.6316,
+     "major_selection": 0.6667,
+     "specialization": 0.5882,
+     "course_detail": 0.5,
+     "minor": 0.7778,
+     "exam": 0.5333,
+     "review": 0.4,
+     "university_courses": 0.5333,
+     "gpa_projection": 0.8889,
+     "other": 0.6364,
+     "out_of_scope": 0.6857
+    },
+    "macro_f1_by_language": {
+     "tr": 0.5908,
+     "en": 0.6581,
+     "mixed": 0.3095
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.5769
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6667
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.7143
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.6404,
+   "coverage_at_tau": 0.7125,
+   "ece_raw": 0.1126,
+   "ece_temperature_scaled": 0.1126,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.2-0.3",
+     "n": 6,
+     "mean_confidence": 0.2889,
+     "accuracy": 0.1667
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 13,
+     "mean_confidence": 0.3496,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 38,
+     "mean_confidence": 0.4392,
+     "accuracy": 0.5
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 33,
+     "mean_confidence": 0.5677,
+     "accuracy": 0.4848
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 20,
+     "mean_confidence": 0.6435,
+     "accuracy": 0.6
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 24,
+     "mean_confidence": 0.7332,
+     "accuracy": 0.5417
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 17,
+     "mean_confidence": 0.8599,
+     "accuracy": 0.9412
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 9,
+     "mean_confidence": 0.9822,
+     "accuracy": 0.8889
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.4989,
+      0.7009
+     ],
+     "accuracy_ci95": [
+      0.532,
+      0.7171
+     ],
+     "oos_recall_ci95": [
+      1.0,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.4029,
+      0.5971
+     ],
+     "accuracy_ci95": [
+      0.4295,
+      0.6284
+     ],
+     "oos_recall_ci95": [
+      0.75,
+      1.0
+     ]
+    }
+   }
+  },
+  "lr_e5-small": {
+   "name": "lr_e5-small",
+   "family": "frozen_encoder_lr",
+   "tau": 0.4,
+   "stack_mode": "arbitrated",
+   "temperature": 0.3796,
+   "latency_dev": {
+    "p50_ms": 24.93,
+    "p95_ms": 34.21
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.7894,
+    "accuracy": 0.775,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.7333,
+     "course_recommendation": 0.6207,
+     "weekly_schedule": 0.6667,
+     "study_plan": 0.9412,
+     "major_selection": 0.7778,
+     "specialization": 0.9412,
+     "course_detail": 0.5385,
+     "minor": 0.9,
+     "exam": 0.8571,
+     "review": 0.8696,
+     "university_courses": 0.7778,
+     "gpa_projection": 0.8421,
+     "other": 0.8,
+     "out_of_scope": 0.7857
+    },
+    "macro_f1_by_language": {
+     "tr": 0.7732,
+     "en": 0.7787,
+     "mixed": 0.5
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7564
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7733
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 1.0
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.7998,
+    "accuracy": 0.775,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.7857,
+     "course_recommendation": 0.6667,
+     "weekly_schedule": 0.6957,
+     "study_plan": 0.9412,
+     "major_selection": 0.8235,
+     "specialization": 0.9412,
+     "course_detail": 0.56,
+     "minor": 0.9,
+     "exam": 0.9474,
+     "review": 0.8182,
+     "university_courses": 0.7778,
+     "gpa_projection": 0.8889,
+     "other": 0.6047,
+     "out_of_scope": 0.8462
+    },
+    "macro_f1_by_language": {
+     "tr": 0.7963,
+     "en": 0.7737,
+     "mixed": 0.5
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7692
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.76
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 1.0
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.8248,
+    "accuracy": 0.8063,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.7692,
+     "course_recommendation": 0.8571,
+     "weekly_schedule": 0.8,
+     "study_plan": 0.9412,
+     "major_selection": 0.8235,
+     "specialization": 0.9412,
+     "course_detail": 0.6,
+     "minor": 0.9,
+     "exam": 0.9474,
+     "review": 0.8696,
+     "university_courses": 0.625,
+     "gpa_projection": 0.8889,
+     "other": 0.8966,
+     "out_of_scope": 0.6875
+    },
+    "macro_f1_by_language": {
+     "tr": 0.8216,
+     "en": 0.8231,
+     "mixed": 0.4048
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7949
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.8133
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.8571
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.8285,
+   "coverage_at_tau": 0.9187,
+   "ece_raw": 0.3659,
+   "ece_temperature_scaled": 0.1125,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.2-0.3",
+     "n": 5,
+     "mean_confidence": 0.2528,
+     "accuracy": 0.2
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 8,
+     "mean_confidence": 0.3542,
+     "accuracy": 0.0
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 10,
+     "mean_confidence": 0.4579,
+     "accuracy": 0.8
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 10,
+     "mean_confidence": 0.551,
+     "accuracy": 0.1
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 15,
+     "mean_confidence": 0.6471,
+     "accuracy": 0.7333
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 15,
+     "mean_confidence": 0.7517,
+     "accuracy": 0.8667
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 23,
+     "mean_confidence": 0.8504,
+     "accuracy": 0.913
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 74,
+     "mean_confidence": 0.9664,
+     "accuracy": 0.9324
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.7137,
+      0.8838
+     ],
+     "accuracy_ci95": [
+      0.7305,
+      0.8766
+     ],
+     "oos_recall_ci95": [
+      0.75,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.6657,
+      0.8539
+     ],
+     "accuracy_ci95": [
+      0.6943,
+      0.853
+     ],
+     "oos_recall_ci95": [
+      0.75,
+      1.0
+     ]
+    }
+   }
+  },
+  "knn_e5-small": {
+   "name": "knn_e5-small",
+   "family": "knn",
+   "tau": 0.35,
+   "stack_mode": "arbitrated",
+   "temperature": 1.0,
+   "latency_dev": {
+    "p50_ms": 29.29,
+    "p95_ms": 58.88
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.6401,
+    "accuracy": 0.625,
+    "oos_recall": 0.75,
+    "per_class_f1": {
+     "graduation_status": 0.6154,
+     "course_recommendation": 0.5294,
+     "weekly_schedule": 0.5926,
+     "study_plan": 0.5714,
+     "major_selection": 0.6667,
+     "specialization": 0.6667,
+     "course_detail": 0.3704,
+     "minor": 0.7778,
+     "exam": 0.8235,
+     "review": 0.4706,
+     "university_courses": 0.5333,
+     "gpa_projection": 0.8889,
+     "other": 0.6364,
+     "out_of_scope": 0.8182
+    },
+    "macro_f1_by_language": {
+     "tr": 0.6337,
+     "en": 0.6485,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.6154
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.64
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.5906,
+    "accuracy": 0.5813,
+    "oos_recall": 0.6667,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.5185,
+     "weekly_schedule": 0.64,
+     "study_plan": 0.8421,
+     "major_selection": 0.7,
+     "specialization": 0.6667,
+     "course_detail": 0.3478,
+     "minor": 0.7778,
+     "exam": 0.1818,
+     "review": 0.2857,
+     "university_courses": 0.5333,
+     "gpa_projection": 0.8889,
+     "other": 0.4194,
+     "out_of_scope": 0.8
+    },
+    "macro_f1_by_language": {
+     "tr": 0.59,
+     "en": 0.5909,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.5897
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.5733
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.6968,
+    "accuracy": 0.6813,
+    "oos_recall": 0.9167,
+    "per_class_f1": {
+     "graduation_status": 0.6897,
+     "course_recommendation": 0.6667,
+     "weekly_schedule": 0.7143,
+     "study_plan": 0.8421,
+     "major_selection": 0.7,
+     "specialization": 0.6667,
+     "course_detail": 0.5556,
+     "minor": 0.7778,
+     "exam": 0.6667,
+     "review": 0.5882,
+     "university_courses": 0.625,
+     "gpa_projection": 0.8889,
+     "other": 0.7273,
+     "out_of_scope": 0.6471
+    },
+    "macro_f1_by_language": {
+     "tr": 0.6727,
+     "en": 0.723,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.6667
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7067
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.7058,
+   "coverage_at_tau": 0.7188,
+   "ece_raw": 0.1308,
+   "ece_temperature_scaled": 0.1308,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.2-0.3",
+     "n": 19,
+     "mean_confidence": 0.2404,
+     "accuracy": 0.3158
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 34,
+     "mean_confidence": 0.3451,
+     "accuracy": 0.4706
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 40,
+     "mean_confidence": 0.4519,
+     "accuracy": 0.575
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 31,
+     "mean_confidence": 0.5589,
+     "accuracy": 0.7097
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 15,
+     "mean_confidence": 0.6778,
+     "accuracy": 0.8667
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 10,
+     "mean_confidence": 0.7667,
+     "accuracy": 0.9
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 9,
+     "mean_confidence": 0.8479,
+     "accuracy": 1.0
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 2,
+     "mean_confidence": 0.9504,
+     "accuracy": 1.0
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.5783,
+      0.7644
+     ],
+     "accuracy_ci95": [
+      0.5949,
+      0.7625
+     ],
+     "oos_recall_ci95": [
+      0.75,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.5127,
+      0.7161
+     ],
+     "accuracy_ci95": [
+      0.5263,
+      0.7212
+     ],
+     "oos_recall_ci95": [
+      0.4286,
+      1.0
+     ]
+    }
+   }
+  },
+  "lr_e5-base": {
+   "name": "lr_e5-base",
+   "family": "frozen_encoder_lr",
+   "tau": 0.4,
+   "stack_mode": "arbitrated",
+   "temperature": 0.4615,
+   "latency_dev": {
+    "p50_ms": 88.94,
+    "p95_ms": 253.16
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.785,
+    "accuracy": 0.7812,
+    "oos_recall": 0.8333,
+    "per_class_f1": {
+     "graduation_status": 0.8276,
+     "course_recommendation": 0.7742,
+     "weekly_schedule": 0.72,
+     "study_plan": 0.8889,
+     "major_selection": 0.7,
+     "specialization": 0.75,
+     "course_detail": 0.6087,
+     "minor": 0.8421,
+     "exam": 0.8571,
+     "review": 0.8182,
+     "university_courses": 0.8,
+     "gpa_projection": 0.8889,
+     "other": 0.7742,
+     "out_of_scope": 0.7407
+    },
+    "macro_f1_by_language": {
+     "tr": 0.7709,
+     "en": 0.8017,
+     "mixed": 0.3095
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7692
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.8
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.7143
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.7893,
+    "accuracy": 0.775,
+    "oos_recall": 0.8333,
+    "per_class_f1": {
+     "graduation_status": 0.8276,
+     "course_recommendation": 0.7407,
+     "weekly_schedule": 0.72,
+     "study_plan": 0.9412,
+     "major_selection": 0.7368,
+     "specialization": 0.75,
+     "course_detail": 0.6087,
+     "minor": 0.8421,
+     "exam": 0.9,
+     "review": 0.8182,
+     "university_courses": 0.8421,
+     "gpa_projection": 0.8889,
+     "other": 0.6341,
+     "out_of_scope": 0.8
+    },
+    "macro_f1_by_language": {
+     "tr": 0.7788,
+     "en": 0.7967,
+     "mixed": 0.3095
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7692
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7867
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.7143
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.7792,
+    "accuracy": 0.7625,
+    "oos_recall": 0.8333,
+    "per_class_f1": {
+     "graduation_status": 0.7407,
+     "course_recommendation": 0.8462,
+     "weekly_schedule": 0.8148,
+     "study_plan": 0.9412,
+     "major_selection": 0.7368,
+     "specialization": 0.75,
+     "course_detail": 0.5714,
+     "minor": 0.7778,
+     "exam": 0.9,
+     "review": 0.7619,
+     "university_courses": 0.7059,
+     "gpa_projection": 0.8889,
+     "other": 0.8667,
+     "out_of_scope": 0.6061
+    },
+    "macro_f1_by_language": {
+     "tr": 0.7868,
+     "en": 0.7849,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.7692
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.7733
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.8304,
+   "coverage_at_tau": 0.925,
+   "ece_raw": 0.2124,
+   "ece_temperature_scaled": 0.0687,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.2-0.3",
+     "n": 4,
+     "mean_confidence": 0.2486,
+     "accuracy": 0.25
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 8,
+     "mean_confidence": 0.3502,
+     "accuracy": 0.25
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 4,
+     "mean_confidence": 0.4567,
+     "accuracy": 0.5
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 8,
+     "mean_confidence": 0.5422,
+     "accuracy": 0.25
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 11,
+     "mean_confidence": 0.6517,
+     "accuracy": 0.7273
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 17,
+     "mean_confidence": 0.7514,
+     "accuracy": 0.6471
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 17,
+     "mean_confidence": 0.8543,
+     "accuracy": 0.8824
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 91,
+     "mean_confidence": 0.9735,
+     "accuracy": 0.9231
+    }
+   ],
+   "risk_coverage_standalone_descriptive": [
+    {
+     "tau": 0.0,
+     "coverage": 1.0,
+     "selective_accuracy": 0.7812
+    },
+    {
+     "tau": 0.05,
+     "coverage": 1.0,
+     "selective_accuracy": 0.7812
+    },
+    {
+     "tau": 0.1,
+     "coverage": 1.0,
+     "selective_accuracy": 0.7812
+    },
+    {
+     "tau": 0.15,
+     "coverage": 1.0,
+     "selective_accuracy": 0.7812
+    },
+    {
+     "tau": 0.2,
+     "coverage": 1.0,
+     "selective_accuracy": 0.7812
+    },
+    {
+     "tau": 0.25,
+     "coverage": 0.9875,
+     "selective_accuracy": 0.7848
+    },
+    {
+     "tau": 0.3,
+     "coverage": 0.975,
+     "selective_accuracy": 0.7949
+    },
+    {
+     "tau": 0.35,
+     "coverage": 0.95,
+     "selective_accuracy": 0.8092
+    },
+    {
+     "tau": 0.4,
+     "coverage": 0.925,
+     "selective_accuracy": 0.8243
+    },
+    {
+     "tau": 0.45,
+     "coverage": 0.9125,
+     "selective_accuracy": 0.8288
+    },
+    {
+     "tau": 0.5,
+     "coverage": 0.9,
+     "selective_accuracy": 0.8333
+    },
+    {
+     "tau": 0.55,
+     "coverage": 0.875,
+     "selective_accuracy": 0.85
+    },
+    {
+     "tau": 0.6,
+     "coverage": 0.85,
+     "selective_accuracy": 0.8676
+    },
+    {
+     "tau": 0.65,
+     "coverage": 0.8187,
+     "selective_accuracy": 0.8779
+    },
+    {
+     "tau": 0.7,
+     "coverage": 0.7812,
+     "selective_accuracy": 0.88
+    },
+    {
+     "tau": 0.75,
+     "coverage": 0.7312,
+     "selective_accuracy": 0.906
+    },
+    {
+     "tau": 0.8,
+     "coverage": 0.675,
+     "selective_accuracy": 0.9167
+    },
+    {
+     "tau": 0.85,
+     "coverage": 0.625,
+     "selective_accuracy": 0.92
+    },
+    {
+     "tau": 0.9,
+     "coverage": 0.5687,
+     "selective_accuracy": 0.9231
+    },
+    {
+     "tau": 0.95,
+     "coverage": 0.4562,
+     "selective_accuracy": 0.9589
+    }
+   ],
+   "confusion_matrix_stack": [
+    [
+     10,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     11,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     11,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     0,
+     8,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     7,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     3,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     8,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     2
+    ],
+    [
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     2,
+     7,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     9,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     8,
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     13,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     10
+    ]
+   ],
+   "confusion_matrix_standalone": [
+    [
+     12,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     12,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     3,
+     9,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     8,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0,
+     7,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     3,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     7,
+     0,
+     0,
+     1,
+     0,
+     0,
+     2,
+     2
+    ],
+    [
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     8,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     9,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     9,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     8,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     12,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     10
+    ]
+   ],
+   "row_predictions": [
+    {
+     "id": "gs02-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs02-02",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs02-03",
+     "gold": "graduation_status",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs02-04",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs03-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs03-02",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-02",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-03",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gs08-04",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "cr01-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr01-02",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "recommendation_redirect"
+    },
+    {
+     "id": "cr02-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr02-02",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "recommendation_redirect"
+    },
+    {
+     "id": "cr02-03",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr05-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr05-02",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr05-03",
+     "gold": "course_recommendation",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "cr05-04",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-02",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-03",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "cr06-04",
+     "gold": "course_recommendation",
+     "standalone": "out_of_scope",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "ws01-01",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws01-02",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws07-01",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws07-02",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws07-03",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws11-01",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws11-02",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws11-03",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws11-04",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "sp02-01",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp02-02",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp02-03",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp12-01",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp12-02",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp13-01",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp13-02",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sp13-03",
+     "gold": "study_plan",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms04-01",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms04-02",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms08-01",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms08-02",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms12-01",
+     "gold": "major_selection",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ms12-02",
+     "gold": "major_selection",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms12-03",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz06-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz08-01",
+     "gold": "specialization",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz08-02",
+     "gold": "specialization",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd02-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "cd02-02",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "cd02-03",
+     "gold": "course_detail",
+     "standalone": "study_plan",
+     "stack": "study_plan",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd02-04",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "cd12-01",
+     "gold": "course_detail",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "cd12-02",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd12-03",
+     "gold": "course_detail",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "cd14-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "cd14-02",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn07-01",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn07-02",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn08-01",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn08-02",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn09-01",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "mn09-02",
+     "gold": "minor",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "mn11-01",
+     "gold": "minor",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "mn11-02",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-01",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-02",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-03",
+     "gold": "exam",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex01-04",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex10-01",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex10-02",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex11-01",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex11-02",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv02-01",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv02-02",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv02-03",
+     "gold": "review",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv02-04",
+     "gold": "review",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "rv06-01",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv06-02",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "course_history_update",
+     "stage": "course_command"
+    },
+    {
+     "id": "rv08-01",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv08-02",
+     "gold": "review",
+     "standalone": "exam",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "rv09-01",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv09-02",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "uc03-01",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc03-02",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc04-01",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc04-02",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "uc10-01",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "uc10-02",
+     "gold": "university_courses",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "uc10-03",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "gp01-01",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp01-02",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp06-01",
+     "gold": "gpa_projection",
+     "standalone": "other",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp06-02",
+     "gold": "gpa_projection",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "gp07-01",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp07-02",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp10-01",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp10-02",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "ot03-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot03-02",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot06-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot06-02",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot06-03",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot08-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot08-02",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot09-01",
+     "gold": "other",
+     "standalone": "university_courses",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot09-02",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "os01-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os01-02",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os01-03",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os02-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os08-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os08-02",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "os11-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os11-02",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "os14-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-gs03-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "course_history_update",
+     "stage": "course_command"
+    },
+    {
+     "id": "lm-gs04-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-gs07-01",
+     "gold": "graduation_status",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "lm-gs08-01",
+     "gold": "graduation_status",
+     "standalone": "graduation_status",
+     "stack": "graduation_status",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-cr06-01",
+     "gold": "course_recommendation",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "lm-ot01-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-sz02-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-sz03-01",
+     "gold": "specialization",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-sz03-02",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-sz06-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-cd02-01",
+     "gold": "course_detail",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-cd03-01",
+     "gold": "course_detail",
+     "standalone": "course_detail",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "lm-cd06-01",
+     "gold": "course_detail",
+     "standalone": "other",
+     "stack": "course_detail",
+     "stage": "official_lookup"
+    },
+    {
+     "id": "lm-cd06-02",
+     "gold": "course_detail",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "lm-mn04-01",
+     "gold": "minor",
+     "standalone": "course_recommendation",
+     "stack": "course_recommendation",
+     "stage": "planner"
+    },
+    {
+     "id": "lm-uc03-01",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "university_courses",
+     "stage": "university_courses"
+    },
+    {
+     "id": "lm-uc04-01",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "course_history_update",
+     "stage": "course_command"
+    },
+    {
+     "id": "lm-uc04-02",
+     "gold": "university_courses",
+     "standalone": "university_courses",
+     "stack": "course_detail",
+     "stage": "requirement_lookup"
+    },
+    {
+     "id": "lm-ot03-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "lm-os01-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-os05-01",
+     "gold": "out_of_scope",
+     "standalone": "out_of_scope",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "lm-os07-01",
+     "gold": "out_of_scope",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws15-01",
+     "gold": "weekly_schedule",
+     "standalone": "study_plan",
+     "stack": "course_detail",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws15-02",
+     "gold": "weekly_schedule",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws16-01",
+     "gold": "weekly_schedule",
+     "standalone": "major_selection",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "ws16-02",
+     "gold": "weekly_schedule",
+     "standalone": "course_recommendation",
+     "stack": "out_of_scope",
+     "stage": "redirect"
+    },
+    {
+     "id": "gp15-01",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "gp15-02",
+     "gold": "gpa_projection",
+     "standalone": "gpa_projection",
+     "stack": "gpa_projection",
+     "stage": "gpa_planner"
+    },
+    {
+     "id": "ms13-01",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ms13-02",
+     "gold": "major_selection",
+     "standalone": "major_selection",
+     "stack": "major_selection",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot17-01",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ot17-02",
+     "gold": "other",
+     "standalone": "other",
+     "stack": "other",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex17-01",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ex17-02",
+     "gold": "exam",
+     "standalone": "exam",
+     "stack": "exam",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn14-01",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "mn14-02",
+     "gold": "minor",
+     "standalone": "minor",
+     "stack": "minor",
+     "stage": "retrieval"
+    },
+    {
+     "id": "rv12-01",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "rv12-02",
+     "gold": "review",
+     "standalone": "review",
+     "stack": "review",
+     "stage": "review_redirect"
+    },
+    {
+     "id": "sz16-01",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "sz16-02",
+     "gold": "specialization",
+     "standalone": "specialization",
+     "stack": "specialization",
+     "stage": "retrieval"
+    },
+    {
+     "id": "ws18-01",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    },
+    {
+     "id": "ws18-02",
+     "gold": "weekly_schedule",
+     "standalone": "weekly_schedule",
+     "stack": "weekly_schedule",
+     "stage": "schedule_builder"
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.6628,
+      0.8316
+     ],
+     "accuracy_ci95": [
+      0.6875,
+      0.8322
+     ],
+     "oos_recall_ci95": [
+      0.5714,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.6602,
+      0.843
+     ],
+     "accuracy_ci95": [
+      0.705,
+      0.8535
+     ],
+     "oos_recall_ci95": [
+      0.5714,
+      1.0
+     ]
+    }
+   }
+  },
+  "knn_e5-base": {
+   "name": "knn_e5-base",
+   "family": "knn",
+   "tau": 0.4,
+   "stack_mode": "arbitrated",
+   "temperature": 1.0,
+   "latency_dev": {
+    "p50_ms": 100.36,
+    "p95_ms": 610.7
+   },
+   "standalone_argmax": {
+    "macro_f1": 0.6112,
+    "accuracy": 0.6,
+    "oos_recall": 0.75,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.5556,
+     "weekly_schedule": 0.5185,
+     "study_plan": 0.6364,
+     "major_selection": 0.5263,
+     "specialization": 0.8235,
+     "course_detail": 0.3226,
+     "minor": 0.7778,
+     "exam": 0.75,
+     "review": 0.375,
+     "university_courses": 0.4706,
+     "gpa_projection": 0.8,
+     "other": 0.4762,
+     "out_of_scope": 0.8571
+    },
+    "macro_f1_by_language": {
+     "tr": 0.6431,
+     "en": 0.5821,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.6154
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.5867
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "standalone_thresholded": {
+    "macro_f1": 0.613,
+    "accuracy": 0.6,
+    "oos_recall": 0.6667,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.6452,
+     "weekly_schedule": 0.5833,
+     "study_plan": 0.6667,
+     "major_selection": 0.625,
+     "specialization": 0.8235,
+     "course_detail": 0.3448,
+     "minor": 0.7059,
+     "exam": 0.6667,
+     "review": 0.2667,
+     "university_courses": 0.5333,
+     "gpa_projection": 0.8,
+     "other": 0.4545,
+     "out_of_scope": 0.8
+    },
+    "macro_f1_by_language": {
+     "tr": 0.6355,
+     "en": 0.5892,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.6154
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.5867
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "stack": {
+    "macro_f1": 0.6892,
+    "accuracy": 0.675,
+    "oos_recall": 0.8333,
+    "per_class_f1": {
+     "graduation_status": 0.6667,
+     "course_recommendation": 0.7273,
+     "weekly_schedule": 0.6667,
+     "study_plan": 0.7368,
+     "major_selection": 0.625,
+     "specialization": 0.8235,
+     "course_detail": 0.5,
+     "minor": 0.7778,
+     "exam": 0.8235,
+     "review": 0.4706,
+     "university_courses": 0.625,
+     "gpa_projection": 0.8,
+     "other": 0.6364,
+     "out_of_scope": 0.7692
+    },
+    "macro_f1_by_language": {
+     "tr": 0.6864,
+     "en": 0.6967,
+     "mixed": 0.2143
+    },
+    "accuracy_by_language": {
+     "tr": {
+      "n": 78,
+      "accuracy": 0.6667
+     },
+     "en": {
+      "n": 75,
+      "accuracy": 0.6933
+     },
+     "mixed": {
+      "n": 7,
+      "accuracy": 0.5714
+     }
+    }
+   },
+   "legacy_space_macro_f1_argmax": 0.7075,
+   "coverage_at_tau": 0.8562,
+   "ece_raw": 0.0649,
+   "ece_temperature_scaled": 0.0649,
+   "reliability_temperature_scaled": [
+    {
+     "bin": "0.2-0.3",
+     "n": 5,
+     "mean_confidence": 0.2337,
+     "accuracy": 0.2
+    },
+    {
+     "bin": "0.3-0.4",
+     "n": 18,
+     "mean_confidence": 0.3874,
+     "accuracy": 0.2222
+    },
+    {
+     "bin": "0.4-0.5",
+     "n": 23,
+     "mean_confidence": 0.4199,
+     "accuracy": 0.3478
+    },
+    {
+     "bin": "0.5-0.6",
+     "n": 24,
+     "mean_confidence": 0.5759,
+     "accuracy": 0.5
+    },
+    {
+     "bin": "0.6-0.7",
+     "n": 41,
+     "mean_confidence": 0.6211,
+     "accuracy": 0.6341
+    },
+    {
+     "bin": "0.7-0.8",
+     "n": 11,
+     "mean_confidence": 0.7698,
+     "accuracy": 0.8182
+    },
+    {
+     "bin": "0.8-0.9",
+     "n": 25,
+     "mean_confidence": 0.8156,
+     "accuracy": 0.92
+    },
+    {
+     "bin": "0.9-1.0",
+     "n": 13,
+     "mean_confidence": 0.9932,
+     "accuracy": 1.0
+    }
+   ],
+   "ci": {
+    "stack": {
+     "macro_f1_ci95": [
+      0.5683,
+      0.7549
+     ],
+     "accuracy_ci95": [
+      0.5852,
+      0.7554
+     ],
+     "oos_recall_ci95": [
+      0.5714,
+      1.0
+     ]
+    },
+    "standalone": {
+     "macro_f1_ci95": [
+      0.4945,
+      0.6779
+     ],
+     "accuracy_ci95": [
+      0.5059,
+      0.6943
+     ],
+     "oos_recall_ci95": [
+      0.4,
+      1.0
+     ]
+    }
+   }
+  },
+  "llm_zero_shot": {
+   "status": "BLOCKED",
+   "reason": "DailyCapReached",
+   "at": "2026-12-05T15:49:04.154213+00:00"
+  },
+  "llm_few_shot": {
+   "status": "NOT RUN",
+   "reason": "stopped after llm_zero_shot was BLOCKED"
+  }
+ }
+}

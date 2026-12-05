@@ -11,18 +11,30 @@ def test_locale_provider_and_language_switch_cover_every_user_facing_surface():
     assert 'export type Locale = "tr" | "en"' in resources
     assert "const en: Record<keyof typeof tr, string>" in resources
 
-    surfaces = [
+    # Pages outside the signed-in shell own their language switch.
+    standalone = [
+        "frontend/src/pages/LandingPage.tsx",
         "frontend/src/pages/LoginPage.tsx",
-        "frontend/src/pages/SignupPage.tsx",
+        "frontend/src/pages/CourseReviewPolicyPage.tsx",
+    ]
+    for relative_path in standalone:
+        source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+        assert "LanguageToggle" in source, relative_path
+        assert "useLocale" in source, relative_path
+
+    # Signed-in pages get it from the one shared shell instead of each drawing a header.
+    shell = (REPO_ROOT / "frontend/src/components/layout/AppShell.tsx").read_text(encoding="utf-8")
+    assert "<LanguageToggle" in shell and "useLocale" in shell
+    shell_pages = [
+        "frontend/src/pages/ChatPage.tsx",
         "frontend/src/pages/ProfilePage.tsx",
         "frontend/src/pages/CoursesPage.tsx",
         "frontend/src/pages/SchedulePage.tsx",
-        "frontend/src/pages/CourseReviewPolicyPage.tsx",
-        "frontend/src/components/chat/ChatHeader.tsx",
+        "frontend/src/pages/DevPage.tsx",
     ]
-    for relative_path in surfaces:
+    for relative_path in shell_pages:
         source = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
-        assert "LanguageToggle" in source, relative_path
+        assert "<AppShell" in source, relative_path
         assert "useLocale" in source, relative_path
 
 

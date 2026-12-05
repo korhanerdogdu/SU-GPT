@@ -1,0 +1,35 @@
+{
+    "name": "advisu_mobile",
+    "short_name": "advisu_mobile",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#081A33",
+    "theme_color": "#004B93",
+    "description": "adviSU mobile — academic advisor for Sabancı students",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

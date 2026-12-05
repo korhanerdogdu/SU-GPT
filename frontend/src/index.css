@@ -1,75 +1,11 @@
-@import "katex/dist/katex.min.css";
+/* Colour, shadow, radius and motion variables are generated from src/design/tokens.json and
+   imported first in main.tsx (`virtual:advisu-tokens.css`). This file only composes them. */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 213 42% 97%;
-    --foreground: 216 47% 15%;
-    --card: 0 0% 100%;
-    --card-foreground: 216 47% 15%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 216 47% 15%;
-    --primary: 213 100% 29%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 211 45% 92%;
-    --secondary-foreground: 216 47% 15%;
-    --muted: 211 42% 94%;
-    --muted-foreground: 215 20% 40%;
-    --accent: 213 100% 29%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 211 38% 86%;
-    --input: 211 38% 86%;
-    --ring: 213 100% 35%;
-    --radius: 0.7rem;
-
-    /* Semantic status colours. Tuned per-theme (not a blind invert) because a colour that
-       reads at APCA Lc~90 on a near-white card can drop well below that on a dark navy one. */
-    --success: 152 58% 30%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 75% 34%;
-    --warning-foreground: 0 0% 100%;
-
-    /* `--primary`/`--destructive` do double duty as solid button fills (white text on top,
-       needs to stay dark/saturated) AND as inline text/icon/link colour (needs to stay light
-       enough to read against `--background`). One hue can't satisfy both once the surface goes
-       dark, so `-emphasis` is the dedicated foreground-text variant; only the dark theme below
-       overrides it — here it just mirrors the base colour, since light-mode `--primary` already
-       reads at APCA Lc ~86-91 on `--background`/`--card`. */
-    --primary-emphasis: 213 100% 29%;
-    --destructive-emphasis: 0 62% 50%;
-  }
-
-  :root[data-theme="dark"] {
-    --background: 217 60% 8%;
-    --foreground: 210 40% 96%;
-    --card: 217 50% 10%;
-    --card-foreground: 210 40% 96%;
-    --popover: 217 50% 10%;
-    --popover-foreground: 210 40% 96%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 217 33% 17%;
-    /* Lifted from L65% (APCA Lc ~51 on this background, below the 60 floor for UI/body text) to
-       L74% (Lc ~64) — still visibly de-emphasised next to `--foreground`, but legible. */
-    --muted-foreground: 215 20% 74%;
-    --border: 217 33% 22%;
-    --input: 217 33% 17%;
-    --success: 152 55% 58%;
-    --warning: 40 85% 64%;
-    /* Same navy as `--primary` reads at APCA Lc ~11 as text on this background — effectively
-       invisible. Lightened until legible (Lc ~71) while keeping the hue recognisably "brand
-       blue"; `--primary` itself stays untouched so `bg-primary` buttons keep their high-contrast
-       white-on-navy fill. */
-    --primary-emphasis: 213 85% 80%;
-    /* Same reasoning: the light-mode destructive red reads at APCA Lc ~27 on this background. */
-    --destructive-emphasis: 0 85% 78%;
-  }
-
   * {
     @apply border-border;
   }
@@ -80,55 +16,415 @@
     height: 100%;
   }
 
-  body {
-    @apply bg-background text-foreground antialiased;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-      Helvetica, Arial, sans-serif;
+  html {
+    -webkit-tap-highlight-color: transparent;
   }
 
-  button,
-  a,
-  input,
-  textarea,
-  select {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01", "ss03";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: hsl(var(--accent) / 0.35);
+    color: hsl(var(--foreground));
+  }
+
+  /* One focus treatment everywhere: a 2 px ring in the ring token, offset from the surface. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [role="tab"]:focus-visible,
+  summary:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring));
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
   }
 }
 
 @layer components {
-  .sidebar-link {
-    @apply flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
+  /* Kicker: a short lead-in above a heading, in the normal UI type (sentence case, Inter). This
+     replaced the mono, letter-spaced, uppercase eyebrow on every student surface. */
+  .kicker {
+    @apply text-body-sm font-semibold text-primary-emphasis;
   }
 
-  .theme-logo {
-    @apply rounded-md bg-[#082447] px-2 py-1;
+  /* Overline (retired for student UI; kept only for the admin developer guide at /dev): mono caps
+     with the amber ledger tick. Do not use it on student-facing surfaces. */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 font-ledger text-overline uppercase text-muted-foreground;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply inline-block h-1.5 w-1.5 shrink-0 rounded-[1.5px] bg-accent;
+  }
+  .eyebrow-plain::before {
+    display: none;
+  }
+
+  .surface {
+    @apply rounded-2xl border border-border bg-card shadow-sm;
+  }
+
+  .surface-quiet {
+    @apply rounded-2xl border border-border bg-card;
+  }
+
+  /* Navy brand panel: fixed in both themes, faint dot grid, one blue bloom. */
+  .night-panel {
+    background-color: hsl(var(--night));
+    background-image:
+      radial-gradient(circle at 1px 1px, hsl(0 0% 100% / 0.07) 1px, transparent 0),
+      radial-gradient(ellipse 70% 60% at 85% 0%, hsl(var(--blue-500) / 0.35) 0%, transparent 65%),
+      radial-gradient(ellipse 60% 55% at 0% 100%, hsl(var(--accent) / 0.14) 0%, transparent 60%);
+    background-size: 20px 20px, 100% 100%, 100% 100%;
+    color: hsl(var(--inverse-foreground));
+  }
+
+  .dot-grid {
+    background-image: radial-gradient(circle at 1px 1px, hsl(var(--border-strong) / 0.55) 1px, transparent 0);
+    background-size: 24px 24px;
+  }
+
+  /* Page wash: one blue bloom top-left, one warm bloom bottom-right. */
+  .brand-wash {
+    background:
+      radial-gradient(ellipse 60% 40% at 8% -5%, hsl(var(--primary) / 0.10) 0%, transparent 65%),
+      radial-gradient(ellipse 45% 35% at 100% 105%, hsl(var(--accent) / 0.09) 0%, transparent 60%);
+  }
+
+  /* Progress fills: blue → teal reads "computed, verified". */
+  .brand-gradient {
+    background-image: linear-gradient(90deg, hsl(var(--primary)) 0%, hsl(var(--blue-500)) 55%, hsl(var(--secondary)) 100%);
+  }
+  :root[data-theme="dark"] .brand-gradient {
+    background-image: linear-gradient(90deg, hsl(var(--blue-500)) 0%, hsl(var(--blue-400)) 50%, hsl(var(--secondary)) 100%);
+  }
+
+  .brand-text {
+    @apply text-primary-emphasis;
+  }
+
+  /* Utility controls (help, language, theme): quiet icon buttons that live in one capsule. */
+  .util-capsule {
+    @apply inline-flex items-center gap-0.5 rounded-xl border border-border bg-card/80 p-0.5 shadow-xs backdrop-blur;
+  }
+  .util-capsule-inverse {
+    @apply inline-flex items-center gap-0.5 rounded-xl border border-white/10 bg-white/5 p-0.5;
+  }
+  .util-btn {
+    @apply inline-flex h-9 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-fast hover:bg-muted hover:text-foreground;
+  }
+  .util-btn-inverse {
+    @apply text-inverse-muted hover:bg-white/10 hover:text-white;
+  }
+
+  .icon-chip {
+    @apply grid shrink-0 place-items-center rounded-xl bg-primary-subtle text-primary-emphasis;
+  }
+
+  .kbd {
+    @apply rounded-md border border-border bg-muted px-1.5 py-0.5 font-ledger text-[0.7rem] text-muted-foreground;
   }
 
   .advisu-markdown .katex-display {
     @apply my-4 overflow-x-auto overflow-y-hidden rounded-lg bg-muted px-3 py-2;
   }
+
+  /* ── Logo mark motion (see components/brand/Logo.tsx) */
+  .advisu-mark {
+    --mark-a: hsl(var(--blue-600));
+    --mark-a2: hsl(var(--mark-leaf-a));
+    --mark-b: hsl(var(--mark-leaf-b));
+    --mark-cap: hsl(var(--mark-cap));
+  }
+  :root[data-theme="dark"] .advisu-mark {
+    --mark-a: hsl(var(--blue-300));
+    --mark-a2: hsl(var(--mark-leaf-a));
+  }
+  .advisu-mark[data-tone="inverse"] {
+    --mark-a: hsl(var(--inverse-mark-leaf-a));
+    --mark-a2: hsl(var(--blue-100));
+    --mark-b: hsl(var(--inverse-mark-leaf-b));
+    --mark-cap: hsl(var(--inverse-mark-cap));
+  }
+  .advisu-mark[data-tone="mono"] {
+    --mark-a: currentColor;
+    --mark-a2: currentColor;
+    --mark-b: currentColor;
+    --mark-cap: currentColor;
+  }
+  .advisu-mark .m-part,
+  .advisu-mark .m-spread-l,
+  .advisu-mark .m-spread-r,
+  .advisu-mark .m-cap-lift {
+    transform-box: fill-box;
+  }
+  .advisu-mark .m-leaf-l,
+  .advisu-mark .m-spread-l {
+    transform-origin: 100% 50%;
+  }
+  .advisu-mark .m-leaf-r,
+  .advisu-mark .m-spread-r {
+    transform-origin: 0% 50%;
+  }
+  .advisu-mark .m-cap,
+  .advisu-mark .m-cap-lift {
+    transform-origin: 50% 100%;
+  }
+  .advisu-mark .m-tassel {
+    transform-origin: 50% 0%;
+  }
+
+  .advisu-mark[data-intro] .m-leaf-l {
+    animation: mark-open var(--dur-deliberate) var(--ease-spring) both;
+  }
+  .advisu-mark[data-intro] .m-leaf-r {
+    animation: mark-open var(--dur-deliberate) var(--ease-spring) 90ms both;
+  }
+  .advisu-mark[data-intro] .m-cap {
+    animation: mark-drop var(--dur-deliberate) var(--ease-spring) 220ms both;
+  }
+
+  .advisu-mark[data-state="breathe"] .m-cap-lift {
+    animation: mark-float 5.4s ease-in-out infinite;
+  }
+
+  .advisu-mark[data-state="thinking"] .m-leaf-l {
+    animation: mark-page 1.5s var(--ease-standard) infinite;
+  }
+  .advisu-mark[data-state="thinking"] .m-leaf-r {
+    animation: mark-page 1.5s var(--ease-standard) 0.75s infinite;
+  }
+  .advisu-mark[data-state="thinking"] .m-cap-lift {
+    animation: mark-bob 1.5s ease-in-out infinite;
+  }
+  .advisu-mark[data-state="thinking"] .m-tassel {
+    animation: mark-swing 1.5s ease-in-out infinite;
+  }
+
+  .advisu-mark[data-state="scroll"] .m-cap-lift {
+    transform: translateY(calc(var(--p, 0) * -10px)) rotate(calc(var(--p, 0) * -14deg));
+  }
+  .advisu-mark[data-state="scroll"] .m-spread-l {
+    transform: translateX(calc(var(--p, 0) * -2.5px)) rotate(calc(var(--p, 0) * -4deg));
+  }
+  .advisu-mark[data-state="scroll"] .m-spread-r {
+    transform: translateX(calc(var(--p, 0) * 2.5px)) rotate(calc(var(--p, 0) * 4deg));
+  }
+  .advisu-mark[data-state="scroll"] .m-tassel {
+    transform: rotate(calc(var(--p, 0) * 22deg));
+  }
+
+  .advisu-mark[data-toss] .m-cap {
+    animation: mark-toss var(--dur-deliberate) var(--ease-standard);
+  }
+
+  /* Pressable wrappers squash the mark slightly, then spring back. */
+  .mark-press .advisu-mark {
+    transition: transform var(--dur-moderate) var(--ease-spring);
+  }
+  .mark-press:active .advisu-mark {
+    transform: scale(0.9);
+    transition-duration: var(--dur-instant);
+  }
+
+  /* Reveal on scroll: elements start lowered and transparent until `data-visible` is set. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity var(--dur-slow) var(--ease-decelerate),
+      transform var(--dur-slow) var(--ease-decelerate);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .reveal[data-visible="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The running preparation step: a soft highlight sweeps through the label (ambient tempo).
+     Reduced motion leaves it as plain foreground text. */
+  .text-shimmer {
+    background-image: linear-gradient(
+      100deg,
+      hsl(var(--foreground)) 0%,
+      hsl(var(--foreground)) 38%,
+      hsl(var(--primary-emphasis)) 50%,
+      hsl(var(--foreground)) 62%,
+      hsl(var(--foreground)) 100%
+    );
+    background-size: 260% 100%;
+    background-position: 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: text-shimmer var(--dur-ambient) var(--ease-standard) infinite;
+  }
+
+  /* Thinking dots after the mark while the assistant works. */
+  .thinking-dots span {
+    @apply inline-block h-1.5 w-1.5 rounded-full bg-current;
+    animation: dot-pulse 1.2s ease-in-out infinite;
+  }
+  .thinking-dots span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .thinking-dots span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes mark-open {
+  from {
+    transform: scaleX(0.08);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes mark-drop {
+  from {
+    transform: translateY(-14px) rotate(-18deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes mark-float {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(-3deg);
+  }
+}
+@keyframes mark-page {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  45% {
+    transform: scaleX(0.72);
+  }
+}
+@keyframes mark-bob {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes mark-swing {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes mark-toss {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-9px) rotate(-16deg);
+  }
+  70% {
+    transform: translateY(1px) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+/* Underline swash on the landing headline: drawn once, left to right. */
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes text-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
+  }
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
-
   .scrollbar-thin::-webkit-scrollbar-track {
     background: transparent;
   }
-
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: hsl(var(--border));
+    background: hsl(var(--border-strong));
     border-radius: 8px;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--ring));
   }
 }
 
+/* Reduced motion: no loops, no scroll-linked transforms, no entrance travel. Colour and opacity
+   changes stay (they carry state), at their shortest duration. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -136,6 +432,28 @@
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
+  .advisu-mark .m-cap-lift,
+  .advisu-mark .m-spread-l,
+  .advisu-mark .m-spread-r,
+  .advisu-mark .m-tassel {
+    transform: none !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Illustrations are drawn on white; in dark mode the frame dims a step so it does not glare. */
+:root[data-theme="dark"] .illustration-frame {
+  background-color: hsl(var(--blue-100));
+}
+:root[data-theme="dark"] .illustration-frame img {
+  /* Dimmed so the white "print" does not glare against the night surfaces. */
+  filter: brightness(0.86) saturate(0.95);
+  mix-blend-mode: multiply;
 }

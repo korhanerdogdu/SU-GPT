@@ -20,6 +20,9 @@ server/chroma_store/
 # be rebuilt from data/, so it must never be committed.
 chroma_store/
 sources/
+# Official, public department course-plan PDFs: authoritative inputs of
+# data/suggested_programs (CLAUDE.md §5) and must be versioned with the JSONL they produce.
+!data/suggested_programs/sources/
 
 # Frontend
 frontend/node_modules/
@@ -55,8 +58,20 @@ Thumbs.db
 
 # Retrieval lab: cached corpus embeddings are large, machine-specific and fully
 # regenerable from the corpus (keyed by corpus fingerprint). Never commit them.
-outputs/retrieval_cache/
+outputs/retrieval_cache/*
+# ...except the small build manifests (model, corpus fingerprint, timing, sha256 of the matrix).
+!outputs/retrieval_cache/*.manifest.json
 outputs/retrieval_lab/*/rankings/
+# Retrieval v2 (docs/retrieval_benchmark_202612.md): per-query rankings, frozen rerank pools,
+# cross-encoder scores and scratch caches are bulky and regenerable. Summaries, slices,
+# significance, latency and manifests stay committed; every manifest records the sha256 of the
+# ignored per-query files under `artifacts_sha256`, so a regenerated file is verifiable.
+outputs/retrieval_v2/*/rankings/
+outputs/retrieval_v2/*/pools.jsonl
+outputs/retrieval_v2/*/ce_scores_*.jsonl
+outputs/retrieval_v2/*/_dense_cache/
+# Intent/rewrite benchmarks: the LLM response cache holds raw model text (CLAUDE.md §1.7).
+outputs/intent_v2/cache/
 
 # Render/parser scratch artifacts (PDF/DOCX skills and corpus tests).
 tmp/

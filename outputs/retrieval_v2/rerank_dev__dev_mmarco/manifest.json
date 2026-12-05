@@ -1,0 +1,61 @@
+{
+  "benchmark": "retrieval_v2 reranking",
+  "split": "dev",
+  "n_items": 676,
+  "dataset_sha256": "38fc288cc6133cca408eebf84f3208f06a0df4a89b63475881ddd08971c9c236",
+  "corpus_fingerprint": "1b27093912e7a481",
+  "first_stage": "hybrid_e5_small_meta_k10_w11_qxrewrite",
+  "pool_depth": 20,
+  "depths": [
+    10,
+    20
+  ],
+  "pools_file": "outputs/retrieval_v2/dev__grid_e5s_srcaware/rankings/scope_policy/hybrid_e5_small_meta_k10_w11_qxrewrite.jsonl",
+  "pools_sha256": "6ccfbe0ba9febdaabb7599c26f5b2065bbd4c6a00ad66b044cbd2d15190eca5d",
+  "rerankers": [
+    "identity",
+    "metadata_rule",
+    "mmarco_l12",
+    "fuse_mmarco_l12",
+    "mmarco_l12_ml256",
+    "fuse_mmarco_l12_ml256"
+  ],
+  "cross_encoders": {
+    "mmarco_l12": {
+      "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "max_length": 512,
+      "device": "mps",
+      "score_pass_s": 315.0
+    },
+    "mmarco_l12_ml256": {
+      "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "max_length": 256,
+      "device": "mps",
+      "score_pass_s": 250.0
+    }
+  },
+  "scope": "scope_policy",
+  "runner_sha256": "c98b8229226f0beabea5f672c2dee41323afd994e1875cdf7959a401fd4c0743",
+  "note": "manifest written after the run: the runner crashed at manifest time on a relative --pools-from path (fixed); metrics files are the run's own output",
+  "git": {
+    "commit": "981b4ff4f6e1a92b20d1835a7c465cb770191540",
+    "working_tree_dirty": true
+  },
+  "hardware": {
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.9",
+    "torch": "2.15.0",
+    "torch_threads": 1,
+    "mps_available": true,
+    "retrieval_lab_device": "auto"
+  },
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20261205
+  },
+  "latency_sample": 0,
+  "timestamp_utc": "2026-12-05T12:36:08Z",
+  "artifacts_sha256": {},
+  "artifacts_sha256_note": "backfilled 2026-12-05 (resume after crash); files unchanged since the run"
+}

@@ -9,9 +9,9 @@ This module is deliberately thin. It does not reimplement ranking - it builds th
 ids). Keeping the ranking in one place is what stops the shipped system and the measured
 system from drifting apart, which is the failure mode that makes a benchmark worthless.
 
-The index is built lazily from the on-disk corpus (data/degree_requirements, data/minors) and
-cached process-wide, because it is the same corpus ingest_degree_requirements.py pushes into
-Chroma. Build cost is a few seconds and happens once per process.
+The index is built lazily from the on-disk corpus (degree requirements, minors, suggested
+programmes and official syllabi; see `retrieval_lab.corpus.load_corpus`) and cached
+process-wide. Build cost is a few seconds (plus the dense matrix load) once per process.
 
 FALLBACK POLICY
 If the lab index cannot be built (missing corpus, import error), `lab_search` raises and the
@@ -28,36 +28,74 @@ from typing import Any
 from langchain_core.documents import Document
 
 from logger import logger
+from modules import pipeline_progress
 
 _LOCK = threading.Lock()
 _STATE: dict[str, Any] = {}
 
-# Winning configuration from docs/retrieval_benchmark_report.md, held-out test split:
-# BM25F + multilingual-E5-small fused with RRF (k=60, equal weights) over a depth-200
-# candidate pool, then the soft metadata/record-type boost. These constants are the ones the
-# benchmark scored - changing them here silently invalidates the reported numbers.
-RRF_K = 60
+# First-stage configuration. The defaults are the Rule A winner on the frozen v2 benchmark
+# (docs/retrieval_benchmark_202612.md): `hybrid_e5_small_meta_k10_w11_qxrewrite` = BM25F +
+# multilingual-e5-small, RRF k=10, equal weights, deterministic query rewrite, source-aware
+# metadata boost. Test (n=1408, profile scope): Hit@5 0.888 vs 0.781 for the previously deployed
+# BM25F + source-blind boost (+0.107, 95% CI [+0.090, +0.124]); p95 135 ms warm. Every value is
+# ALSO a configuration the benchmark scored, so an operator can move between measured points
+# without code changes; with ADVISU_LAB_DENSE=false (or no dense cache) the same settings serve
+# `bm25f_meta_qxrewrite` (test Hit@5 0.871). Ranking lives in retrieval_lab.pipeline.FirstStage,
+# the class the benchmark calls.
 CANDIDATE_DEPTH = 200
-DENSE_MODEL_KEY = "e5_small"
 ENABLE_DENSE = os.getenv("ADVISU_LAB_DENSE", "true").strip().lower() == "true"
+DENSE_MODEL_KEY = os.getenv("ADVISU_LAB_DENSE_MODEL", "e5_small").strip().lower()
+RRF_K = int(os.getenv("ADVISU_LAB_RRF_K", "10"))
+SPARSE_WEIGHT = float(os.getenv("ADVISU_LAB_SPARSE_WEIGHT", "1"))
+DENSE_WEIGHT = float(os.getenv("ADVISU_LAB_DENSE_WEIGHT", "1"))
+QUERY_EXPANSION = os.getenv("ADVISU_LAB_EXPANSION", "rewrite").strip().lower()
 
-# Reranking is measured but OFF by default. `fuse_bge_first` passes every quality criterion on
-# the held-out split (Hit@1 +0.0441, CI [+0.0180,+0.0721], p=0.0016, Hit@10 unchanged) but costs
-# ~1.5 s P95 against a 1 s interactive budget, so docs/reranking_winner_selection_preregistration.md
-# requires it to ship behind a flag rather than as the default. Depth stays at 10: deeper pools
-# were measured to drag worse candidates into the top 10 and cost Hit@10.
-RERANK_MODE = os.getenv("ADVISU_RERANK", "off").strip().lower()
+# Second stage. Default = the v2 Rule B winner `gated_fuse_mmarco_l12` at depth 10: the
+# multilingual mmarco-mMiniLMv2-L12 cross-encoder, RRF-fused with the first-stage order, run only
+# when the question explicitly asks for syllabus or suggested-plan text (fusion.source_cue).
+# Test: Hit@1 0.800 vs 0.788 (+0.012, 95% CI [+0.003, +0.021]), Hit@5 and MRR not lower, no slice
+# loss, rerank p95 140 ms / end-to-end p95 168 ms (docs/retrieval_benchmark_202612.md).
+# ADVISU_RERANK=off disables it; an unknown name or a model that cannot load logs an ERROR and
+# serves the first-stage order. Depth = how many candidates are reordered; the tail is kept.
+RERANK_MODE = os.getenv("ADVISU_RERANK", "gated_fuse_mmarco_l12").strip().lower()
 RERANK_DEPTH = int(os.getenv("ADVISU_RERANK_DEPTH", "10"))
-RERANKERS = ("off", "fuse_bge_first", "bge_v2m3_structq", "metadata_rule_rerank")
+_CE_KEYS = ("bge_v2m3", "mmarco_l12", "mmarco_l12_int8")
+# "<ce>" = cross-encoder order; "fuse_<ce>" = RRF of it with the first-stage order;
+# "gated_..." = applied only to questions that ask for syllabus / suggested-plan text.
+RERANKERS = (
+    "off", "fuse_bge_first", "bge_v2m3_structq", "metadata_rule_rerank",
+    *[f"{g}{f}{k}" for g in ("", "gated_") for f in ("", "fuse_") for k in _CE_KEYS],
+)
+
+
+def first_stage_config():
+    """The FirstStageConfig this process serves (env-resolved, validated)."""
+    from retrieval_lab.expansion import EXPANSION_MODES
+    from retrieval_lab.pipeline import FirstStageConfig
+
+    expansion = QUERY_EXPANSION if QUERY_EXPANSION in EXPANSION_MODES else "none"
+    if expansion != QUERY_EXPANSION:
+        logger.error("lab_retriever: unknown ADVISU_LAB_EXPANSION=%r; using 'none'", QUERY_EXPANSION)
+    return FirstStageConfig(
+        name="production",
+        dense_key=DENSE_MODEL_KEY if ENABLE_DENSE else None,
+        rrf_k=RRF_K,
+        sparse_weight=SPARSE_WEIGHT,
+        dense_weight=DENSE_WEIGHT,
+        candidate_depth=CANDIDATE_DEPTH,
+        metadata_boost=True,
+        expansion=expansion,
+    )
 
 
 def _build() -> dict[str, Any]:
     """Build (once) the corpus, the BM25F index, the dense index and the metadata policy.
 
-    The dense half is optional. If the E5 model or its cached embedding matrix is not
-    available the adapter degrades to BM25F + metadata boosts, which is the second-best
-    configuration measured (test Recall@10 0.9178 vs the hybrid's 0.9419) rather than a
-    cliff. The degradation is logged at WARNING so it is visible in the logs.
+    The dense half is optional. If the E5 model or its cached embedding matrix for the
+    current corpus fingerprint is not available, the adapter degrades to BM25F + rewrite +
+    metadata boost (v2 test Hit@5 0.871 vs the hybrid's 0.888) rather than a cliff, and it
+    never encodes the corpus itself (build the cache offline: `python -m
+    retrieval_lab.build_cache`). The degradation is logged at WARNING.
     """
     import sys
     from pathlib import Path
@@ -67,7 +105,9 @@ def _build() -> dict[str, Any]:
         sys.path.insert(0, str(server_root))
 
     from retrieval_lab.corpus import load_corpus
+    from retrieval_lab.expansion import build_alias_lexicon
     from retrieval_lab.fusion import build_program_lexicon
+    from retrieval_lab.pipeline import FirstStage
     from retrieval_lab.sparse import BM25FIndex
     from retrieval_lab.text import tokenize_v2
 
@@ -80,37 +120,36 @@ def _build() -> dict[str, Any]:
         len(corpus), corpus.fingerprint,
     )
 
+    cfg = first_stage_config()
     dense = None
-    if ENABLE_DENSE:
+    if cfg.dense_key:
         try:
             from retrieval_lab.dense import DENSE_CONFIGS, DenseIndex
 
-            dense = DenseIndex(DENSE_CONFIGS[DENSE_MODEL_KEY], corpus)
-            logger.info("lab_retriever: dense index ready (%s)", DENSE_MODEL_KEY)
+            # Never cold-encode the corpus inside the server (minutes on CPU): a missing cache
+            # for this corpus fingerprint raises DenseCacheMissing and we serve BM25F instead.
+            dense = DenseIndex(DENSE_CONFIGS[cfg.dense_key], corpus, allow_build=False)
+            # Load the query encoder now: a model that cannot load (offline, no HF cache) must
+            # degrade at start-up, not fail the first student's question.
+            dense.encode_queries(["warm-up"])
+            logger.info("lab_retriever: dense index ready (%s)", cfg.dense_key)
         except Exception as exc:
             logger.warning(
                 "lab_retriever: dense half unavailable (%s: %s); serving BM25F+metadata only "
-                "(measured Recall@10 0.918 vs 0.942 for the full hybrid)",
+                "(see docs/retrieval_benchmark_202612.md for the measured gap)",
                 type(exc).__name__, exc,
             )
             dense = None
+    if dense is None:
+        cfg = cfg.with_(dense_key=None)
 
     lexicon = build_program_lexicon(corpus)
-    reranker = None
+    first_stage = FirstStage(corpus, cfg, bm25f=index, dense=dense, lexicon=lexicon,
+                             aliases=build_alias_lexicon(corpus.program_names))
+    rerankers: dict[str, Any] = {}
     if RERANK_MODE != "off":
-        if RERANK_MODE not in RERANKERS:
-            logger.error("lab_retriever: unknown ADVISU_RERANK=%r (known: %s); reranking stays off",
-                         RERANK_MODE, ", ".join(RERANKERS))
-        else:
-            try:
-                reranker = _build_reranker(corpus, lexicon)
-                logger.info("lab_retriever: reranking ENABLED (%s, depth %d, adds ~1.5s P95)",
-                            RERANK_MODE, RERANK_DEPTH)
-            except Exception as exc:
-                logger.error(
-                    "lab_retriever: reranker %s failed to load (%s: %s); serving the "
-                    "first-stage order unchanged", RERANK_MODE, type(exc).__name__, exc,
-                )
+        # Built eagerly so the model load happens at startup, not on a student's first question.
+        rerankers[RERANK_MODE] = _load_reranker(corpus, lexicon, RERANK_MODE)
 
     return {
         "corpus": corpus,
@@ -118,17 +157,64 @@ def _build() -> dict[str, Any]:
         "dense": dense,
         "lexicon": lexicon,
         "tokenize": tokenize_v2,
-        "reranker": reranker,
+        "first_stage": first_stage,
+        "rerankers": rerankers,
     }
 
 
-def _build_reranker(corpus, lexicon):
+def _load_reranker(corpus, lexicon, mode: str):
+    """A reranker for `mode`, or None (unknown mode / load failure, logged, never raised)."""
+    if mode not in RERANKERS or mode == "off":
+        logger.error("lab_retriever: unknown reranker %r (known: %s); reranking stays off",
+                     mode, ", ".join(RERANKERS))
+        return None
+    try:
+        reranker = _build_reranker(corpus, lexicon, mode)
+        _warm_models(reranker)
+        logger.info("lab_retriever: reranker %s ready (depth %d)", mode, RERANK_DEPTH)
+        return reranker
+    except Exception as exc:
+        logger.error("lab_retriever: reranker %s failed to load (%s: %s); serving the "
+                     "first-stage order unchanged", mode, type(exc).__name__, exc)
+        return None
+
+
+def _warm_models(reranker) -> None:
+    """Load every cross-encoder inside a (gated / fused) reranker now.
+
+    Cross-encoders load lazily; without this a missing or undownloadable model would surface on
+    a student's first syllabus question instead of at start-up, where `_load_reranker` turns the
+    failure into "reranking off" with an ERROR log.
+    """
+    stack = [reranker]
+    while stack:
+        r = stack.pop()
+        if hasattr(r, "model_name") and hasattr(type(r), "model"):
+            r.model  # noqa: B018 - property access loads the model
+        stack.extend(getattr(r, "components", []) or [])
+        if getattr(r, "inner", None) is not None:
+            stack.append(r.inner)
+
+
+def _get_reranker(state: dict[str, Any], mode: str):
+    if mode == "off":
+        return None
+    cache = state.setdefault("rerankers", {})
+    if mode not in cache:
+        with _LOCK:
+            if mode not in cache:
+                cache[mode] = _load_reranker(state["corpus"], state["lexicon"], mode)
+    return cache[mode]
+
+
+def _build_reranker(corpus, lexicon, mode: str = RERANK_MODE):
     """Construct the configured reranker from the SAME module the benchmark scored."""
     from retrieval_lab.rerank import (
         CrossEncoderReranker,
         FusionReranker,
         IdentityReranker,
         MetadataRuleReranker,
+        SourceGatedReranker,
     )
 
     def bge():
@@ -137,11 +223,34 @@ def _build_reranker(corpus, lexicon):
             doc_format="contextual", query_format="structured", max_length=512, batch_size=16,
         )
 
-    if RERANK_MODE == "fuse_bge_first":
-        return FusionReranker("fuse_bge_first", [bge(), IdentityReranker()])
-    if RERANK_MODE == "bge_v2m3_structq":
-        return bge()
-    return MetadataRuleReranker(corpus, lexicon)
+    def mmarco(quantize=None):
+        return CrossEncoderReranker(
+            corpus, lexicon, name="mmarco_l12" + ("_int8" if quantize else ""),
+            model_name="cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+            doc_format="contextual", query_format="structured", max_length=512, batch_size=32,
+            quantize=quantize,
+        )
+
+    builders = {
+        "bge_v2m3_structq": bge,
+        "bge_v2m3": bge,
+        "mmarco_l12": mmarco,
+        "mmarco_l12_int8": lambda: mmarco("int8_dynamic"),
+    }
+    if mode == "metadata_rule_rerank":
+        return MetadataRuleReranker(corpus, lexicon)
+    if mode == "fuse_bge_first":  # the July name of fuse_bge_v2m3
+        return FusionReranker(mode, [bge(), IdentityReranker()])
+    gated = mode.startswith("gated_")
+    inner_mode = mode[len("gated_"):] if gated else mode
+    fused = inner_mode.startswith("fuse_")
+    key = inner_mode[len("fuse_"):] if fused else inner_mode
+    if key in builders:
+        inner = builders[key]()
+        if fused:
+            inner = FusionReranker(inner_mode, [inner, IdentityReranker()])
+        return SourceGatedReranker(mode, inner) if gated else inner
+    raise ValueError(f"unknown reranker {mode!r}")
 
 
 def get_state() -> dict[str, Any]:
@@ -229,21 +338,51 @@ def _filter_keys(where: dict[str, Any] | None) -> set[str]:
     return out
 
 
+_SCHEMA_CACHE: dict[str, tuple[set[str], dict[str, set[str]]]] = {}
+
+
+def _corpus_schema(corpus) -> tuple[set[str], dict[str, set[str]]]:
+    """(every metadata key, the values of each coverage field) over the WHOLE corpus.
+
+    This used to look at the first 512 chunks only, which was sound while the corpus held one
+    source. With syllabi and suggested programmes appended after 36k curriculum rows, a sample
+    saw neither, so a syllabus-only filter (e.g. on `crn`, or data_role=course_syllabus with a
+    scope that matched nothing) was misreported as a schema/routing error. Scanned once per
+    corpus fingerprint.
+    """
+    key = corpus.fingerprint
+    cached = _SCHEMA_CACHE.get(key)
+    if cached is None:
+        known: set[str] = set()
+        present: dict[str, set[str]] = {f: set() for f in _COVERAGE_FIELDS}
+        for chunk in corpus.chunks:
+            known.update(chunk.meta)
+            for f in _COVERAGE_FIELDS:
+                v = chunk.meta.get(f)
+                if v is not None:
+                    present[f].add(str(v))
+        cached = _SCHEMA_CACHE[key] = (known, present)
+    return cached
+
+
 def _unknown_filter_keys(corpus, where: dict[str, Any] | None) -> set[str]:
     """Filter fields that no chunk in the corpus carries (a schema mismatch, not a miss)."""
     keys = _filter_keys(where)
     if not keys:
         return set()
-    known: set[str] = set()
-    for chunk in corpus.chunks[:512]:  # the schema is uniform; a sample settles it
-        known |= set(chunk.meta)
-    return keys - known
+    return keys - _corpus_schema(corpus)[0]
 
 
-# Corpora this retriever actually indexes. The lab corpus is built from
-# data/degree_requirements/** and data/minors/** only - it holds NO instructor reviews, NO
-# exams and NO user-uploaded documents, all of which live solely in Chroma.
+# Corpora this retriever actually indexes: data/degree_requirements/**, data/minors/**,
+# data/suggested_programs/** and the official syllabus chunks (data/syllabi/*.chunks.jsonl).
+# Every row carries documentType "course" or "minor"; `data_role` tells the sources apart
+# (curriculum_requirement, minor_requirement, suggested_program, course_syllabus). It holds NO
+# instructor reviews, NO exams, NO course catalog / schedule rows and NO user-uploaded documents,
+# all of which live solely in Chroma.
 COVERED_DOCUMENT_TYPES = frozenset({"course", "minor"})
+COVERED_DATA_ROLES = frozenset({
+    "curriculum_requirement", "minor_requirement", "suggested_program", "course_syllabus",
+})
 _COVERAGE_FIELDS = ("documentType", "data_role")
 
 
@@ -275,12 +414,7 @@ def _uncovered_filter_values(corpus, where: dict[str, Any] | None) -> dict[str, 
     if not requested:
         return {}
 
-    present: dict[str, set] = {f: set() for f in _COVERAGE_FIELDS}
-    for chunk in corpus.chunks[:512]:
-        for f in _COVERAGE_FIELDS:
-            v = chunk.meta.get(f)
-            if v is not None:
-                present[f].add(str(v))
+    present = _corpus_schema(corpus)[1]
 
     uncovered: dict[str, list] = {}
     for field, wanted in requested.items():
@@ -309,6 +443,7 @@ def lab_search(
     metadata_filter: dict[str, Any] | None = None,
     candidate_depth: int = 200,
     use_metadata_boost: bool = True,
+    rerank: str | None = None,
 ) -> list[Document]:
     """Rank with the benchmarked BM25F + metadata-boost pipeline.
 
@@ -316,14 +451,8 @@ def lab_search(
     applied as a hard scope (the student's program/term), exactly as the Chroma path does,
     so switching retriever never widens the corpus beyond what the policy allows.
     """
-    from retrieval_lab.fusion import (
-        apply_metadata_boost,
-        extract_query_metadata,
-        reciprocal_rank_fusion,
-    )
-
     state = get_state()
-    corpus, index, dense = state["corpus"], state["index"], state["dense"]
+    corpus = state["corpus"]
 
     # A blank/zero-token query must return nothing. BM25F naturally returns [] (no query terms),
     # but a dense encoder happily embeds the empty string and hands back its nearest
@@ -360,37 +489,35 @@ def lab_search(
         logger.info("lab_retriever: metadata filter %s matched no chunks", metadata_filter)
         return []
 
-    hits = index.search(tokens, top=depth, allowed=allowed)
-    ranking = [(h.chunk_id, h.score) for h in hits]
-    retriever_name = "bm25f"
+    # BM25F (+ dense, RRF-fused) -> soft metadata boost, via the benchmarked pipeline.
+    fs = state["first_stage"]
+    cfg = fs.cfg if use_metadata_boost else fs.cfg.with_(metadata_boost=False)
+    from retrieval_lab.pipeline import combine
 
-    if dense is not None:
-        # Rank-based fusion: BM25F scores and cosine similarities are on incompatible scales,
-        # so they are never added directly.
-        dense_hits = dense.search(query, top=depth, allowed=allowed)
-        ranking = reciprocal_rank_fusion([ranking, dense_hits], k=RRF_K, top=depth)
-        retriever_name = "hybrid_bm25f_e5"
-
-    if use_metadata_boost:
-        meta = extract_query_metadata(query, state["lexicon"])
-        ranking = apply_metadata_boost(ranking, corpus, meta, top=depth)
+    ranking = combine(cfg, fs.arms(query, allowed, depth), corpus, fs.lexicon, depth)
+    retriever_name = "hybrid_bm25f_" + cfg.dense_key if cfg.dense_key else "bm25f"
+    if cfg.expansion != "none":
+        retriever_name += f"_qx{cfg.expansion}"
+    if cfg.metadata_boost:
         retriever_name += "_meta"
 
-    reranker = state.get("reranker")
+    mode = (rerank or RERANK_MODE).strip().lower()
+    reranker = _get_reranker(state, mode)
     if reranker is not None and ranking:
         # Rerank only the shallow head, then keep the untouched tail behind it. The reranked
         # window is what the benchmark measured; splicing the tail back means a reranker can
         # never shorten the result, so Hit@10 is preserved exactly as measured.
         head = ranking[:RERANK_DEPTH]
         tail = ranking[RERANK_DEPTH:]
+        pipeline_progress.stage(pipeline_progress.RANK)
         try:
             reordered = reranker.rerank(query, [c for c, _ in head], head)
             if {c for c, _ in reordered} == {c for c, _ in head}:
                 ranking = list(reordered) + tail
-                retriever_name += f"+{RERANK_MODE}"
+                retriever_name += f"+{mode}"
             else:
                 logger.error("lab_retriever: %s did not return a permutation; keeping the "
-                             "first-stage order", RERANK_MODE)
+                             "first-stage order", mode)
         except Exception as exc:
             logger.error("lab_retriever: reranking failed (%s: %s); returning the first-stage "
                          "order unchanged", type(exc).__name__, exc)

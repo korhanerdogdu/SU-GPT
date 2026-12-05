@@ -15,9 +15,11 @@ comparable configurations:
     bm25           lexical only (the shipped BM25 - the benchmark's mandatory baseline)
     dense          vector only
     hybrid         lexical + vector fused, no reranking
-    hybrid_rerank  the previous production path
-    hybrid_meta    BM25F + E5 dense (RRF) + metadata/record-type boosts - the benchmarked
-                   winner and the current default; see docs/retrieval_benchmark_report.md
+    hybrid_rerank  hybrid_meta with a cross-encoder second stage forced on (retrieval_lab.rerank,
+                   the reranker the benchmark scored); see docs/retrieval_benchmark_202612.md
+    hybrid_meta    BM25F (+ dense, RRF) + source-aware metadata/record-type boosts, then the
+                   configured second stage (ADVISU_RERANK; default the source-gated
+                   cross-encoder) - the benchmarked pipeline and the current default
 
 Scoping invariant: every RAG mode receives the SAME `metadata_filter` that the profile-aware
 retrieval policy produced. Ablating the retriever must never widen the corpus, or the numbers
@@ -30,14 +32,30 @@ from typing import Any, Callable, Sequence
 
 from langchain_core.documents import Document
 
-from modules.config import BM25_TOP_K, DENSE_TOP_K, ENABLE_RERANKING, RETRIEVAL_CANDIDATE_K
+from modules import pipeline_progress
+from modules.config import (
+    BM25_TOP_K,
+    DEFAULT_RETRIEVAL_MODE,
+    DENSE_TOP_K,
+    ENABLE_RERANKING,
+    RETRIEVAL_CANDIDATE_K,
+)
 
 RETRIEVAL_MODES: tuple[str, ...] = (
     "llm_only", "bm25", "dense", "hybrid", "hybrid_rerank", "hybrid_meta",
 )
 SUPPORTED_MODES = RETRIEVAL_MODES
 RAG_MODES: tuple[str, ...] = tuple(m for m in RETRIEVAL_MODES if m != "llm_only")
-DEFAULT_MODE = "hybrid_rerank"
+# One default, owned by config (DEFAULT_RETRIEVAL_MODE). This used to be a second, different
+# literal ("hybrid_rerank"), so an unknown mode silently fell back to another pipeline than
+# the one the product serves.
+DEFAULT_MODE = DEFAULT_RETRIEVAL_MODE if DEFAULT_RETRIEVAL_MODE in RETRIEVAL_MODES else "hybrid_meta"
+
+# Second stage. `hybrid_meta` uses ADVISU_RERANK (lab_retriever.RERANK_MODE, default = the v2
+# Rule B winner `gated_fuse_mmarco_l12`); `hybrid_rerank` forces a reranker even when
+# ADVISU_RERANK=off, using the measured default below. ENABLE_RERANKING=false turns the second
+# stage off for both modes.
+HYBRID_RERANK_DEFAULT = "gated_fuse_mmarco_l12"
 
 LLM_ONLY_WARNING = (
     "LLM-only mode does not use retrieved course documents and may hallucinate "
@@ -141,29 +159,44 @@ def retrieve(
     if mode == "llm_only":
         return RetrievalOutcome(mode=mode)
 
+    pipeline_progress.stage(pipeline_progress.SEARCH)
     started = time.perf_counter()
-    if mode == "hybrid_meta":
-        # Benchmarked winner (docs/retrieval_benchmark_report.md): field-weighted BM25F over
-        # the structured curriculum corpus, fused by RRF with multilingual-E5-small, then the
-        # soft metadata/record-type boost. Held-out test Recall@10 0.9419 vs 0.5992 for the
-        # BM25 baseline. Runs through modules.lab_retriever, which is the SAME code the
-        # benchmark scored - there is no second implementation to drift.
+    reranked = False
+    if mode in ("hybrid_meta", "hybrid_rerank"):
+        # The benchmarked first stage (docs/retrieval_benchmark_202612.md): field-weighted BM25F
+        # (+ dense, RRF) with the source-aware metadata boost, through modules.lab_retriever,
+        # which calls the SAME retrieval_lab.pipeline code the benchmark scored. For
+        # `hybrid_rerank` the lab cross-encoder reorders the head inside lab_search; the legacy
+        # modules.reranker (ms-marco-MiniLM over Chroma output) was retired because it was
+        # measured to destroy Hit@10 on this corpus (docs/reranking_benchmark_report.md).
         #
-        # If its index cannot be built the request must still be answered, so we fall back to
+        # If the lab index cannot be built the request must still be answered, so we fall back to
         # the Chroma hybrid path - but loudly. A silent downgrade would leave the app serving
         # a weaker retriever than the one it reports using.
+        rerank_mode = "off"
+        if ENABLE_RERANKING:
+            from modules import lab_retriever
+
+            rerank_mode = lab_retriever.RERANK_MODE
+            if mode == "hybrid_rerank" and rerank_mode == "off":
+                rerank_mode = HYBRID_RERANK_DEFAULT
         try:
             from modules.lab_retriever import lab_search
 
             candidates = lab_search(
-                query, top_k=max(candidate_k, top_k), metadata_filter=metadata_filter
+                query, top_k=max(candidate_k, top_k), metadata_filter=metadata_filter,
+                rerank=rerank_mode,
             )
+            # lab_search tags the retriever name only when the reorder actually happened.
+            reranked = rerank_mode != "off" and bool(candidates) and str(
+                (candidates[0].metadata or {}).get("_retriever", "")
+            ).endswith(f"+{rerank_mode}")
         except Exception as exc:
             from logger import logger
 
             logger.error(
-                "retrieval_modes: hybrid_meta unavailable (%s: %s); falling back to the Chroma "
-                "hybrid path for this request", type(exc).__name__, exc,
+                "retrieval_modes: %s unavailable (%s: %s); falling back to the Chroma "
+                "hybrid path for this request", mode, type(exc).__name__, exc,
             )
             candidates = list(hybrid_search()) if hybrid_search else _dense_search(
                 vectorstore, query, candidate_k, metadata_filter
@@ -173,7 +206,7 @@ def retrieve(
         candidates = _dense_search(vectorstore, query, max(candidate_k, DENSE_TOP_K), metadata_filter)
     elif mode == "bm25":
         candidates = _bm25_search(vectorstore, query, max(candidate_k, BM25_TOP_K), metadata_filter)
-    else:  # hybrid, hybrid_rerank
+    else:  # hybrid (the Chroma catalog_retriever path)
         candidates = list(hybrid_search()) if hybrid_search else _dense_search(
             vectorstore, query, candidate_k, metadata_filter
         )
@@ -186,17 +219,10 @@ def retrieve(
         retrieval_ms=round(retrieval_ms, 2),
     )
 
-    if mode == "hybrid_rerank" and ENABLE_RERANKING and candidates:
-        from modules.reranker import rerank_documents
-
-        started = time.perf_counter()
-        ranked = rerank_documents(query, candidates, top_k=top_k)
-        outcome.rerank_ms = round((time.perf_counter() - started) * 1000.0, 2)
-        outcome.reranked = True
-        outcome.documents = ranked
-    else:
-        # bm25 / dense / hybrid keep their own ordering; just cut to the context budget.
-        outcome.documents = candidates[:top_k]
+    # Every mode keeps its own ordering (hybrid_rerank was reranked inside lab_search); cut to
+    # the context budget.
+    outcome.documents = candidates[:top_k]
+    outcome.reranked = reranked
 
     return outcome
 

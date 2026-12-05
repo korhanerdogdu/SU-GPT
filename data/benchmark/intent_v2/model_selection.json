@@ -1,0 +1,97 @@
+{
+  "selected_at": "2026-12-05T14:05:00.469608+00:00",
+  "rule": "Eligible: every non-LLM candidate (an LLM call per routed question would consume the student's provider allowance and add ~1 s; it is a reference only). Primary: dev macro-F1 of the full routing stack (guards + candidate at its dev-calibrated threshold and dev-chosen stack mode; amendment 1, made after the first dev plumbing run and before any test look, added the stack mode to the dev-tuned configuration). Tie-break: among candidates within 0.01 of the best primary score, prefer the lowest COST_RANK; then the higher standalone dev macro-F1. The winner must beat the shipped classifier's stack dev macro-F1.",
+  "dataset_manifest_sha256": "92be1b11d39bddbc80e0598be1aadd9de7e8bc3a2107f505e7dd1b7a288b5055",
+  "candidates_dev": {
+    "legacy_minilm_lr": {
+      "stack": 0.5881,
+      "standalone": 0.2662,
+      "seeds": 1
+    },
+    "tfidf_lr": {
+      "stack": 0.713,
+      "standalone": 0.7003,
+      "seeds": 1
+    },
+    "lr_minilm": {
+      "stack": 0.7565,
+      "standalone": 0.7286,
+      "seeds": 1
+    },
+    "knn_minilm": {
+      "stack": 0.6784,
+      "standalone": 0.6389,
+      "seeds": 1
+    },
+    "lr_e5-small": {
+      "stack": 0.8164,
+      "standalone": 0.8189,
+      "seeds": 1
+    },
+    "knn_e5-small": {
+      "stack": 0.7584,
+      "standalone": 0.7004,
+      "seeds": 1
+    },
+    "lr_e5-base": {
+      "stack": 0.86,
+      "standalone": 0.8541,
+      "seeds": 1
+    },
+    "knn_e5-base": {
+      "stack": 0.7782,
+      "standalone": 0.7385,
+      "seeds": 1
+    }
+  },
+  "within_0.01_of_best": [
+    "lr_e5-base"
+  ],
+  "winner": "lr_e5-base",
+  "winner_params": {
+    "C": 30.0,
+    "encoder": "intfloat/multilingual-e5-base"
+  },
+  "winner_temperature": 0.4615,
+  "winner_threshold": 0.4,
+  "winner_stack_mode": "arbitrated",
+  "shipped_classifier_stack_dev_macro_f1": 0.5881,
+  "winner_stack_dev_macro_f1": 0.86,
+  "beats_shipped": true,
+  "selected_at_first": "2026-12-05T11:31:33.278971+00:00",
+  "winner_threshold_first_recorded": 0.0,
+  "amendments": [
+    {
+      "id": 2,
+      "at": "2026-12-05T14:05:00.470367+00:00",
+      "before_test": true,
+      "what": "documented tie-break (highest tau on the dev plateau) re-applied to the recorded dev sweep",
+      "changes": {
+        "tfidf_lr": {
+          "from": {
+            "tau": 0.0,
+            "mode": "arbitrated"
+          },
+          "to": {
+            "tau": 0.15,
+            "mode": "arbitrated"
+          },
+          "stack_macro_f1": 0.713,
+          "dev_coverage": 1.0
+        },
+        "lr_e5-base": {
+          "from": {
+            "tau": 0.0,
+            "mode": "arbitrated"
+          },
+          "to": {
+            "tau": 0.4,
+            "mode": "arbitrated"
+          },
+          "stack_macro_f1": 0.86,
+          "dev_coverage": 1.0
+        }
+      }
+    }
+  ]
+}

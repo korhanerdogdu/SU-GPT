@@ -160,7 +160,7 @@ def _stateless_memory(monkeypatch, captured: list[str]) -> None:
     monkeypatch.setattr(
         main_module,
         "route_query",
-        lambda _question, resolved_intent=None: SimpleNamespace(
+        lambda _question, resolved_intent=None, **_routing: SimpleNamespace(
             intent=resolved_intent or intents.OTHER,
             base_intent=intents.OTHER,
             confidence=1.0,

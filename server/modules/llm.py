@@ -154,6 +154,84 @@ _PROMPT_STRATEGIES = {
         "any conflict between notes explicitly (e.g. a stated override always wins over a "
         "default). Never show the separate notes or the merge step to the user."
     ),
+    # --- 2026-12 generation benchmark candidates (docs/generation_preregistration_202612.md).
+    # They occupy only the strategy-directive slot, so the frozen application template is
+    # unchanged; none is the default unless the preregistered decision rule adopts it.
+    #
+    # "Self-check": a single-call draft -> verify -> revise pass (self-refine without a second
+    # provider call), aimed at the measured failure mode of answering from general knowledge.
+    "self_check": (
+        "First perform a private exact lookup of the relevant records. Draft the answer, then "
+        "privately check every sentence of the draft against the RAG Context: each course code, "
+        "number (credits, ECTS, terms, percentages, counts), category, prerequisite, instructor, "
+        "grading item and course topic must be stated in a context record. Delete or correct any "
+        "sentence the context does not support. If the context does not contain what the "
+        "question asks, say so in one plain sentence (English: 'The available sources do not "
+        "specify ...'; Turkish: 'Kaynaklarda ... bilgisi bulunmamaktadır.') and answer only the "
+        "supported part; never fill the gap from general knowledge. General study or career "
+        "advice that states no Sabancı-specific fact is allowed. Prefer a compact Markdown table "
+        "for repeated fields. Do not expose private chain-of-thought or the checking step."
+    ),
+    # "Few-shot (grounded)": real input -> output exemplars covering the three answer shapes the
+    # benchmark exposed: an evidence-backed lookup, a comparison whose evidence lacks topics, and
+    # advice mixing general guidance with grounded course facts.
+    "few_shot_grounded": (
+        "Answer in the style of these worked examples (placeholders, not real data).\n"
+        "Example 1 - Context: 'XYZ 301 - Data Systems (3 SU credits, 6 ECTS) belongs to the core "
+        "electives pool. A minimum of 31 SU credits of core electives is required.' Question: "
+        "'How many credits is XYZ 301?' Answer: 'XYZ 301 - Data Systems is 3 SU credits (6 ECTS) "
+        "and counts toward the core electives pool, which requires at least 31 SU credits.'\n"
+        "Example 2 - Context: two records saying XYZ 410 and XYZ 420 belong to the core electives "
+        "pool; no syllabus. Question: 'XYZ 410 ve XYZ 420 konularını karşılaştır.' Answer: 'Her "
+        "iki ders de çekirdek seçmeli havuzundadır ve 3 SU kredidir. Kaynaklarda bu derslerin "
+        "konu içeriği bilgisi bulunmamaktadır; karşılaştırma için ders syllabus'larına bakmalısın.'\n"
+        "Example 3 - Context: XYZ 445 - Language Processing is a core elective. Question: 'Should "
+        "I pick language processing or vision?' Answer: general guidance on choosing by interest "
+        "(text vs images), then 'XYZ 445 - Language Processing counts as a core elective in your "
+        "program', with no invented course content.\n"
+        "Never copy the placeholders. Do not expose private chain-of-thought."
+    ),
+    # "Structured output": the answer is returned inside a JSON object (provider JSON-schema mode)
+    # with per-sentence source labels and an explicit missing-information field.
+    "json_structured": (
+        "Return ONLY a JSON object, no prose outside it, with keys: \"answer\" (the complete "
+        "student-facing Markdown answer, obeying every language and format rule of this prompt), "
+        "\"claims\" (array of objects {\"sentence\": a factual sentence copied from answer, "
+        "\"source\": the [Source: ...] label of the context record that states it}), and "
+        "\"missing\" (what the question asks that the context does not contain, or an empty "
+        "string). Put a Sabancı-specific fact in answer only if you can list its source in "
+        "claims. Do not expose private chain-of-thought."
+    ),
+}
+
+# JSON schema used with provider structured-output mode for the "json_structured" strategy.
+JSON_ANSWER_SCHEMA = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "grounded_answer",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "answer": {"type": "string"},
+                "claims": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "sentence": {"type": "string"},
+                            "source": {"type": "string"},
+                        },
+                        "required": ["sentence", "source"],
+                        "additionalProperties": False,
+                    },
+                },
+                "missing": {"type": "string"},
+            },
+            "required": ["answer", "claims", "missing"],
+            "additionalProperties": False,
+        },
+    },
 }
 
 
@@ -164,10 +242,43 @@ def get_llm_chain(
     prompt_strategy: str = "basic",
 ):
     llm = _build_llm()
+    prompt = build_prompt_template(intent, language, prompt_strategy)
+    return RetrievalQA.from_chain_type(
+        llm=llm,
+        chain_type="stuff",
+        retriever=retriever,
+        chain_type_kwargs={"prompt": prompt},
+        return_source_documents=True,
+    )
+
+
+def render_prompt(
+    context_texts: list[str],
+    question: str,
+    intent: str = intents.OTHER,
+    language: str = "tr",
+    prompt_strategy: str = "basic",
+) -> str:
+    """Render the exact text ``get_llm_chain`` sends for these documents.
+
+    RetrievalQA's "stuff" chain formats each document with ``{page_content}`` and joins them
+    with a blank line; this mirrors that so offline evaluation measures the production prompt
+    byte for byte (pinned by ``test_render_prompt_matches_retrieval_qa``).
+    """
+
+    template = build_prompt_template(intent, language, prompt_strategy)
+    return template.format(context="\n\n".join(context_texts), question=question)
+
+
+def build_prompt_template(
+    intent: str = intents.OTHER,
+    language: str = "tr",
+    prompt_strategy: str = "basic",
+) -> PromptTemplate:
     language_directive = _LANGUAGE_DIRECTIVE.get(language, _LANGUAGE_DIRECTIVE["tr"])
     strategy_directive = _PROMPT_STRATEGIES.get(prompt_strategy, _PROMPT_STRATEGIES["basic"])
 
-    prompt = PromptTemplate(
+    return PromptTemplate(
         input_variables=["context", "question"],
         template="""
 {language_directive}
@@ -265,12 +376,4 @@ Answer:
 """.replace("{detected_intent}", intents.to_legacy(intent)).replace(
             "{language_directive}", language_directive
         ).replace("{strategy_directive}", strategy_directive),
-    )
-
-    return RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=retriever,
-        chain_type_kwargs={"prompt": prompt},
-        return_source_documents=True,
     )

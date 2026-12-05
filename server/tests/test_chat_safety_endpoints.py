@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import sys
 from pathlib import Path
 
@@ -75,47 +77,51 @@ def test_provider_429_returns_graceful_rate_limit_without_persisting_failed_turn
     assert body["intent"] == "rate_limited"
     assert body["provider_error_code"] == "rate_limited"
     assert body["confidence"]["status"] == "provider_unavailable"
-    assert "temporarily rate limited" in body["response"]
+    assert body["response"] == main_module.localized_message("errors.rate_limited", "en")
     assert captured == []
 
 
-def test_demo_accounts_are_exempt_from_the_daily_provider_quota(monkeypatch):
-    # The built-in student/admin accounts are used for live product demos; local quota controls
-    # must never block either account even after an ordinary account exhausts its allowance.
+def test_daily_quota_is_per_student_and_only_the_operator_is_exempt(monkeypatch):
+    # Every student account, the demo student included, carries its own daily allowance; one
+    # student exhausting theirs must never block another. Only the operator account is exempt.
     main_module.resource_controller.reset_for_tests()
     monkeypatch.setattr(main_module, "answer_without_context_with_telemetry", lambda _q: ("ok", None))
 
-    # Exhaust the quota for an ordinary account.
-    exhausted = False
-    for _ in range(500):
+    # Exhaust one ordinary student's daily provider quota earlier today, one finished request per
+    # minute so the per-minute window and the concurrency cap never trigger first.
+    now = datetime.now(timezone.utc)
+    day_start = datetime.combine(now.date(), datetime.min.time(), tzinfo=timezone.utc).timestamp()
+    reason = None
+    for index in range(main_module.DAILY_PROVIDER_REQUEST_QUOTA + 1):
+        instant = day_start + 1 + index * 61
         try:
-            main_module.resource_controller.begin(
-                    username="ordinary-student",
-                    client_address="test-client",
-                    provider_requests=1,
-                )
-        except main_module.ResourceLimitError:
-            exhausted = True
+            lease = main_module.resource_controller.begin(
+                username="ordinary-student",
+                client_address="test-client",
+                provider_requests=1,
+                now=instant,
+            )
+        except main_module.ResourceLimitError as exc:
+            reason = exc.reason
             break
-    assert exhausted, "expected the daily provider quota to be exhaustible in this test"
+        main_module.resource_controller.finish(
+            username="ordinary-student", admission=lease, provider_requests=1, now=instant
+        )
+    assert reason == "daily_provider_request_quota"
 
     client = TestClient(main_module.app)
-    student_token, _ = issue_token("student", "student")
-    admin_token, _ = issue_token(main_module.ADMIN_USERNAME, "admin")
 
-    student_allowed = client.post(
-        "/ask/",
-        data={"question": "What is CS 201?", "mode": "llm_only", "username": "student"},
-        headers={"Authorization": f"Bearer {student_token}"},
-    )
-    assert student_allowed.status_code == 200
+    def ask(username: str, role: str):
+        token, _ = issue_token(username, role)
+        return client.post(
+            "/ask/",
+            data={"question": "What is CS 201?", "mode": "llm_only", "username": username},
+            headers={"Authorization": f"Bearer {token}"},
+        )
 
-    admin_allowed = client.post(
-        "/ask/",
-        data={"question": "What is CS 201?", "mode": "llm_only", "username": main_module.ADMIN_USERNAME},
-        headers={"Authorization": f"Bearer {admin_token}"},
-    )
-    assert admin_allowed.status_code == 200
+    assert ask("ordinary-student", "student").status_code == 429
+    assert ask("student", "student").status_code == 200
+    assert ask(main_module.ADMIN_USERNAME, "admin").status_code == 200
 
 
 def test_crisis_gate_runs_before_prompt_guardrail_and_provider(monkeypatch):

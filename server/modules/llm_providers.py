@@ -121,6 +121,13 @@ class ProviderSettings:
     circuit_recovery_seconds: float = 30.0
     max_tokens: int = 2048
     temperature: float = 0.0
+    # Groq reasoning models (openai/gpt-oss-*) accept ``reasoning_effort``. None leaves the
+    # provider default in place, which is what every pre-2026-12 configuration used. Reasoning
+    # tokens count against ``max_tokens`` on these models, so this is a decoding parameter, not
+    # a cosmetic one (docs/generation_benchmark_202612.md).
+    reasoning_effort: str | None = None
+    # Explicit sampling seed for providers that accept one. Not a reproducibility guarantee.
+    seed: int | None = None
 
     def __repr__(self) -> str:
         return (
@@ -157,6 +164,10 @@ class ProviderSettings:
             raise ProviderConfigurationError(
                 "OPENROUTER_REASONING_EFFORT must be low, medium, or high."
             )
+        if self.reasoning_effort is not None and self.reasoning_effort not in {
+            "low", "medium", "high"
+        }:
+            raise ProviderConfigurationError("LLM_REASONING_EFFORT must be low, medium, or high.")
 
         # Validate every provider that can actually receive a request. Do not require unused keys.
         names = [provider, *([fallback] if fallback else [])]
@@ -232,6 +243,8 @@ class ProviderTelemetry:
     reasoning_tokens: int | None = None
     cost_usd: float | None = None
     provider_request_id: str | None = None
+    # Provider-reported stop reason ("stop", "length", ...). A label, never content.
+    finish_reason: str | None = None
 
     def safe_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -326,6 +339,7 @@ def settings_from_config() -> ProviderSettings:
         circuit_recovery_seconds=config.LLM_CIRCUIT_RECOVERY_SECONDS,
         max_tokens=config.LLM_MAX_TOKENS,
         temperature=config.LLM_TEMPERATURE,
+        reasoning_effort=getattr(config, "LLM_REASONING_EFFORT", None),
     ).validated()
 
 
@@ -542,6 +556,20 @@ class ReliableProviderChatModel(BaseChatModel):
         }
         if stop:
             payload["stop"] = list(stop)
+        if spec.name == "groq" and self.settings.reasoning_effort:
+            payload["reasoning_effort"] = self.settings.reasoning_effort
+        if self.settings.seed is not None:
+            payload["seed"] = int(self.settings.seed)
+        response_format = kwargs.get("response_format")
+        if response_format is not None:
+            # Structured output is an explicit per-call contract (JSON mode / JSON schema). Only
+            # the two OpenAI-compatible shapes are forwarded; anything else is a caller defect.
+            if not isinstance(response_format, Mapping) or response_format.get("type") not in {
+                "json_object",
+                "json_schema",
+            }:
+                raise ProviderConfigurationError("Unsupported response_format override.")
+            payload["response_format"] = dict(response_format)
         if spec.name == "openrouter" and self.settings.openrouter_reasoning_enabled:
             payload["reasoning"] = {
                 "enabled": True,
@@ -571,6 +599,7 @@ class ReliableProviderChatModel(BaseChatModel):
             if not content:
                 raise ProviderUnavailableError(spec.name, "empty_response", retryable=True)
             usage = _extract_usage(data)
+            usage["finish_reason"] = _extract_finish_reason(data)
             request_id = _safe_request_id(response, data)
             breaker.record_success()
             return _ProviderResponse(content, usage, request_id, attempts)
@@ -841,6 +870,7 @@ class ReliableProviderChatModel(BaseChatModel):
             reasoning_tokens=_optional_int(usage.get("reasoning_tokens")),
             cost_usd=_optional_float(usage.get("cost_usd")),
             provider_request_id=request_id,
+            finish_reason=_safe_string(usage.get("finish_reason")),
         )
 
 
@@ -937,6 +967,13 @@ def _extract_content(data: Mapping[str, Any]) -> str:
             if isinstance(part, Mapping) and part.get("type") in {"text", "output_text"}
         )
     return ""
+
+
+def _extract_finish_reason(data: Mapping[str, Any]) -> str | None:
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], Mapping):
+        return None
+    return _safe_string(choices[0].get("finish_reason"))
 
 
 def _extract_delta_content(data: Mapping[str, Any]) -> str:
