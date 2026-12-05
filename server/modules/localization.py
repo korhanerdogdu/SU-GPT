@@ -9,6 +9,14 @@ from modules.language import ResponseLanguage
 
 
 _EN = {
+    "auth.invalid_credentials": "That e-mail and password don't match. Check them and try again.",
+    "auth.invalid_email": "Enter your Sabancı e-mail address, for example name@sabanciuniv.edu.",
+    "auth.domain_not_allowed": "New accounts need a Sabancı University e-mail address.",
+    "auth.password_too_short": "Use at least 8 characters for your password.",
+    "auth.password_too_long": "Use at most 128 characters for your password.",
+    "auth.password_common": "This password is too easy to guess. Try a longer phrase.",
+    "auth.password_matches_email": "Your password can't be the same as your e-mail address.",
+    "auth.unavailable": "Sign-in is temporarily unavailable. Please try again shortly.",
     "errors.internal": "Something went wrong while answering. Please try again.",
     "errors.rate_limited": (
         "The language model is temporarily rate limited. Try again in a few minutes; "
@@ -92,6 +100,14 @@ _EN = {
     "course_reviews.storage_unavailable": "Course reviews are temporarily unavailable.",
 }
 _TR = {
+    "auth.invalid_credentials": "E-posta ve şifre eşleşmiyor. Kontrol edip tekrar dene.",
+    "auth.invalid_email": "Sabancı e-posta adresini gir; örneğin ad@sabanciuniv.edu.",
+    "auth.domain_not_allowed": "Yeni hesap için Sabancı Üniversitesi e-posta adresi gerekiyor.",
+    "auth.password_too_short": "Şifren en az 8 karakter olmalı.",
+    "auth.password_too_long": "Şifren en fazla 128 karakter olabilir.",
+    "auth.password_common": "Bu şifre kolay tahmin edilir. Daha uzun bir ifade dene.",
+    "auth.password_matches_email": "Şifren e-posta adresinle aynı olamaz.",
+    "auth.unavailable": "Giriş şu an geçici olarak kullanılamıyor. Birazdan tekrar dene.",
     "errors.internal": "Yanıt hazırlanırken bir sorun oluştu. Lütfen tekrar dene.",
     "errors.rate_limited": (
         "Dil modeli geçici olarak yoğun. Birkaç dakika sonra tekrar dene; profilin ve "

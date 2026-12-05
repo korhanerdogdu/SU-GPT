@@ -53,6 +53,7 @@ from modules.resource_controls import (
 )
 from modules.rate_limit_backends import UsageReservation
 from modules.localization import message as localized_message
+from modules import user_accounts
 from modules.query_handlers import query_chain
 from modules.config import (
     ADMIN_PASSWORD,
@@ -92,6 +93,7 @@ from modules.mongodb import (
     compute_gpa,
     ensure_database,
     ensure_user,
+    users as users_collection,
     get_academic_profile,
     get_completed_course_codes,
     get_latest_transcript_summary,
@@ -2050,6 +2052,78 @@ async def login(payload: LoginPayload, request: Request):
         "access_token": token,
         "token_type": "bearer",
         "expires_at": expires_at,
+    }
+
+
+class ContinuePayload(BaseModel):
+    identifier: str = Field(min_length=1, max_length=320)
+    password: str = Field(min_length=1, max_length=1024)
+    language: Literal["tr", "en"] | None = None
+
+
+def _account_error(code: str, status_code: int, language: str) -> HTTPException:
+    return HTTPException(
+        status_code=status_code,
+        detail={"code": code, "message": localized_message(code, language)},
+    )
+
+
+@app.post("/auth/continue")
+async def continue_with_email(payload: ContinuePayload, request: Request):
+    """One step for sign-in and sign-up: verify an existing account or create a new one.
+
+    The environment demo/admin accounts keep working here; every other identifier is a
+    Sabanci e-mail account stored in MongoDB with a scrypt hash (modules.user_accounts).
+    """
+    language = payload.language or "en"
+    try:
+        rate_key = user_accounts.normalize_identifier(payload.identifier)
+    except user_accounts.AccountError:
+        rate_key = payload.identifier.strip().casefold()
+    try:
+        resource_controller.check_login_attempt(
+            username=rate_key,
+            client_address=request.client.host if request.client else None,
+        )
+    except ResourceLimitError as exc:
+        raise _resource_limit_http_exception(exc, language=language) from exc
+    try:
+        role = user_accounts.demo_account_role(
+            payload.identifier,
+            payload.password,
+            accounts={
+                ADMIN_USERNAME: (ADMIN_PASSWORD, "admin"),
+                STUDENT_USERNAME: (STUDENT_PASSWORD, "student"),
+            },
+        )
+        if role is not None:
+            username = ADMIN_USERNAME if role == "admin" else STUDENT_USERNAME
+            created = False
+            try:
+                await ensure_user(username, role=role)
+            except Exception:
+                logger.exception("Could not sync user to MongoDB")
+        else:
+            try:
+                outcome = await user_accounts.continue_with_password(
+                    users_collection, payload.identifier, payload.password
+                )
+            except user_accounts.AccountError:
+                raise
+            except Exception as exc:  # Mongo unreachable: fail closed, never leak details
+                logger.error("account store unavailable (error_class=%s)", type(exc).__name__)
+                raise user_accounts.AccountError("auth.unavailable", 503) from exc
+            username, role, created = outcome.username, outcome.role, outcome.created
+    except user_accounts.AccountError as exc:
+        raise _account_error(exc.code, exc.status_code, language) from exc
+    token, expires_at = issue_token(username, role)
+    return {
+        "username": username,
+        "role": role,
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_at": expires_at,
+        "created": created,
     }
 
 
