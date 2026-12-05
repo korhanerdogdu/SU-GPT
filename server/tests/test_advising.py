@@ -300,9 +300,14 @@ def test_status_eligibility():
 # ---- retrieval modes (CLAUDE.md Section 3) -------------------------------------------
 def test_mode_normalization():
     from modules import retrieval_modes as rm
-    assert rm.normalize_mode(None) == "hybrid_rerank"        # default when unset
-    assert rm.normalize_mode("") == "hybrid_rerank"
-    assert rm.normalize_mode("garbage") == "hybrid_rerank"   # unknown never crashes /ask
+    # One default, owned by config.DEFAULT_RETRIEVAL_MODE (it used to be a second literal,
+    # "hybrid_rerank", so a garbage mode fell back to a different pipeline than the product's).
+    from modules.config import DEFAULT_RETRIEVAL_MODE
+    assert rm.DEFAULT_MODE == (DEFAULT_RETRIEVAL_MODE if DEFAULT_RETRIEVAL_MODE in rm.RETRIEVAL_MODES
+                               else "hybrid_meta")
+    assert rm.normalize_mode(None) == rm.DEFAULT_MODE        # default when unset
+    assert rm.normalize_mode("") == rm.DEFAULT_MODE
+    assert rm.normalize_mode("garbage") == rm.DEFAULT_MODE   # unknown never crashes /ask
     assert rm.normalize_mode("DENSE") == "dense"
     assert rm.normalize_mode("hybrid-rerank") == "hybrid_rerank"
     assert rm.normalize_mode("llm") == "llm_only"
