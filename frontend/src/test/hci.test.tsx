@@ -6,8 +6,8 @@ import EmptyState from "@/components/chat/EmptyState";
 import ChatPage from "@/pages/ChatPage";
 import ProfilePage from "@/pages/ProfilePage";
 import SchedulePage from "@/pages/SchedulePage";
-import { askQuestionStream } from "@/lib/api";
-import { applyStep } from "@/lib/progress";
+import { AskStreamError, askQuestionStream } from "@/lib/api";
+import { applyStep, closeUnfinished } from "@/lib/progress";
 import { renderApp } from "./render";
 
 /** JSON for every request; `/ask/stream` gets the NDJSON lines given. */
@@ -84,9 +84,79 @@ describe("answer progress steps", () => {
     expect(result.sources).toEqual(["a"]);
   });
 
-  it("fails when the pipeline breaks after the stream started", async () => {
+  it("fails when the pipeline breaks after the stream started, without a status code for the student", async () => {
     mockFetch([JSON.stringify({ type: "status", stage: "understand", state: "active" }), JSON.stringify({ type: "error", code: "pipeline_error" })]);
-    await expect(askQuestionStream("soru", () => {})).rejects.toThrow("HTTP 500");
+    const failure = await askQuestionStream("soru", () => {}).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(AskStreamError);
+    expect((failure as AskStreamError).kind).toBe("failed");
+    expect((failure as Error).message).not.toMatch(/HTTP|500/);
+  });
+
+  it("closes a step as incomplete (never ticked) and passes the additive state through", async () => {
+    let steps = applyStep([], "understand", "active");
+    steps = applyStep(steps, "understand", "done");
+    steps = applyStep(steps, "write", "active");
+    steps = applyStep(steps, "write", "incomplete");
+    expect(steps).toEqual([
+      { stage: "understand", done: true },
+      { stage: "write", done: true, incomplete: true },
+    ]);
+    expect(closeUnfinished([{ stage: "understand", done: true }, { stage: "search", done: false }])).toEqual([
+      { stage: "understand", done: true },
+      { stage: "search", done: true, incomplete: true },
+    ]);
+    mockFetch([
+      JSON.stringify({ type: "status", stage: "write", state: "active" }),
+      JSON.stringify({ type: "status", stage: "write", state: "incomplete" }),
+      JSON.stringify({ type: "metadata", data: { sources: [], error: true } }),
+      JSON.stringify({ type: "done" }),
+    ]);
+    const statuses: string[] = [];
+    await askQuestionStream("soru", () => {}, { onStatus: (stage, state) => statuses.push(`${stage}:${state}`) });
+    expect(statuses).toEqual(["write:active", "write:incomplete"]);
+  });
+
+  it("an unanswered question says so instead of 'prepared in N steps'", () => {
+    const messages: Message[] = [
+      {
+        id: "a",
+        role: "assistant",
+        content: "Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın?",
+        steps: [
+          { stage: "understand", done: true },
+          { stage: "write", done: true, incomplete: true },
+        ],
+      },
+    ];
+    renderApp(<ChatMessages messages={messages} showSources={false} />);
+    expect(screen.queryByText(/adımda hazırlandı/)).toBeNull();
+    const summary = screen.getByText("Yanıt hazırlanamadı", { selector: "summary" });
+    fireEvent.click(summary);
+    expect(within(summary.closest("details")!).getByText("(tamamlanmadı)")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Yanıt hazırlanamadı");
+  });
+
+  it("offers the degree-audit Excel download on a graduation-status answer only", () => {
+    const onExportAudit = vi.fn();
+    const audit: Message = {
+      id: "g",
+      role: "assistant",
+      content: "120 SU krediden 84'ünü tamamladın.",
+      intent: "graduation_status",
+      structuredContent: { kind: "degree_audit", tables: [] },
+    };
+    const { unmount } = renderApp(<ChatMessages messages={[audit]} showSources={false} onExportAudit={onExportAudit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Excel olarak indir" }));
+    expect(onExportAudit).toHaveBeenCalledOnce();
+    unmount();
+    renderApp(
+      <ChatMessages
+        messages={[{ ...audit, id: "o", intent: "course_detail" }, { ...audit, id: "s", stopped: true }]}
+        showSources={false}
+        onExportAudit={onExportAudit}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Excel olarak indir" })).toBeNull();
   });
 
   it("shows the running step and finished steps while waiting, and announces politely", () => {
@@ -198,5 +268,69 @@ describe("HCI pass: shell, chat, profile, schedule", () => {
     fireEvent.keyDown(screen.getByRole("textbox", { name: /Ders kodu/ }), { key: "[" });
     expect(screen.getByRole("button", { name: "Ders panelini daralt" })).toBeInTheDocument();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
+  });
+});
+
+describe("stop and failure in the chat", () => {
+  async function ask(question: string) {
+    fireEvent.change(screen.getByRole("textbox", { name: /./ }), { target: { value: question } });
+    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+  }
+
+  it("turns send into a labelled Stop while answering; Stop aborts and shows 'Durduruldu'", async () => {
+    let streamSignal: AbortSignal | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.endsWith("/ask/stream")) {
+          streamSignal = init?.signal ?? undefined;
+          const body = new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(`${JSON.stringify({ type: "status", stage: "understand", state: "active" })}\n`));
+              streamSignal?.addEventListener("abort", () => controller.error(new DOMException("Aborted", "AbortError")));
+            },
+          });
+          return new Response(body, { headers: { "Content-Type": "application/x-ndjson" } });
+        }
+        const json = url.includes("/conversations")
+          ? { conversations: [] }
+          : url.includes("/profile")
+            ? { major: "CS", curriculum_term: "202401" }
+            : {};
+        return new Response(JSON.stringify(json), { headers: { "Content-Type": "application/json" } });
+      }),
+    );
+    renderApp(<ChatPage />, { role: "student" });
+    await waitFor(() => expect(screen.getByRole("textbox", { name: /./ })).toBeInTheDocument());
+    await ask("Staj zorunlu mu?");
+    const stop = await screen.findByRole("button", { name: "Yanıtı durdur" });
+    expect(stop).toHaveTextContent("Durdur");
+    expect(screen.queryByRole("button", { name: "Gönder" })).toBeNull();
+    await screen.findAllByText("Sorunu anlıyorum");
+    fireEvent.click(stop);
+    expect(streamSignal?.aborted).toBe(true);
+    await waitFor(() => expect(screen.getByText("Durduruldu", { selector: "summary" })).toBeInTheDocument());
+    expect(screen.queryByText(/adımda hazırlandı/)).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Yanıtı durdur" })).toBeNull());
+    expect(screen.getByRole("button", { name: "Gönder" })).toBeInTheDocument();
+  });
+
+  it("a busy service reads as plain language, never as an HTTP status", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/ask/stream")) return new Response("{}", { status: 503, headers: { "Content-Type": "application/json" } });
+        const json = url.includes("/conversations") ? { conversations: [] } : url.includes("/profile") ? { major: "CS", curriculum_term: "202401" } : {};
+        return new Response(JSON.stringify(json), { headers: { "Content-Type": "application/json" } });
+      }),
+    );
+    renderApp(<ChatPage />, { role: "student" });
+    await waitFor(() => expect(screen.getByRole("textbox", { name: /./ })).toBeInTheDocument());
+    await ask("Staj zorunlu mu?");
+    // Markdown re-renders replace the paragraph node, so assert on the live document.
+    await waitFor(() => expect(document.body.textContent).toContain("Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın?"));
+    expect(screen.queryByText(/HTTP|503/)).toBeNull();
   });
 });

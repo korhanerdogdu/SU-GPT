@@ -139,6 +139,8 @@ export const IconCornerDownRight = make("CornerDownRight", <path d="M5 4.5v6a3 3
 
 // ── Actions
 export const IconPlus = make("Plus", <path d="M12 5v14M5 12h14" />);
+export const IconMinus = make("Minus", <path d="M6 12h12" />);
+export const IconStop = make("Stop", <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />);
 export const IconClose = make("Close", <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />);
 export const IconCheck = make("Check", <path d="m5 12.5 4.5 4.5L19 7.5" />);
 export const IconNewChat = make(

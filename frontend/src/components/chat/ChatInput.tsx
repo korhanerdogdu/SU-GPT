@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { IconArrowUp, IconPaperclip, IconSpinner } from "@/components/icons";
+import { IconArrowUp, IconPaperclip, IconSpinner, IconStop } from "@/components/icons";
 import { useLocale } from "@/contexts/LocaleContext";
 import { cn } from "@/lib/utils";
 
@@ -12,9 +12,11 @@ interface Props {
   /** Present only where a caller actually handles files (the chat page). */
   onFileSelect?: (file: File) => void;
   fileBusy?: boolean;
+  /** While an answer is being prepared or streamed, the send button becomes a labelled Stop. */
+  onStop?: () => void;
 }
 
-export default function ChatInput({ onSend, disabled, variant = "docked", autoFocus, onFileSelect, fileBusy }: Props) {
+export default function ChatInput({ onSend, disabled, variant = "docked", autoFocus, onFileSelect, fileBusy, onStop }: Props) {
   const [value, setValue] = useState("");
   const { t } = useLocale();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -91,6 +93,19 @@ export default function ChatInput({ onSend, disabled, variant = "docked", autoFo
           hero ? "text-body" : "text-[0.9375rem]",
         )}
       />
+      {onStop ? (
+        // Same place as send, so the control the student just used is the one that stops it.
+        // Visible text (not an icon alone): "Durdur" / "Stop" is the label (WCAG 2.5.3).
+        <button
+          type="button"
+          onClick={onStop}
+          aria-label={t("chat.stopLabel")}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border-strong bg-background px-3 text-sm font-semibold text-foreground transition-[background-color,transform] duration-base ease-spring hover:bg-muted active:scale-95"
+        >
+          <IconStop className="h-4 w-4" />
+          {t("chat.stop")}
+        </button>
+      ) : (
       <button
         type="button"
         onClick={submit}
@@ -103,6 +118,7 @@ export default function ChatInput({ onSend, disabled, variant = "docked", autoFo
       >
         <IconArrowUp className={cn("transition-transform duration-base ease-spring", ready && "-translate-y-px")} strokeWidth={2} />
       </button>
+      )}
     </div>
   );
 

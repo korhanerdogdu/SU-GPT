@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
-import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconFileCode } from "@/components/icons";
+import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconFileCode, IconMinus } from "@/components/icons";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -9,7 +9,7 @@ import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { type StructuredContent, type StructuredTable } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
-import { stepLabelKey, type ProgressStep } from "@/lib/progress";
+import { endedUnanswered, stepLabelKey, type ProgressStep } from "@/lib/progress";
 
 export interface Message {
   id: string;
@@ -22,14 +22,22 @@ export interface Message {
   exportLinks?: Record<string, string>;
   /** Live preparation steps reported by the server for this answer (absent for history). */
   steps?: ProgressStep[];
+  /** Canonical intent of the answer (from the server's metadata). */
+  intent?: string;
+  /** The student pressed Stop before the answer was complete. */
+  stopped?: boolean;
+  /** The request ended without an answer (the content is a plain-language explanation). */
+  failed?: boolean;
 }
 
 interface ChatMessagesProps {
   messages: Message[];
   showSources: boolean;
+  /** Downloads the degree-audit workbook; offered on graduation-status answers. */
+  onExportAudit?: () => void;
 }
 
-export default function ChatMessages({ messages, showSources }: ChatMessagesProps) {
+export default function ChatMessages({ messages, showSources, onExportAudit }: ChatMessagesProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,7 +49,7 @@ export default function ChatMessages({ messages, showSources }: ChatMessagesProp
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 py-6 md:px-8 md:py-10">
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} showSources={showSources} />
+        <MessageBubble key={message.id} message={message} showSources={showSources} onExportAudit={onExportAudit} />
       ))}
       <div ref={endRef} />
     </div>
@@ -51,15 +59,24 @@ export default function ChatMessages({ messages, showSources }: ChatMessagesProp
 function MessageBubble({
   message,
   showSources,
+  onExportAudit,
 }: {
   message: Message;
   showSources: boolean;
+  onExportAudit?: () => void;
 }) {
   const isUser = message.role === "user";
   const { t } = useLocale();
   const thinking = Boolean(message.pending && !message.content);
   const steps = message.steps ?? [];
   const activeStep = steps.find((step) => !step.done);
+  const unanswered = Boolean(message.stopped || message.failed || endedUnanswered(steps));
+  const offerAuditExport =
+    Boolean(onExportAudit) &&
+    !message.pending &&
+    !unanswered &&
+    message.intent === "graduation_status" &&
+    message.structuredContent?.kind === "degree_audit";
   return (
     <div className={`flex animate-rise-in items-start gap-3 ${isUser ? "justify-end" : "justify-start"}`}>
       {/* The assistant speaks with the mark; while it works, the mark turns its pages. The
@@ -84,7 +101,17 @@ function MessageBubble({
             ready". The streamed text itself is never put in a live region. */}
         {!isUser && message.steps && (
           <p role="status" aria-live="polite" className="sr-only">
-            {message.pending ? (activeStep ? t(stepLabelKey(activeStep.stage)) : !message.content ? t("chat.thinking") : "") : t("chat.answerReady")}
+            {message.pending
+              ? activeStep
+                ? t(stepLabelKey(activeStep.stage))
+                : !message.content
+                  ? t("chat.thinking")
+                  : ""
+              : message.stopped
+                ? t("chat.stopped")
+                : unanswered
+                  ? t("chat.stepsUnanswered")
+                  : t("chat.answerReady")}
           </p>
         )}
         {thinking && steps.length > 0 ? (
@@ -102,7 +129,13 @@ function MessageBubble({
           <div className="whitespace-pre-wrap">{message.content}</div>
         ) : (
           <>
-            {steps.length > 0 && <StepsDisclosure steps={steps} />}
+            {steps.length > 0 && <StepsDisclosure steps={steps} stopped={Boolean(message.stopped)} failed={Boolean(message.failed)} />}
+            {message.stopped && steps.length === 0 && !message.content && (
+              <p className="flex items-center gap-2 text-muted-foreground">
+                <NeutralGlyph />
+                {t("chat.stopped")}
+              </p>
+            )}
             <MarkdownMessage content={withoutEmbeddedSummary(message.content, message.summary)} />
             {message.pending && (
               <span
@@ -112,6 +145,16 @@ function MessageBubble({
             )}
             {message.structuredContent && (
               <StructuredSections content={message.structuredContent} />
+            )}
+            {offerAuditExport && (
+              <button
+                type="button"
+                onClick={onExportAudit}
+                className="mt-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-primary-emphasis transition-colors hover:bg-primary-subtle"
+              >
+                <IconDownload className="h-3.5 w-3.5" />
+                {t("chat.auditExcel")}
+              </button>
             )}
             {/* Closing summary, written directly with no "Kısa Özet" heading. Export buttons live
                 on each table (top-right), never appended to the message. */}
@@ -160,7 +203,7 @@ function ProgressSteps({ steps }: { steps: ProgressStep[] }) {
     <ol aria-label={t("chat.stepsTitle")} className="space-y-2 py-0.5">
       {steps.map((step) => (
         <li key={step.stage} className="flex animate-rise-in items-center gap-2.5 text-[0.9375rem]">
-          <StepGlyph done={step.done} />
+          <StepGlyph done={step.done} incomplete={step.incomplete} />
           <span className={step.done ? "text-muted-foreground" : "text-shimmer font-medium"}>{t(stepLabelKey(step.stage))}</span>
         </li>
       ))}
@@ -168,7 +211,17 @@ function ProgressSteps({ steps }: { steps: ProgressStep[] }) {
   );
 }
 
-function StepGlyph({ done }: { done: boolean }) {
+/** Neutral mark for a step that did not complete: no tick, no alarm colour. */
+function NeutralGlyph() {
+  return (
+    <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+      <IconMinus className="h-3 w-3" strokeWidth={2.75} />
+    </span>
+  );
+}
+
+function StepGlyph({ done, incomplete }: { done: boolean; incomplete?: boolean }) {
+  if (incomplete) return <NeutralGlyph />;
   if (done) {
     return (
       <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary-subtle text-secondary-emphasis">
@@ -184,22 +237,36 @@ function StepGlyph({ done }: { done: boolean }) {
   );
 }
 
-/** Once the answer arrives, the steps fold into one line the student can open. */
-function StepsDisclosure({ steps }: { steps: ProgressStep[] }) {
+/** Once the answer arrives, the steps fold into one line the student can open. The line tells
+ *  the truth about the outcome: "Prepared in N steps" only when an answer was given; otherwise
+ *  "Couldn't prepare an answer" or "Stopped", with a neutral mark instead of a tick. */
+function StepsDisclosure({ steps, stopped, failed }: { steps: ProgressStep[]; stopped: boolean; failed: boolean }) {
   const { t } = useLocale();
-  const summary = steps.length === 1 ? t("chat.stepsSummaryOne") : t("chat.stepsSummary", { count: steps.length });
+  const unanswered = stopped || failed || endedUnanswered(steps);
+  const summary = stopped
+    ? t("chat.stopped")
+    : unanswered
+      ? t("chat.stepsUnanswered")
+      : steps.length === 1
+        ? t("chat.stepsSummaryOne")
+        : t("chat.stepsSummary", { count: steps.length });
   return (
     <details className="group mb-3 border-b border-border pb-2.5">
       <summary className="-mx-1 inline-flex min-h-[32px] cursor-pointer list-none items-center gap-1.5 rounded-lg px-1 text-caption font-medium text-muted-foreground transition-colors duration-fast hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <IconCheck className="h-3.5 w-3.5 text-secondary-emphasis" strokeWidth={2.5} />
+        {unanswered ? (
+          <IconMinus className="h-3.5 w-3.5" strokeWidth={2.5} />
+        ) : (
+          <IconCheck className="h-3.5 w-3.5 text-secondary-emphasis" strokeWidth={2.5} />
+        )}
         {summary}
         <IconChevronDown className="h-3.5 w-3.5 transition-transform duration-base ease-standard group-open:rotate-180" />
       </summary>
       <ol aria-label={t("chat.stepsTitle")} className="mt-2 space-y-1.5 pb-0.5">
         {steps.map((step) => (
           <li key={step.stage} className="flex items-center gap-2.5 text-body-sm text-muted-foreground">
-            <StepGlyph done />
+            <StepGlyph done incomplete={step.incomplete} />
             {t(stepLabelKey(step.stage))}
+            {step.incomplete && <span className="sr-only">({t("chat.stepIncomplete")})</span>}
           </li>
         ))}
       </ol>

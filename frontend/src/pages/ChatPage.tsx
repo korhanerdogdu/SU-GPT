@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import Sidebar from "@/components/chat/Sidebar";
 import AppShell from "@/components/layout/AppShell";
@@ -6,17 +6,19 @@ import UsageMeter from "@/components/chat/UsageMeter";
 import { IconAlert, IconArrowRight, IconPanel } from "@/components/icons";
 import { Link, useNavigate } from "react-router-dom";
 import ChatMessages, { type Message } from "@/components/chat/ChatMessages";
-import { applyStep } from "@/lib/progress";
+import { applyStep, closeUnfinished } from "@/lib/progress";
 import ChatInput from "@/components/chat/ChatInput";
 import EmptyState from "@/components/chat/EmptyState";
 import Onboarding from "@/components/chat/Onboarding";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import {
+  AskStreamError,
   askQuestionStream,
   currentSessionId,
   deleteConversation,
   getConversation,
+  getDegreeAudit,
   getProfile,
   getUsage,
   listConversations,
@@ -57,6 +59,8 @@ export default function ChatPage() {
   // The history panel starts closed; a student who opens it keeps it open (remembered here).
   const [historyOpen, setHistoryOpen] = useState(() => localStorage.getItem(HISTORY_OPEN_KEY) === "true");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  // The in-flight question; aborting it closes the stream and the server stops the work.
+  const inFlight = useRef<AbortController | null>(null);
 
   const refreshConversations = useCallback(async () => {
     if (!user?.username) return;
@@ -92,6 +96,9 @@ export default function ChatPage() {
     };
   }, [user?.username]);
 
+  // Leaving the chat mid-answer stops the work, exactly like Stop.
+  useEffect(() => () => inFlight.current?.abort(), []);
+
   const refreshUsage = useCallback(async () => {
     if (!user?.username) return;
     try {
@@ -114,6 +121,8 @@ export default function ChatPage() {
       { id: pendingId, role: "assistant", content: "", pending: true, steps: [] },
     ]);
     setBusy(true);
+    const controller = new AbortController();
+    inFlight.current = controller;
     try {
       const res = await askQuestionStream(
         text,
@@ -139,6 +148,7 @@ export default function ChatPage() {
               ),
             );
           },
+          signal: controller.signal,
         },
       );
       setMessages((m) =>
@@ -151,6 +161,7 @@ export default function ChatPage() {
                 summary: res.summary,
                 structuredContent: res.structured_content,
                 exportLinks: res.export_links,
+                intent: res.intent,
                 pending: false,
               }
             : msg
@@ -179,22 +190,56 @@ export default function ChatPage() {
       void refreshUsage();
       setMobileSidebarOpen(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : t("chat.requestFailed");
-      toast.error(message);
-      setMessages((m) =>
-        m.map((msg) =>
-          msg.id === pendingId
-            ? {
-                ...msg,
-                content: t("chat.backendError", { message }),
-                pending: false,
-                steps: undefined,
-              }
-            : msg
-        )
-      );
+      if (controller.signal.aborted) {
+        // Stopped by the student: keep what already arrived, close the running step neutrally.
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === pendingId
+              ? { ...msg, pending: false, stopped: true, steps: closeUnfinished(msg.steps ?? []) }
+              : msg,
+          ),
+        );
+        // The server settles the allowance after it has cancelled the work.
+        window.setTimeout(() => void refreshUsage(), 1200);
+      } else {
+        // Plain language only: no status codes or internal names reach the student.
+        const content =
+          err instanceof AskStreamError && err.kind === "limit"
+            ? err.message || t("chat.failedGeneric")
+            : err instanceof AskStreamError && err.kind === "busy"
+              ? t("chat.failedBusy")
+              : t("chat.failedGeneric");
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === pendingId
+              ? { ...msg, content, pending: false, failed: true, steps: closeUnfinished(msg.steps ?? []) }
+              : msg,
+          ),
+        );
+        void refreshUsage();
+      }
     } finally {
+      if (inFlight.current === controller) inFlight.current = null;
       setBusy(false);
+    }
+  }
+
+  function handleStop() {
+    inFlight.current?.abort();
+  }
+
+  /** The degree-audit workbook (summary, categories, ECTS, missing required courses), built from
+   *  the same server-computed audit the answer shows. Offered on graduation-status answers. */
+  async function handleExportAudit() {
+    if (!user?.username) return;
+    try {
+      const [audit, { exportAuditXlsx }] = await Promise.all([
+        getDegreeAudit(user.username),
+        import("@/lib/export-xlsx"),
+      ]);
+      exportAuditXlsx(audit, user.username);
+    } catch {
+      toast.error(t("chat.auditExcelFailed"));
     }
   }
 
@@ -358,7 +403,7 @@ export default function ChatPage() {
                   onDismiss={() => setOnboarding(false)}
                 />
               </div>
-              <ChatInput variant="docked" onSend={handleSend} disabled={busy} />
+              <ChatInput variant="docked" onSend={handleSend} disabled={busy} onStop={busy ? handleStop : undefined} />
             </>
           ) : messages.length === 0 ? (
             // Empty state owns its own centered composer, so the docked bar is not rendered
@@ -375,7 +420,11 @@ export default function ChatPage() {
               {/* No aria-live here: the streamed answer would be read out character by character.
                   Progress steps and completion are announced by each answer's own status region. */}
               <div className="flex-1 overflow-y-auto scrollbar-thin">
-                <ChatMessages messages={messages} showSources={user?.role === "admin"} />
+                <ChatMessages
+                  messages={messages}
+                  showSources={user?.role === "admin"}
+                  onExportAudit={user?.username ? handleExportAudit : undefined}
+                />
               </div>
               <ChatInput
                 variant="docked"
@@ -383,6 +432,7 @@ export default function ChatPage() {
                 disabled={busy}
                 onFileSelect={handleFileUpload}
                 fileBusy={fileBusy}
+                onStop={busy ? handleStop : undefined}
               />
             </>
           )}

@@ -375,6 +375,22 @@ export const PROGRESS_STAGES = [
   "understand", "profile", "credits", "plan", "schedule", "gpa", "major", "search", "rank", "write", "check",
 ] as const;
 export type ProgressStage = (typeof PROGRESS_STAGES)[number];
+/** `incomplete` (additive) closes the step that was running when the question was not answered. */
+export type ProgressState = "active" | "done" | "incomplete";
+const PROGRESS_STATES: readonly string[] = ["active", "done", "incomplete"];
+
+/** Why a streamed question ended without an answer, in terms the chat can phrase for a student.
+ *  `limit`: the daily/minute allowance (the server's own localized message is kept); `busy`: the
+ *  service is overloaded; `failed`: anything else. Never carries status codes into the UI. */
+export class AskStreamError extends Error {
+  constructor(
+    readonly kind: "limit" | "busy" | "failed",
+    message = "",
+  ) {
+    super(message);
+    this.name = "AskStreamError";
+  }
+}
 
 function isProgressStage(value: unknown): value is ProgressStage {
   return typeof value === "string" && (PROGRESS_STAGES as readonly string[]).includes(value);
@@ -387,8 +403,10 @@ export async function askQuestionStream(
     mode?: RetrievalMode;
     topK?: number;
     promptStrategy?: string;
-    /** Called for every stage start (`active`) and end (`done`), in order. */
-    onStatus?: (stage: ProgressStage, state: "active" | "done") => void;
+    /** Called for every stage start (`active`) and end (`done` / `incomplete`), in order. */
+    onStatus?: (stage: ProgressStage, state: ProgressState) => void;
+    /** Aborting closes the connection; the server stops preparing the answer (Stop button). */
+    signal?: AbortSignal;
   } = {},
 ): Promise<AskResponse> {
   const form = new FormData();
@@ -411,10 +429,15 @@ export async function askQuestionStream(
     method: "POST",
     headers: authHeaders(),
     body: form,
+    signal: options.signal,
   });
   if (!res.ok || !res.body) {
-    await res.text().catch(() => "");
-    throw new Error(translate(getStoredLocale(), "errors.http", { status: res.status }));
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    if (res.status === 429) {
+      // The allowance message is the server's localized, student-facing text.
+      throw new AskStreamError("limit", typeof body?.detail === "string" ? body.detail : "");
+    }
+    throw new AskStreamError(res.status === 503 ? "busy" : "failed");
   }
 
   const reader = res.body.getReader();
@@ -440,8 +463,8 @@ export async function askQuestionStream(
       };
       if (event.type === "status") {
         // Unknown stages (a newer server) are ignored rather than shown without a label.
-        if (isProgressStage(event.stage) && (event.state === "active" || event.state === "done")) {
-          options.onStatus?.(event.stage, event.state);
+        if (isProgressStage(event.stage) && typeof event.state === "string" && PROGRESS_STATES.includes(event.state)) {
+          options.onStatus?.(event.stage, event.state as ProgressState);
         }
       }
       if (event.type === "metadata" && event.data) metadata = event.data;
@@ -452,7 +475,7 @@ export async function askQuestionStream(
       if (event.type === "error" && event.code && event.code !== "stream_deadline") {
         // The pipeline failed after the stream had started; `stream_deadline` keeps what arrived.
         const status = Number(/^http_(\d{3})$/.exec(event.code)?.[1] ?? 500);
-        throw new Error(translate(getStoredLocale(), "errors.http", { status }));
+        throw new AskStreamError(status === 429 || status === 503 ? "busy" : "failed");
       }
     }
     if (done) break;
