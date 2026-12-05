@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   AlertTriangle,
-  ArrowLeft,
   Check,
   ChevronDown,
   ChevronRight,
@@ -16,9 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import LanguageToggle from "@/components/LanguageToggle";
-import ThemeToggle from "@/components/ThemeToggle";
-import HelpButton from "@/components/HelpButton";
+import AppShell from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -186,6 +182,8 @@ export default function SchedulePage() {
   const [dayFilters, setDayFilters] = useState<ScheduleDay[]>([]);
   const [copied, setCopied] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  // Phones show one pane at a time; from `lg` up both are always visible.
+  const [mobilePane, setMobilePane] = useState<"pick" | "week">("pick");
   const hydrated = useRef(false);
   const focusRequest = useRef(0);
   const courseRefs = useRef(new Map<string, HTMLLIElement>());
@@ -418,49 +416,44 @@ export default function SchedulePage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-muted/30 text-foreground lg:h-dvh lg:overflow-hidden">
-      <header className="z-30 shrink-0 border-b border-white/10 bg-sabanci-header text-primary-foreground shadow-md shadow-black/20">
-        <div className="mx-auto flex h-14 max-w-[1920px] items-center gap-2.5 px-3 sm:px-4">
-          <Link to="/" aria-label={t("common.backToChat")} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/80 transition hover:bg-white/10 hover:text-white">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <img src="/assets/small_witihoutbg.png" alt="AdviSU" className="h-9 w-9 object-contain" />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <h1 className="shrink-0 text-base font-bold tracking-tight sm:text-lg">{t("schedule.title")}</h1>
-              <a
-                href="https://github.com/aburakayaz/suchedule"
-                target="_blank"
-                rel="noreferrer"
-                className="hidden min-w-0 items-center gap-1 truncate rounded-full bg-white/10 px-2 py-1 text-[10px] font-semibold text-white/80 transition hover:bg-white/20 hover:text-white md:inline-flex"
-              >
-                {t("schedule.reference")} <ExternalLink className="h-3 w-3 shrink-0" />
-              </a>
-            </div>
-            <p className="truncate text-[10px] text-white/70">{schedule.termLabel} · {t("schedule.term", { term: schedule.term })}</p>
-          </div>
+    <AppShell
+      title={t("schedule.title")}
+      subtitle={`${schedule.termLabel} · ${t("schedule.term", { term: schedule.term })}`}
+      actions={
+        <>
           <SyncIndicator state={syncState} />
-          <div className="hidden items-center gap-1.5 md:flex">
-            <Button type="button" size="sm" onClick={copyCrns} disabled={crns.length === 0} className="h-8 border border-white/15 bg-white/10 px-2.5 text-white hover:bg-white/20">
-              {copied ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+          <div className="hidden items-center gap-1.5 lg:flex">
+            <Button type="button" size="sm" variant="outline" onClick={copyCrns} disabled={crns.length === 0} className="h-9 bg-background px-3">
+              {copied ? <Check className="mr-1 h-3.5 w-3.5" /> : <Copy className="mr-1 h-3.5 w-3.5" />}
               {copied ? t("chat.copied") : t("chat.copyCrns")}
             </Button>
-            <Button type="button" size="sm" onClick={() => exportScheduleXlsx(schedule, user?.username ?? "student", locale)} disabled={schedule.items.length === 0} className="h-8 border border-white/15 bg-white/10 px-2.5 text-white hover:bg-white/20">
-              <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" /> Excel
+            <Button type="button" size="sm" variant="outline" onClick={() => exportScheduleXlsx(schedule, user?.username ?? "student", locale)} disabled={schedule.items.length === 0} className="h-9 bg-background px-3">
+              <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> Excel
             </Button>
-            <Button type="button" size="sm" onClick={clearSchedule} disabled={schedule.items.length === 0} className="h-8 bg-transparent px-2.5 text-white/80 hover:bg-white/10 hover:text-white">
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> {t("common.clear")}
+            <Button type="button" size="sm" variant="ghost" onClick={clearSchedule} disabled={schedule.items.length === 0} className="h-9 px-3 text-muted-foreground">
+              <RotateCcw className="mr-1 h-3.5 w-3.5" /> {t("common.clear")}
             </Button>
           </div>
-          <HelpButton />
-          <LanguageToggle />
-          <ThemeToggle />
+        </>
+      }
+    >
+      <div className="mx-auto h-full min-h-0 w-full max-w-[1920px] p-2 sm:p-3 lg:overflow-hidden">
+        <div role="tablist" aria-label={t("schedule.title")} className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 lg:hidden">
+          {(["pick", "week"] as const).map((pane) => (
+            <button
+              key={pane}
+              type="button"
+              role="tab"
+              aria-selected={mobilePane === pane}
+              onClick={() => setMobilePane(pane)}
+              className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${mobilePane === pane ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground"}`}
+            >
+              {pane === "pick" ? t("schedule.tabPick") : t("schedule.tabWeek", { count: schedule.items.length })}
+            </button>
+          ))}
         </div>
-      </header>
-
-      <main className="mx-auto min-h-0 w-full max-w-[1920px] flex-1 overflow-y-auto p-2 lg:overflow-hidden">
-        <div className="grid min-h-0 gap-2 lg:h-full lg:grid-cols-[clamp(300px,24vw,350px)_minmax(0,1fr)]">
-          <aside className="flex min-h-[560px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm lg:min-h-0">
+        <div className="grid h-[calc(100%-3.25rem)] min-h-0 gap-2 lg:h-full lg:grid-cols-[clamp(300px,24vw,350px)_minmax(0,1fr)]">
+          <aside className={`${mobilePane === "pick" ? "flex" : "hidden lg:flex"} min-h-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm`}>
             <div className="shrink-0 border-b border-border bg-primary/[0.045] p-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -502,6 +495,14 @@ export default function SchedulePage() {
                   );
                 })}
               </div>
+              <a
+                  href="https://github.com/aburakayaz/suchedule"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground underline-offset-2 transition hover:text-foreground hover:underline"
+                >
+                  <span>{t("schedule.reference")}</span> <ExternalLink className="h-3 w-3 shrink-0" />
+                </a>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-2 scrollbar-thin">
@@ -578,7 +579,7 @@ export default function SchedulePage() {
             </div>
           </aside>
 
-          <section className="flex min-h-[620px] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:min-h-0">
+          <section className={`${mobilePane === "week" ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm`}>
             <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 sm:px-4">
               <div className="mr-auto min-w-0">
                 <h2 className="truncate text-sm font-bold">{t("schedule.week")}</h2>
@@ -615,7 +616,7 @@ export default function SchedulePage() {
             </div>
           </section>
         </div>
-      </main>
+      </div>
 
       <ConfirmDialog
         open={confirmClear}
@@ -629,7 +630,7 @@ export default function SchedulePage() {
         }}
         onCancel={() => setConfirmClear(false)}
       />
-    </div>
+    </AppShell>
   );
 }
 
@@ -638,7 +639,7 @@ function SyncIndicator({ state }: { state: SyncState }) {
   if (state === "idle") return null;
   const label = state === "saving" ? t("schedule.saving") : state === "saved" ? t("common.saved") : t("schedule.offline");
   return (
-    <span className="hidden items-center gap-1.5 text-[11px] text-white/70 sm:flex">
+    <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
       {state === "saving" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
       {label}
     </span>

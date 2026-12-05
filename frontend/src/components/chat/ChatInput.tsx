@@ -40,7 +40,7 @@ export default function ChatInput({ onSend, disabled, variant = "docked", autoFo
   // 2px ring in the `--ring` token, softened shadow underneath as a secondary cue.
   const box = (
     <div
-      className={`flex items-end gap-2 rounded-2xl border border-border bg-background px-4 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/70 ${
+      className={`flex items-end gap-2 rounded-2xl border border-border bg-background px-3 sm:px-4 transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/70 ${
         hero
           ? "py-3 shadow-[0_18px_50px_-18px_rgba(2,20,45,0.5)] focus-within:shadow-[0_22px_60px_-16px_rgba(0,75,147,0.4)]"
           : "py-2.5 shadow-sm focus-within:shadow-md"
@@ -80,7 +80,7 @@ export default function ChatInput({ onSend, disabled, variant = "docked", autoFo
         autoFocus={autoFocus}
         placeholder={t("chat.placeholder")}
         disabled={disabled}
-        className={`flex-1 resize-none bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-50 ${
+        className={`min-w-0 flex-1 resize-none bg-transparent text-foreground placeholder:text-muted-foreground [&:placeholder-shown]:overflow-hidden [&:placeholder-shown]:text-ellipsis [&:placeholder-shown]:whitespace-nowrap focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:opacity-50 ${
           hero ? "py-1.5 text-[0.95rem]" : "py-1.5 text-sm"
         }`}
         style={{ maxHeight: 160 }}
@@ -104,7 +104,7 @@ export default function ChatInput({ onSend, disabled, variant = "docked", autoFo
   }
 
   return (
-    <div className="border-t border-border bg-card/80 px-4 py-4 backdrop-blur-xl md:px-8">
+    <div className="border-t border-border bg-shell/80 px-3 py-3 backdrop-blur-xl md:px-8 md:py-4">
       <div className="mx-auto max-w-4xl">{box}</div>
     </div>
   );

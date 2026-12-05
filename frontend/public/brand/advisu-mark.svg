@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="adviSU">
+  <defs>
+    <linearGradient id="leaf" x1="8" y1="20" x2="31" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#27A7A0"/><stop offset="1" stop-color="#F6A823"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#081A33"/>
+  <path d="M31 23c-5.4-4-13.200-5-19-3.300V46c5.800-1.700 13.600-.7 19 3.300Z" fill="url(#leaf)"/>
+  <path d="M33 23c5.400-4 13.200-5 19-3.300V46c-5.800-1.700-13.600-.7-19 3.300Z" fill="#F4F7FB"/>
+  <path d="M14 47.500V56l7.600-8.300c-2.700-.5-5.300-.6-7.600-.2Z" fill="#27A7A0"/>
+  <path d="M44 7 57 12.500 44 18 31 12.500Z" fill="#F6A823"/>
+  <path d="M37 17v4.200c3.600 2.500 10.400 2.500 14 0V17l-7 3Z" fill="#F6A823" opacity=".8"/>
+  <path d="M55.500 13.500V21" stroke="#F6A823" stroke-width="1.800" stroke-linecap="round"/>
+</svg>

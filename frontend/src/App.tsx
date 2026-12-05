@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./contexts/AuthContext";
 import LoginPage from "./pages/LoginPage";
@@ -6,10 +7,15 @@ import ProfilePage from "./pages/ProfilePage";
 import CoursesPage from "./pages/CoursesPage";
 import SchedulePage from "./pages/SchedulePage";
 import CourseReviewPolicyPage from "./pages/CourseReviewPolicyPage";
+import LandingPage from "./pages/LandingPage";
+
+// Developer documentation carries the audit dataset; keep it out of the students' bundle.
+const DevPage = lazy(() => import("./pages/DevPage"));
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // First-time visitors meet the product before a password field.
+  if (!isAuthenticated) return <Navigate to="/welcome" replace />;
   return children;
 }
 
@@ -30,7 +36,25 @@ export default function App() {
           </RedirectIfAuthed>
         }
       />
+      <Route
+        path="/welcome"
+        element={
+          <RedirectIfAuthed>
+            <LandingPage />
+          </RedirectIfAuthed>
+        }
+      />
       <Route path="/signup" element={<Navigate to="/login" replace />} />
+      <Route
+        path="/dev"
+        element={
+          <RequireAuth>
+            <Suspense fallback={null}>
+              <DevPage />
+            </Suspense>
+          </RequireAuth>
+        }
+      />
       <Route path="/course-review-policy" element={<CourseReviewPolicyPage />} />
       <Route
         path="/"

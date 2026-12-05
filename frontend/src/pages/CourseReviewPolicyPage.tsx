@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import HelpButton from "@/components/HelpButton";
+import Logo from "@/components/brand/Logo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import type { TranslationKey } from "@/localization/resources";
@@ -107,20 +108,28 @@ export default function CourseReviewPolicyPage() {
     t(`policy.point${number}` as TranslationKey)
   );
   return (
-    <main className="min-h-screen bg-background px-5 py-12 text-foreground">
-      <article id="privacy" className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-7 shadow-sm">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-foreground">{t("policy.title")}</h1>
-          <div className="flex items-center gap-2">
+    <main className="brand-wash min-h-dvh bg-background text-foreground">
+      <header className="border-b border-border bg-shell/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link to="/" aria-label="adviSU" className="rounded-xl">
+            <Logo markClassName="h-9 w-9" wordClassName="text-[1.35rem]" />
+          </Link>
+          <div className="flex items-center gap-1.5">
             <HelpButton />
             <LanguageToggle />
             <ThemeToggle />
           </div>
         </div>
+      </header>
+      <article id="privacy" className="surface mx-auto my-8 max-w-3xl p-5 text-[0.95rem] leading-relaxed sm:my-12 sm:p-8 max-sm:mx-4">
+        <div className="mb-6">
+          <p className="eyebrow">{t("policy.eyebrow")}</p>
+          <h1 className="mt-2 text-[1.7rem] font-extrabold leading-[1.1] tracking-[-0.025em] text-foreground sm:text-[2.1rem]">{t("policy.title")}</h1>
+        </div>
         {loading && <p role="status">{t("common.loading")}</p>}
         {loadError && <p role="alert" className="rounded-md bg-destructive/10 p-3 text-destructive-emphasis">{t("review.loadError")}</p>}
         {!loading && !loadError && !policy?.enabled && (
-          <p className="rounded-md bg-warning/10 p-3 font-medium text-warning">{t("policy.status")}</p>
+          <p className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 font-medium text-warning">{t("policy.status")}</p>
         )}
         <p className="mt-5">{t("policy.body")}</p>
         <ul className="mt-5 list-disc space-y-2 pl-6">
@@ -236,7 +245,7 @@ export default function CourseReviewPolicyPage() {
             )}
           </section>
         )}
-        <Link to="/login" className="mt-7 inline-block font-medium text-primary-emphasis underline">
+        <Link to="/" className="mt-7 inline-block font-medium text-primary-emphasis underline underline-offset-4">
           {t("policy.back")}
         </Link>
       </article>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LogoMark } from "@/components/brand/Logo";
 import { Check, Copy, Download, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -36,7 +37,7 @@ export default function ChatMessages({ messages, showSources }: ChatMessagesProp
   // The empty state (centered greeting + composer + starters) is owned by ChatPage/EmptyState;
   // this component only renders once there is at least one message.
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 md:px-8">
+    <div className="mx-auto flex max-w-4xl flex-col gap-5 px-3 py-6 md:px-8 md:py-8">
       {messages.map((message) => (
         <MessageBubble key={message.id} message={message} showSources={showSources} />
       ))}
@@ -55,23 +56,23 @@ function MessageBubble({
   const isUser = message.role === "user";
   const { t } = useLocale();
   return (
-    <div className={`flex items-end gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
+    <div className={`flex items-start gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
       {/* Assistant gets a fixed identity chip so a reader scanning the thread never confuses
           "who said this" — the user's own bubbles are already anchored right, so they don't
           need a mirrored avatar to read as theirs. */}
       {!isUser && (
         <span
           aria-hidden="true"
-          className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary-emphasis"
+          className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border bg-card"
         >
-          <img src="/assets/small_witihoutbg.png" alt="" className="h-7 w-7 object-contain" />
+          <LogoMark className="h-6 w-6" title="" />
         </span>
       )}
       <article
-        className={`min-w-0 max-w-[92%] px-4 py-3 text-sm leading-relaxed sm:max-w-[86%] ${
+        className={`min-w-0 px-4 py-3 text-[0.9rem] leading-relaxed ${isUser ? "max-w-[85%] sm:max-w-[70%]" : "flex-1"} ${
           isUser
             ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground shadow-sm"
-            : "rounded-2xl rounded-bl-md border border-border bg-card text-card-foreground shadow-sm"
+            : "rounded-2xl rounded-tl-md border border-border bg-card text-card-foreground shadow-sm"
         }`}
       >
         {message.pending && !message.content ? (

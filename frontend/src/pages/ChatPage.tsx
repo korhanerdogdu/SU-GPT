@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Sidebar from "@/components/chat/Sidebar";
-import ChatHeader from "@/components/chat/ChatHeader";
+import AppShell from "@/components/layout/AppShell";
+import UsageMeter from "@/components/chat/UsageMeter";
+import { AlertTriangle, PanelLeft } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import ChatMessages, { type Message } from "@/components/chat/ChatMessages";
 import ChatInput from "@/components/chat/ChatInput";
 import EmptyState from "@/components/chat/EmptyState";
@@ -253,52 +255,94 @@ export default function ChatPage() {
     localStorage.setItem("advisu-sidebar-collapsed", String(next));
   }
 
+  const historyVisible = !sidebarCollapsed;
+
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background">
-      <Sidebar
-        conversations={conversations}
-        activeSessionId={sessionId}
-        collapsed={sidebarCollapsed}
-        mobileOpen={mobileSidebarOpen}
-        onToggle={toggleSidebar}
-        onCloseMobile={() => setMobileSidebarOpen(false)}
-        onNewChat={handleNewChat}
-        onOpenChat={handleOpenChat}
-        onDeleteChat={handleDeleteChat}
-        onRenameChat={handleRenameChat}
-        onPinChat={handlePinChat}
-      />
-      <main className="flex min-w-0 flex-1 flex-col">
-        <ChatHeader
-          profileReady={profileReady}
-          usage={usage}
-          onOpenMenu={() => setMobileSidebarOpen(true)}
+    <AppShell
+      fill
+      title={t("chat.header")}
+      subtitle={t("chat.subtitle")}
+      leading={
+        <>
+          {/* Mobile: opens the history drawer. Desktop: shows/hides the history panel. */}
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(true)}
+            aria-label={t("chat.openHistory")}
+            className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
+          >
+            <PanelLeft className="h-5 w-5" />
+          </button>
+          {!historyVisible && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={t("chat.openHistory")}
+              title={t("chat.openHistory")}
+              className="hidden rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground md:block"
+            >
+              <PanelLeft className="h-5 w-5" />
+            </button>
+          )}
+        </>
+      }
+      actions={<UsageMeter usage={usage} />}
+      banner={
+        !profileReady && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-warning/30 bg-warning/10 px-4 py-2 md:px-5">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" />
+            <p className="min-w-0 flex-1 text-xs leading-relaxed text-foreground">{t("chat.profileNotice")}</p>
+            <Link
+              to="/profile"
+              className="rounded-lg bg-warning px-2.5 py-1 text-xs font-semibold text-warning-foreground hover:brightness-110"
+            >
+              {t("chat.openProfile")}
+            </Link>
+          </div>
+        )
+      }
+    >
+      <div className="flex h-full min-h-0">
+        <Sidebar
+          conversations={conversations}
+          activeSessionId={sessionId}
+          collapsed={sidebarCollapsed}
+          mobileOpen={mobileSidebarOpen}
+          onToggle={toggleSidebar}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          onNewChat={handleNewChat}
+          onOpenChat={handleOpenChat}
+          onDeleteChat={handleDeleteChat}
+          onRenameChat={handleRenameChat}
+          onPinChat={handlePinChat}
         />
-        {messages.length === 0 ? (
-          // Empty state owns its own centered composer (Claude/Gemini style), so the docked
-          // bar is not rendered here — there is exactly one input on screen.
-          <EmptyState
-            name={user?.username}
-            onSend={handleSend}
-            disabled={busy}
-            onFileSelect={handleFileUpload}
-            fileBusy={fileBusy}
-          />
-        ) : (
-          <>
-            <div className="flex-1 overflow-y-auto scrollbar-thin">
-              <ChatMessages messages={messages} showSources={user?.role === "admin"} />
-            </div>
-            <ChatInput
-              variant="docked"
+        <section className="flex min-w-0 flex-1 flex-col">
+          {messages.length === 0 ? (
+            // Empty state owns its own centered composer, so the docked bar is not rendered
+            // here — there is exactly one input on screen.
+            <EmptyState
+              name={user?.username}
               onSend={handleSend}
               disabled={busy}
               onFileSelect={handleFileUpload}
               fileBusy={fileBusy}
             />
-          </>
-        )}
-      </main>
-    </div>
+          ) : (
+            <>
+              <div className="flex-1 overflow-y-auto scrollbar-thin">
+                <ChatMessages messages={messages} showSources={user?.role === "admin"} />
+              </div>
+              <ChatInput
+                variant="docked"
+                onSend={handleSend}
+                disabled={busy}
+                onFileSelect={handleFileUpload}
+                fileBusy={fileBusy}
+              />
+            </>
+          )}
+        </section>
+      </div>
+    </AppShell>
   );
 }

@@ -29,7 +29,7 @@ export default function UsageMeter({ usage }: { usage: UsageStatus | null }) {
       // Fixed h-9 to match the p-2/h-4-icon height of ThemeToggle/HelpButton/LanguageToggle
       // exactly, rather than letting two stacked text rows grow the chip taller than its
       // neighbours in the same header row.
-      className={`hidden h-9 w-28 shrink-0 flex-col justify-center gap-0.5 rounded-lg border bg-background px-2.5 shadow-sm sm:flex ${borderCls}`}
+      className={`flex h-9 w-[5.5rem] shrink-0 flex-col justify-center gap-0.5 rounded-lg border bg-background px-2 shadow-sm sm:w-28 sm:px-2.5 ${borderCls}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">

@@ -6,8 +6,8 @@
 
 @layer base {
   :root {
-    --background: 213 42% 97%;
-    --foreground: 216 47% 15%;
+    --background: 214 45% 97.5%;
+    --foreground: 216 55% 13%;
     --card: 0 0% 100%;
     --card-foreground: 216 47% 15%;
     --popover: 0 0% 100%;
@@ -25,7 +25,14 @@
     --border: 211 38% 86%;
     --input: 211 38% 86%;
     --ring: 213 100% 35%;
-    --radius: 0.7rem;
+    --radius: 0.875rem;
+
+    /* Brand system (docs/brand.md). `ink` is the logo's navy page, `teal`→`amber` is the
+       logo's leaf gradient. `brand-ink` flips per theme so the mark stays legible. */
+    --brand-ink: 216 62% 16%;
+    --brand-teal: 177 58% 36%;
+    --brand-amber: 36 92% 52%;
+    --shell: 0 0% 100%;
 
     /* Semantic status colours. Tuned per-theme (not a blind invert) because a colour that
        reads at APCA Lc~90 on a near-white card can drop well below that on a dark navy one. */
@@ -45,9 +52,17 @@
   }
 
   :root[data-theme="dark"] {
-    --background: 217 60% 8%;
+    --background: 218 58% 7%;
     --foreground: 210 40% 96%;
-    --card: 217 50% 10%;
+    --card: 218 46% 10.5%;
+    --brand-ink: 210 40% 96%;
+    --brand-teal: 176 55% 52%;
+    --brand-amber: 38 95% 60%;
+    --shell: 218 55% 8.5%;
+    /* Fills must stay visible on the navy canvas: the light-theme #004B93 sinks into it. */
+    --primary: 213 88% 46%;
+    --accent: 213 88% 46%;
+    --ring: 213 90% 62%;
     --card-foreground: 210 40% 96%;
     --popover: 217 50% 10%;
     --popover-foreground: 210 40% 96%;
@@ -61,6 +76,7 @@
     --input: 217 33% 17%;
     --success: 152 55% 58%;
     --warning: 40 85% 64%;
+    --warning-foreground: 218 58% 9%;
     /* Same navy as `--primary` reads at APCA Lc ~11 as text on this background — effectively
        invisible. Lightened until legible (Lc ~71) while keeping the hue recognisably "brand
        blue"; `--primary` itself stays untouched so `bg-primary` buttons keep their high-contrast
@@ -82,8 +98,15 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
       Helvetica, Arial, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2 {
+    font-family: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 
   button,
@@ -100,6 +123,30 @@
     @apply flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
   }
 
+  /* The one brand gradient: teal → amber, lifted from the logo's left page. */
+  .brand-gradient {
+    background-image: linear-gradient(120deg, hsl(var(--brand-teal)) 0%, hsl(var(--brand-amber)) 100%);
+  }
+
+  .brand-text {
+    @apply brand-gradient bg-clip-text text-transparent;
+  }
+
+  .eyebrow {
+    @apply font-ledger text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground;
+  }
+
+  /* Soft page wash used behind hero areas: one blue bloom, one amber bloom. */
+  .brand-wash {
+    background:
+      radial-gradient(ellipse 55% 45% at 12% 0%, hsl(var(--primary) / 0.13) 0%, transparent 65%),
+      radial-gradient(ellipse 45% 40% at 95% 100%, hsl(var(--brand-amber) / 0.10) 0%, transparent 60%);
+  }
+
+  .surface {
+    @apply rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(8,24,48,0.04),0_8px_24px_-12px_rgba(8,24,48,0.12)];
+  }
+
   .theme-logo {
     @apply rounded-md bg-[#082447] px-2 py-1;
   }
@@ -110,6 +157,10 @@
 }
 
 @layer utilities {
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
     height: 8px;

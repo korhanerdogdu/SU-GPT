@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Check, FileSpreadsheet, FileUp, GraduationCap, Inbox, ListChecks, Loader2, PlusCircle, Save, Search, Trash2, Upload, X } from "lucide-react";
+import { Check, FileSpreadsheet, FileUp, GraduationCap, Inbox, ListChecks, Loader2, PlusCircle, Save, Search, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import ThemeToggle from "@/components/ThemeToggle";
-import LanguageToggle from "@/components/LanguageToggle";
-import HelpButton from "@/components/HelpButton";
+import AppShell, { PageIntro } from "@/components/layout/AppShell";
 import { useLocale } from "@/contexts/LocaleContext";
 import { exportCoursesXlsx } from "@/lib/export-xlsx";
 import {
@@ -294,44 +291,14 @@ export default function CoursesPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-background text-foreground lg:h-dvh lg:overflow-hidden">
-      <header className="flex shrink-0 items-center gap-3 border-b border-white/10 bg-sabanci-header px-6 py-4 text-primary-foreground shadow-md shadow-black/20">
-        <Link to="/" className="flex items-center gap-1 text-sm opacity-90 hover:opacity-100">
-          <ArrowLeft size={16} /> {t("common.chat")}
-        </Link>
-        <div className="ml-2 flex items-center gap-2">
-          <BookOpen size={18} />
-          <span className="font-semibold">{t("courses.title")}</span>
-        </div>
-        <HelpButton className="ml-auto" />
-        <LanguageToggle />
-        <ThemeToggle />
-      </header>
-
-      <main className="relative min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
-        {/* Ambient brand wash — purely decorative, keeps the page from reading as two bare
-            cards on an empty canvas at wide desktop scale. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -top-32 right-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,_hsl(var(--primary)/0.10)_0%,_transparent_70%)] blur-2xl" />
-          <div className="absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[radial-gradient(circle,_rgba(214,161,58,0.09)_0%,_transparent_70%)] blur-2xl" />
-        </div>
-
-        <div className="mx-auto flex h-full max-w-5xl flex-col px-6 pb-6 pt-6 lg:pb-4">
-          <div className="mb-6 max-w-xl shrink-0">
-            <p className="font-ledger text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              {t("courses.eyebrow")}
-            </p>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-foreground sm:text-[1.375rem]">
-              {t("courses.heroTitle")}
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:whitespace-nowrap">
-              {t("courses.heroBody")}
-            </p>
-          </div>
+    <AppShell title={t("courses.title")}>
+      <div className="brand-wash h-full min-h-full">
+        <div className="mx-auto flex h-full max-w-5xl flex-col px-4 pb-6 pt-7 sm:px-6 lg:pb-4">
+          <PageIntro eyebrow={t("courses.eyebrow")} title={t("courses.heroTitle")} body={t("courses.heroBody")} />
 
           <div className="grid gap-6 md:grid-cols-2 lg:min-h-0 lg:flex-1">
         {/* Completed courses — the answer to "what did I select?" */}
-        <section className="flex flex-col rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md lg:min-h-0">
+        <section className="flex flex-col surface p-4 sm:p-5 lg:min-h-0">
           <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
@@ -339,8 +306,8 @@ export default function CoursesPage() {
               </span>
               {t("courses.completed")}
             </h2>
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground">
+            <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:w-auto sm:justify-end">
+              <span className="whitespace-nowrap font-ledger text-xs text-muted-foreground">
                 <span className="font-semibold text-primary-emphasis">{t("courses.savedCount", { count: saved.length })}</span> ·{" "}
                 <span className="font-semibold text-primary-emphasis">{totalSu}</span> SU
                 {gpa != null && (
@@ -350,7 +317,7 @@ export default function CoursesPage() {
                 )}
               </span>
               {saved.length > 0 && (
-                <>
+                <span className="flex items-center gap-2">
                   <Button
                     onClick={() => exportCoursesXlsx(saved, user?.username ?? "student")}
                     variant="outline"
@@ -367,7 +334,7 @@ export default function CoursesPage() {
                   >
                     <Trash2 className="mr-1.5" size={15} /> {t("courses.clearAll")}
                   </Button>
-                </>
+                </span>
               )}
             </div>
           </div>
@@ -471,7 +438,7 @@ export default function CoursesPage() {
             </label>
           </section>
 
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+          <section className="surface p-4 sm:p-5">
             <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
                 <PlusCircle className="h-4 w-4" />
@@ -547,7 +514,7 @@ export default function CoursesPage() {
           </section>
 
           {user?.role === "admin" && (
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+          <section className="surface p-4 sm:p-5">
             <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
                 <FileUp className="h-4 w-4" />
@@ -611,7 +578,7 @@ export default function CoursesPage() {
         </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <ConfirmDialog
         open={confirmClearAll}
@@ -622,6 +589,6 @@ export default function CoursesPage() {
         onConfirm={() => void clearAllCourses()}
         onCancel={() => setConfirmClearAll(false)}
       />
-    </div>
+    </AppShell>
   );
 }

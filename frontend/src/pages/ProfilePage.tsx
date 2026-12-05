@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, ClipboardCheck, FileSpreadsheet, GraduationCap, Layers, Loader2 } from "lucide-react";
+import { ClipboardCheck, FileSpreadsheet, Layers, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import ThemeToggle from "@/components/ThemeToggle";
-import LanguageToggle from "@/components/LanguageToggle";
-import HelpButton from "@/components/HelpButton";
+import AppShell, { PageIntro } from "@/components/layout/AppShell";
 import { useLocale } from "@/contexts/LocaleContext";
 import { exportAuditXlsx } from "@/lib/export-xlsx";
 import {
@@ -92,44 +90,14 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="flex items-center gap-3 border-b border-white/10 bg-sabanci-header px-6 py-4 text-primary-foreground shadow-md shadow-black/20">
-        <Link to="/" className="flex items-center gap-1 text-sm opacity-90 hover:opacity-100">
-          <ArrowLeft size={16} /> {t("common.chat")}
-        </Link>
-        <div className="ml-2 flex items-center gap-2">
-          <GraduationCap size={20} />
-          <span className="font-semibold">{t("profile.title")}</span>
-        </div>
-        <HelpButton className="ml-auto" />
-        <LanguageToggle />
-        <ThemeToggle />
-      </header>
-
-      <main className="relative overflow-hidden">
-        {/* Ambient brand wash — purely decorative, keeps the page from reading as two bare
-            cards on an empty canvas at wide desktop scale. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute -top-32 right-0 h-80 w-80 rounded-full bg-[radial-gradient(circle,_hsl(var(--primary)/0.10)_0%,_transparent_70%)] blur-2xl" />
-          <div className="absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-[radial-gradient(circle,_rgba(214,161,58,0.09)_0%,_transparent_70%)] blur-2xl" />
-        </div>
-
-        <div className="mx-auto max-w-5xl px-6 pb-12 pt-10">
-          <div className="mb-8 max-w-xl">
-            <p className="font-ledger text-xs uppercase tracking-[0.18em] text-muted-foreground">
-              {t("profile.eyebrow")}
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]">
-              {t("profile.heroTitle")}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {t("profile.heroBody")}
-            </p>
-          </div>
+    <AppShell title={t("profile.title")}>
+      <div className="brand-wash min-h-full">
+        <div className="mx-auto max-w-5xl px-4 pb-12 pt-7 sm:px-6 sm:pt-10">
+          <PageIntro eyebrow={t("profile.eyebrow")} title={t("profile.heroTitle")} body={t("profile.heroBody")} />
 
           <div className="grid gap-6 md:grid-cols-2">
         {/* Profile form */}
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+        <section className="surface p-4 sm:p-5">
           <h2 className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
               <Layers className="h-4 w-4" />
@@ -181,7 +149,7 @@ export default function ProfilePage() {
         </section>
 
         {/* Audit */}
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+        <section className="surface p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2.5 text-lg font-semibold text-foreground">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-emphasis">
@@ -222,26 +190,43 @@ export default function ProfilePage() {
 
           {audit && audit.categories && (
             <div className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-primary-emphasis">{audit.completed_su_credits}</span>
-                <span className="text-sm text-muted-foreground">{t("profile.suCredits", { total: audit.total_min_su_credits ?? "—" })}</span>
-                <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-bold ${audit.status === "complete" ? "bg-success/15 text-success" : "bg-primary/10 text-primary-emphasis"}`}>
-                  {audit.status}
-                </span>
+              {/* Headline number first, then the bar: the one thing a student came to see. */}
+              <div className="rounded-xl border border-border bg-background p-4">
+                <div className="flex items-end gap-2">
+                  <span className="font-display text-[2.6rem] font-extrabold leading-none tracking-[-0.03em] text-foreground tabular-nums">
+                    {audit.completed_su_credits}
+                  </span>
+                  <span className="pb-1 text-sm text-muted-foreground">{t("profile.suCredits", { total: audit.total_min_su_credits ?? "—" })}</span>
+                  <span className={`mb-1 ml-auto rounded-full px-2.5 py-1 text-xs font-semibold ${audit.status === "complete" ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}>
+                    {audit.status === "complete" ? t("profile.statusComplete") : t("profile.statusIncomplete")}
+                  </span>
+                </div>
+                <div
+                  className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={audit.total_min_su_credits ?? 100}
+                  aria-valuenow={audit.completed_su_credits ?? 0}
+                >
+                  <div
+                    className="brand-gradient h-full rounded-full transition-[width] duration-500"
+                    style={{ width: `${Math.min(100, ((audit.completed_su_credits ?? 0) / (audit.total_min_su_credits || 1)) * 100)}%` }}
+                  />
+                </div>
               </div>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="py-1">{t("profile.category")}</th><th>{t("profile.done")}</th><th>{t("profile.need")}</th><th>{t("profile.remaining")}</th>
+                    <th className="py-2 font-medium">{t("profile.category")}</th><th className="text-right font-medium">{t("profile.done")}</th><th className="text-right font-medium">{t("profile.need")}</th><th className="text-right font-medium">{t("profile.remaining")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {audit.categories.map((c) => (
                     <tr key={c.category} className="border-b border-border/60">
-                      <td className="py-1 capitalize">{c.category.replace(/_/g, " ")}</td>
-                      <td>{c.completed_su_credits}</td>
-                      <td>{c.required_su_credits ?? "—"}</td>
-                      <td className={c.remaining_su_credits ? "font-medium text-primary-emphasis" : "text-success"}>
+                      <td className="py-2 capitalize">{c.category.replace(/_/g, " ")}</td>
+                      <td className="text-right tabular-nums">{c.completed_su_credits}</td>
+                      <td className="text-right tabular-nums text-muted-foreground">{c.required_su_credits ?? "—"}</td>
+                      <td className={`text-right tabular-nums ${c.remaining_su_credits ? "font-semibold text-primary-emphasis" : "text-success"}`}>
                         {c.remaining_su_credits ?? "—"}
                       </td>
                     </tr>
@@ -249,7 +234,7 @@ export default function ProfilePage() {
                 </tbody>
               </table>
               {audit.ects_requirements && audit.ects_requirements.length > 0 && (
-                <div className="rounded-md bg-muted/40 p-2 text-sm">
+                <div className="space-y-1 rounded-xl bg-muted/50 px-3 py-2.5 text-sm">
                   {audit.ects_requirements.map((e) => (
                     <div key={e.category} className="flex justify-between">
                       <span className="capitalize">{e.category.replace(/_/g, " ")} ECTS</span>
@@ -272,7 +257,7 @@ export default function ProfilePage() {
         </section>
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

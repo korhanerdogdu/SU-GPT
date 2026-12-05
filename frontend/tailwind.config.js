@@ -51,6 +51,12 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        shell: "hsl(var(--shell))",
+        brand: {
+          ink: "hsl(var(--brand-ink))",
+          teal: "hsl(var(--brand-teal))",
+          amber: "hsl(var(--brand-amber))",
+        },
         // Sabancı palette
         sabanci: {
           blue: "#004B93",
@@ -73,6 +79,7 @@ export default {
         },
       },
       fontFamily: {
+        sans: ['"Inter"', "ui-sans-serif", "system-ui", "-apple-system", "sans-serif"],
         display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
         ledger: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
