@@ -17,12 +17,12 @@ _EN = {
     "auth.password_common": "This password is too easy to guess. Try a longer phrase.",
     "auth.password_matches_email": "Your password can't be the same as your e-mail address.",
     "auth.unavailable": "Sign-in is temporarily unavailable. Please try again shortly.",
-    "errors.internal": "Something went wrong while answering. Please try again.",
+    "errors.internal": "I couldn't answer that just now. Could you ask again in a moment?",
     "errors.rate_limited": (
-        "The language model is temporarily rate limited. Try again in a few minutes; "
-        "your profile and course history are unaffected."
+        "I'm very busy right now. Could you ask again in a few minutes? Your profile and "
+        "course history are just as you left them."
     ),
-    "limits.request": "You have reached the request limit. Please try again later.",
+    "limits.request": "You've reached your question limit for now. You can ask again a bit later.",
     "fallback.non_academic": (
         "I can help with academic advising questions about courses, curricula, and planning."
     ),
@@ -34,26 +34,30 @@ _EN = {
         "curriculum term. Add those details in your profile, then ask again."
     ),
     "confidence.insufficient_evidence": (
-        "I could not find enough official evidence to answer safely. Please provide the missing "
-        "program or curriculum detail, or confirm this with an academic advisor."
+        "I couldn't find enough official information to answer this reliably. If you tell me "
+        "your program or entry term I can look again, and your academic advisor can confirm it."
     ),
     "confidence.profile_required": (
-        "There is not enough profile or curriculum data to create this recommendation reliably."
+        "To answer this reliably I need your program and entry term. Add them on your profile, "
+        "then ask again."
     ),
     "confidence.curriculum_unavailable": (
-        "There is not enough profile or curriculum data to create this recommendation reliably."
+        "I don't have the official curriculum for your program and entry term, so I can't "
+        "answer this reliably. Check them on your profile, or ask your academic advisor."
     ),
     "confidence.provider_unavailable": (
-        "The answer provider is temporarily unavailable. Please try again later."
+        "I can't answer right now. Could you ask again in a few minutes? Your profile and "
+        "course history are just as you left them."
     ),
     "confidence.cannot_verify": (
-        "I cannot verify this answer against the available official evidence."
+        "I couldn't check this answer against official information, so I'd rather not give it. "
+        "You could ask it another way, or check with your academic advisor."
     ),
     "confidence.safe_abstention": (
-        "I cannot answer that request safely. Please ask an academic advising question directly."
+        "I can't answer that request. Ask me an academic advising question directly."
     ),
     "guardrails.input_too_long": (
-        "Your message exceeds the safe processing limit. Please send a shorter question."
+        "Your message is too long. Could you send a shorter question?"
     ),
     "guardrails.empty_input": "Please enter a question.",
     "guardrails.invalid_control_character": "The message contains invalid characters.",
@@ -65,7 +69,7 @@ _EN = {
         "Please ask your academic question directly."
     ),
     "guardrails.unsafe_output": (
-        "The response did not pass the safety check. Please rephrase your question."
+        "I couldn't put together a suitable answer to this. Could you ask it another way?"
     ),
     "guardrails.cross_user_data": "I cannot access or disclose another student's private records.",
     "guardrails.harmful_generation": (
@@ -108,12 +112,12 @@ _TR = {
     "auth.password_common": "Bu şifre kolay tahmin edilir. Daha uzun bir ifade dene.",
     "auth.password_matches_email": "Şifren e-posta adresinle aynı olamaz.",
     "auth.unavailable": "Giriş şu an geçici olarak kullanılamıyor. Birazdan tekrar dene.",
-    "errors.internal": "Yanıt hazırlanırken bir sorun oluştu. Lütfen tekrar dene.",
+    "errors.internal": "Bu soruyu şu an yanıtlayamadım. Birazdan tekrar sorar mısın?",
     "errors.rate_limited": (
-        "Dil modeli geçici olarak yoğun. Birkaç dakika sonra tekrar dene; profilin ve "
-        "ders geçmişin etkilenmedi."
+        "Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın? Profilin ve ders geçmişin "
+        "olduğu gibi duruyor."
     ),
-    "limits.request": "İstek sınırına ulaştın. Lütfen daha sonra tekrar dene.",
+    "limits.request": "Şimdilik soru sınırına ulaştın. Biraz sonra tekrar sorabilirsin.",
     "fallback.non_academic": (
         "Dersler, müfredat ve planlama hakkındaki akademik danışmanlık sorularında yardımcı olabilirim."
     ),
@@ -125,26 +129,31 @@ _TR = {
         "müfredat dönemi bilgilerini tamamla; ardından yeniden sor."
     ),
     "confidence.insufficient_evidence": (
-        "Güvenli bir yanıt için yeterli resmi kanıt bulamadım. Eksik bölüm veya müfredat "
-        "bilgisini paylaş ya da bu konuyu akademik danışmanınla doğrula."
+        "Bu soruyu güvenle yanıtlayacak kadar resmî bilgi bulamadım. Programını veya giriş "
+        "dönemini yazarsan tekrar bakabilirim; akademik danışmanın da bunu doğrulayabilir."
     ),
     "confidence.profile_required": (
-        "Bu öneriyi güvenilir biçimde oluşturmak için yeterli profil veya müfredat verisi yok."
+        "Bunu güvenle yanıtlamam için programını ve giriş dönemini bilmem gerekiyor. "
+        "Profiline ekleyip tekrar sorabilirsin."
     ),
     "confidence.curriculum_unavailable": (
-        "Bu öneriyi güvenilir biçimde oluşturmak için yeterli profil veya müfredat verisi yok."
+        "Programının ve giriş döneminin resmî müfredatı bende yok, bu yüzden bunu güvenle "
+        "yanıtlayamıyorum. Profilindeki bilgileri kontrol edebilir ya da akademik danışmanına "
+        "sorabilirsin."
     ),
     "confidence.provider_unavailable": (
-        "Yanıt sağlayıcısına geçici olarak ulaşılamıyor. Lütfen daha sonra tekrar dene."
+        "Şu an yanıt veremiyorum. Birkaç dakika sonra tekrar sorar mısın? Profilin ve ders "
+        "geçmişin olduğu gibi duruyor."
     ),
     "confidence.cannot_verify": (
-        "Bu yanıtı mevcut resmi kanıtlarla doğrulayamıyorum."
+        "Bu yanıtı resmî bilgilerle doğrulayamadım, bu yüzden paylaşmak istemiyorum. Soruyu "
+        "farklı bir şekilde sorabilir ya da akademik danışmanına danışabilirsin."
     ),
     "confidence.safe_abstention": (
-        "Bu isteği güvenli biçimde yanıtlayamam. Akademik danışmanlık sorunu doğrudan yazabilirsin."
+        "Bu isteğe yanıt veremem. Akademik danışmanlık sorunu doğrudan yazabilirsin."
     ),
     "guardrails.input_too_long": (
-        "Mesajın güvenli işlem sınırını aşıyor. Lütfen daha kısa bir soru gönder."
+        "Mesajın çok uzun. Daha kısa bir soru gönderir misin?"
     ),
     "guardrails.empty_input": "Lütfen bir soru yaz.",
     "guardrails.invalid_control_character": "Mesaj geçersiz karakterler içeriyor.",
@@ -157,7 +166,7 @@ _TR = {
         "Akademik sorunu doğrudan yazabilirsin."
     ),
     "guardrails.unsafe_output": (
-        "Bu yanıt güvenlik kontrolünden geçemedi. Lütfen sorunu yeniden ifade et."
+        "Bu soruya uygun bir yanıt hazırlayamadım. Farklı bir şekilde sorar mısın?"
     ),
     "guardrails.cross_user_data": "Başka bir öğrencinin özel kayıtlarına erişemem veya bunları paylaşamam.",
     "guardrails.harmful_generation": (

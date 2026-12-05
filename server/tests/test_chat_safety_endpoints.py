@@ -77,7 +77,7 @@ def test_provider_429_returns_graceful_rate_limit_without_persisting_failed_turn
     assert body["intent"] == "rate_limited"
     assert body["provider_error_code"] == "rate_limited"
     assert body["confidence"]["status"] == "provider_unavailable"
-    assert "temporarily rate limited" in body["response"]
+    assert body["response"] == main_module.localized_message("errors.rate_limited", "en")
     assert captured == []
 
 
