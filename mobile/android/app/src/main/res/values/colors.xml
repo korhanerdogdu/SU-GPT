@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand night (#081A33, design tokens color.night): icon and launch background. -->
+    <color name="ic_launcher_background">#081A33</color>
+</resources>
