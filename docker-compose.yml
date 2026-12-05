@@ -6,6 +6,9 @@ services:
     restart: unless-stopped
     volumes:
       - mongo_data:/data/db
+    # Loopback only: lets a backend run directly from the host (.venv) share this database.
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
@@ -21,11 +24,10 @@ services:
     env_file:
       - .env
     environment:
-      # Previously hardcoded to the local container regardless of .env, so a real MONGO_URI
-      # (e.g. an Atlas connection string) set there was silently ignored by the Docker backend --
-      # env_file values never win over an inline `environment:` entry for the same key. This
-      # still defaults to the local `mongo` service when .env leaves MONGO_URI unset.
-      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017}
+      # Separate from .env's MONGO_URI, which serves host (.venv) runs and so usually points at
+      # localhost -- meaningless inside this container. Set DOCKER_MONGO_URI (e.g. an Atlas
+      # connection string) to point the container elsewhere; otherwise it uses the `mongo` service.
+      MONGO_URI: ${DOCKER_MONGO_URI:-mongodb://mongo:27017}
       MONGO_DB_NAME: ${MONGO_DB_NAME:-advisu}
       CHROMA_PERSIST_DIR: /app/chroma_store
       DEGREE_DATA_DIR: /app/data
