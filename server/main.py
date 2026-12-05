@@ -4535,7 +4535,19 @@ async def ask_question_stream(
     prompt_strategy: str | None = Form(None),
     expert_mode: str | None = Form(None),
 ):
-    """NDJSON response that renders progressively while retaining the stable /ask contract."""
+    """NDJSON response that renders progressively while retaining the stable /ask contract.
+
+    Events, in order: zero or more ``status`` events (``{"type": "status", "stage": ...,
+    "state": "active" | "done"}``) reported live by the pipeline stages that actually ran
+    (modules.pipeline_progress), then one ``metadata``, the ``token`` replay and ``done``. The
+    metadata payload and the answer text are exactly what ``POST /ask/`` returns. Status events
+    carry stage identifiers only -- never question text, evidence, model output or reasoning --
+    and none are emitted for requests refused by content safety or the prompt guardrail.
+    """
+    from collections import deque
+
+    from modules import pipeline_progress
+
     _check_operation_limit(
         request,
         kind="stream",
@@ -4543,25 +4555,62 @@ async def ask_question_stream(
         limit=STREAM_REQUESTS_PER_MINUTE,
         language=detect_language(question),
     )
-    payload = await ask_question(
-        request=request,
-        question=question,
-        username=username,
-        session_id=session_id,
-        mode=mode,
-        top_k=top_k,
-        prompt_strategy=prompt_strategy,
-        expert_mode=expert_mode,
-    )
-    if isinstance(payload, Response):
-        return payload
 
-    response_text = str(payload.get("response") or "")
-    metadata = {key: value for key, value in payload.items() if key != "response"}
+    loop = asyncio.get_running_loop()
+    pending_status: deque[dict] = deque()
+    status_ready = asyncio.Event()
 
-    delay = _stream_chunk_delay(len(response_text))
+    def _emit_status(event: dict) -> None:
+        # Called from the event loop or from to_thread workers (provider call): deque appends are
+        # thread-safe and the wake-up is marshalled back onto the loop.
+        pending_status.append(event)
+        loop.call_soon_threadsafe(status_ready.set)
 
-    async def events():
+    reporter = pipeline_progress.Reporter(_emit_status)
+
+    async def _run_pipeline():
+        with pipeline_progress.reporting(reporter):
+            return await ask_question(
+                request=request,
+                question=question,
+                username=username,
+                session_id=session_id,
+                mode=mode,
+                top_k=top_k,
+                prompt_strategy=prompt_strategy,
+                expert_mode=expert_mode,
+            )
+
+    async def _wait_for_status_or_pipeline() -> None:
+        waiter = asyncio.create_task(status_ready.wait())
+        try:
+            await asyncio.wait({pipeline, waiter}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            waiter.cancel()
+
+    def _status_lines() -> list[str]:
+        lines = []
+        while pending_status:
+            lines.append(json.dumps(pending_status.popleft(), ensure_ascii=False) + "\n")
+        return lines
+
+    pipeline = asyncio.create_task(_run_pipeline())
+    # A pipeline that outlives a disconnected client still finishes (persistence, usage
+    # reconciliation); retrieve its outcome so it is never reported as unhandled.
+    pipeline.add_done_callback(lambda task: task.cancelled() or task.exception())
+
+    # Authorization, conversation ownership, safety, guardrail and admission all run before the
+    # first stage is reported, so until then an HTTP error (403/429) is still returned as such.
+    await _wait_for_status_or_pipeline()
+    if pipeline.done():
+        payload = pipeline.result()
+        if isinstance(payload, Response):
+            return payload
+
+    async def _answer_lines(answer: dict):
+        response_text = str(answer.get("response") or "")
+        metadata = {key: value for key, value in answer.items() if key != "response"}
+        delay = _stream_chunk_delay(len(response_text))
         deadline = time.monotonic() + REQUEST_TIMEOUT_SECONDS
         yield json.dumps({"type": "metadata", "data": metadata}, ensure_ascii=False) + "\n"
         for chunk in response_text:
@@ -4571,6 +4620,31 @@ async def ask_question_stream(
             yield json.dumps({"type": "token", "text": chunk}, ensure_ascii=False) + "\n"
             await asyncio.sleep(delay)
         yield json.dumps({"type": "done"}, ensure_ascii=False) + "\n"
+
+    async def events():
+        while True:
+            for line in _status_lines():
+                yield line
+            if pipeline.done():
+                break
+            status_ready.clear()
+            if not pending_status:
+                await _wait_for_status_or_pipeline()
+        try:
+            answer = pipeline.result()
+        except Exception as exc:
+            logger.error("ask stream pipeline failed (error_class=%s)", type(exc).__name__)
+            code = f"http_{exc.status_code}" if isinstance(exc, HTTPException) else "pipeline_error"
+            yield json.dumps({"type": "error", "code": code}) + "\n"
+            return
+        if isinstance(answer, Response):
+            yield json.dumps({"type": "error", "code": f"http_{answer.status_code}"}) + "\n"
+            return
+        reporter.finish()
+        for line in _status_lines():
+            yield line
+        async for line in _answer_lines(answer):
+            yield line
 
     return StreamingResponse(
         events(),

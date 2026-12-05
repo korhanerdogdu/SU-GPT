@@ -1,4 +1,5 @@
 from logger import logger
+from modules import pipeline_progress
 
 
 def _format_source(metadata: dict) -> str:
@@ -16,6 +17,7 @@ def _format_source(metadata: dict) -> str:
 
 
 def query_chain(chain, user_input: str):
+    pipeline_progress.stage(pipeline_progress.WRITE)
     try:
         logger.debug("Running retrieval chain")
         result = chain({"query": user_input})

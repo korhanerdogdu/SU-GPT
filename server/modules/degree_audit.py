@@ -19,6 +19,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from modules import pipeline_progress
 from modules.config import DEGREE_DATA_DIR
 
 
@@ -135,6 +136,7 @@ def load_requirements(program: str, curriculum_term: str, data_dir: str | Path |
 def audit(program: str, curriculum_term: str, completed_codes: list[str],
           data_dir: str | Path | None = None) -> dict:
     """Return a structured degree-audit object (authoritative arithmetic in code)."""
+    pipeline_progress.stage(pipeline_progress.CREDITS)
     model = load_requirements(program, curriculum_term, data_dir)
     if model is None:
         return {

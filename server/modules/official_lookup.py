@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from modules import intents
+from modules import intents, pipeline_progress
 from modules.config import DEGREE_DATA_DIR
 from modules.requirement_lookup import normalize_course_code
 
@@ -823,7 +823,7 @@ def instructor_teaching_lookup(question: str, *, language: str = "tr") -> Offici
 
 
 def answer(question: str, *, language: str = "tr") -> OfficialAnswer | None:
-    return (
+    found = (
         prerequisite_lookup(question, language=language)
         or offering_lookup(question, language=language)
         or instructor_teaching_lookup(question, language=language)
@@ -833,6 +833,10 @@ def answer(question: str, *, language: str = "tr") -> OfficialAnswer | None:
         language=language,
         )
     )
+    if found is not None:
+        # Reported only when an official record actually answered the question.
+        pipeline_progress.stage(pipeline_progress.SEARCH)
+    return found
 
 
 def render_instructor_fact_answer(question: str, *, language: str = "tr") -> OfficialAnswer | None:

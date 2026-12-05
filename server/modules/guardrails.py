@@ -14,6 +14,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Iterable
 
+from modules import pipeline_progress
 from modules.localization import message
 from modules.resource_controls import MAX_INPUT_CHARS
 
@@ -404,6 +405,7 @@ def validate_output(
     authorized_sources: list[str] | None = None,
 ) -> OutputValidation:
     """Return content-free output safety metadata suitable for logging and policy decisions."""
+    pipeline_progress.stage(pipeline_progress.CHECK)
     value = str(text or "")
     detection_value = unicodedata.normalize("NFKC", value)
     detection_value = "".join(

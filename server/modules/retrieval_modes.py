@@ -32,6 +32,7 @@ from typing import Any, Callable, Sequence
 
 from langchain_core.documents import Document
 
+from modules import pipeline_progress
 from modules.config import (
     BM25_TOP_K,
     DEFAULT_RETRIEVAL_MODE,
@@ -158,6 +159,7 @@ def retrieve(
     if mode == "llm_only":
         return RetrievalOutcome(mode=mode)
 
+    pipeline_progress.stage(pipeline_progress.SEARCH)
     started = time.perf_counter()
     reranked = False
     if mode in ("hybrid_meta", "hybrid_rerank"):

@@ -19,6 +19,8 @@ Flow (driven from main.py via the session working context):
 import re
 from dataclasses import dataclass, field
 
+from modules import pipeline_progress
+
 
 # code -> (Turkish name, English name)
 PROGRAM_NAMES: dict[str, tuple[str, str]] = {
@@ -240,6 +242,7 @@ def score_answers(text: str) -> tuple[dict[str, float], int, bool]:
 
 
 def evaluate(text: str, *, current_major: str | None = None, language: str = "tr") -> MajorRecommendation:
+    pipeline_progress.stage(pipeline_progress.MAJOR)
     scores, answered, used_keywords = score_answers(text)
     current = (current_major or "").strip().upper() or None
     # Deterministic tie-break: higher score, then the student's own major, then a stable order.

@@ -28,6 +28,7 @@ from typing import Any
 from langchain_core.documents import Document
 
 from logger import logger
+from modules import pipeline_progress
 
 _LOCK = threading.Lock()
 _STATE: dict[str, Any] = {}
@@ -508,6 +509,7 @@ def lab_search(
         # never shorten the result, so Hit@10 is preserved exactly as measured.
         head = ranking[:RERANK_DEPTH]
         tail = ranking[RERANK_DEPTH:]
+        pipeline_progress.stage(pipeline_progress.RANK)
         try:
             reordered = reranker.rerank(query, [c for c, _ in head], head)
             if {c for c, _ in reordered} == {c for c, _ in head}:

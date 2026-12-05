@@ -22,6 +22,7 @@ clarification.
 
 import re
 
+from modules import pipeline_progress
 from modules.transcript_parser import GRADE_POINTS
 
 DEFAULT_COURSE_SU = 3
@@ -124,6 +125,7 @@ def render_projection(
     the projection math must use, but the student's own "current GPA" line should still show
     their real, unadjusted total. ``display_credit`` lets a caller show the true figure; it
     defaults to ``current_credit`` for callers that never made an adjustment."""
+    pipeline_progress.stage(pipeline_progress.GPA)
     tr = language == "tr"
     shown_credit = current_credit if display_credit is None else display_credit
     lines: list[str] = []
