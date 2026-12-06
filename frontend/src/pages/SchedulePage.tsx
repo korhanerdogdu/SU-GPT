@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   IconAlert,
   IconCalendar,
@@ -9,12 +9,11 @@ import {
   IconClock,
   IconClose,
   IconCopy,
+  IconDownload,
   IconExternal,
   IconPlus,
   IconReset,
   IconSearch,
-  IconSheet,
-  IconShieldCheck,
   IconSpinner,
 } from "@/components/icons";
 import { EmptyState } from "@/components/ui/kit";
@@ -24,7 +23,9 @@ import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useMediaQuery } from "@/hooks/media";
+import { useCourseCredits } from "@/lib/course-credits";
 import { localizedWeekDays } from "@/localization/resources";
 import {
   fetchScheduleCourseSections,
@@ -35,16 +36,20 @@ import {
 } from "@/lib/api";
 import {
   DEFAULT_SCHEDULE_TERM,
+  MAX_TERM_SU_CREDITS,
   SCHEDULE_REPLACE_EVENT,
   createScheduleDocument,
   findScheduleConflicts,
   formatMeeting,
   humanizeScheduleTerm,
   loadLocalSchedule,
+  meetingLocation,
   scheduleBundleId,
   scheduleComponentKind,
+  scheduleCreditSummary,
   scheduleCrns,
   scheduleItemFromCatalog,
+  shortRoom,
   storeLocalSchedule,
   uniqueCourseCount,
   type ScheduleCatalogSection,
@@ -72,9 +77,18 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName);
 }
 
-async function exportSchedule(schedule: ScheduleDocument, username: string, locale: "tr" | "en") {
-  const { exportScheduleXlsx } = await import("@/lib/export-xlsx");
-  exportScheduleXlsx(schedule, username, locale);
+/** Renders the week as a phone lock-screen PNG (lib/lockscreen.ts, loaded on demand). */
+async function exportLockScreen(
+  schedule: ScheduleDocument,
+  options: { theme: "light" | "dark"; locale: "tr" | "en"; tbaLabel: string },
+) {
+  const { downloadLockScreen } = await import("@/lib/lockscreen");
+  const term = humanizeScheduleTerm(schedule.term, options.locale);
+  await downloadLockScreen(schedule, {
+    ...options,
+    termLabel: term,
+    fileName: `${options.locale === "tr" ? "advisu-ders-programi-kilit-ekrani" : "advisu-schedule-lock-screen"}-${schedule.term}.png`,
+  });
 }
 
 type SyncState = "idle" | "saving" | "saved" | "offline";
@@ -83,6 +97,7 @@ interface GridEvent {
   key: string;
   item: ScheduleItem;
   meeting: ScheduleMeeting;
+  room: string;
   start: number;
   end: number;
   lane: number;
@@ -103,7 +118,7 @@ function colourFor(code: string): string {
 
 function catalogSchedule(section: ScheduleCatalogSection, locale: "tr" | "en", noTime: string): string {
   const item = scheduleItemFromCatalog(section);
-  return item.meetings.length ? item.meetings.map((meeting) => formatMeeting(meeting, locale)).join(", ") : `TBA · ${noTime}`;
+  return item.meetings.length ? item.meetings.map((meeting) => formatMeeting(meeting, locale)).join(", ") : noTime;
 }
 
 function sectionGroup(section: string): string {
@@ -135,6 +150,7 @@ function layoutDay(items: ScheduleItem[], day: ScheduleDay, conflicts: ScheduleC
         key: `${item.id}-${day}-${meetingIndex}-${meeting.start}`,
         item,
         meeting,
+        room: shortRoom(meetingLocation(item, item.meetings.indexOf(meeting))),
         start: Math.max(minutes(meeting.start), GRID_START),
         end: Math.min(minutes(meeting.end), GRID_END),
         lane: 0,
@@ -175,6 +191,7 @@ function layoutDay(items: ScheduleItem[], day: ScheduleDay, conflicts: ScheduleC
 export default function SchedulePage() {
   const { user } = useAuth();
   const { locale, t } = useLocale();
+  const { resolvedTheme } = useTheme();
   const weekDays = useMemo(() => localizedWeekDays(locale), [locale]);
   const initial = useMemo(
     () => loadLocalSchedule(user?.username) ?? createScheduleDocument(),
@@ -201,6 +218,9 @@ export default function SchedulePage() {
   // collapsed to a narrow strip (remembered). Its toggle sits at the same spot in both states.
   const [mobilePane, setMobilePane] = useState<"pick" | "week">("pick");
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  // Phones get a day-by-day list: five columns cannot show section, room and time legibly there.
+  const isPhone = useMediaQuery("(max-width: 639px)");
+  const [exporting, setExporting] = useState(false);
   const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem(PANEL_OPEN_KEY) !== "false");
   const panelCollapsed = isDesktop && !panelOpen;
   const togglePanel = useCallback(() => {
@@ -215,6 +235,9 @@ export default function SchedulePage() {
 
   const conflicts = useMemo(() => findScheduleConflicts(schedule.items), [schedule.items]);
   const crns = useMemo(() => scheduleCrns(schedule.items), [schedule.items]);
+  const courseCodes = useMemo(() => schedule.items.map((item) => item.courseCode), [schedule.items]);
+  const { credits, ready: creditsReady } = useCourseCredits(courseCodes);
+  const creditSummary = useMemo(() => scheduleCreditSummary(schedule.items, credits), [credits, schedule.items]);
   const tbaItems = useMemo(
     () => schedule.items.filter((item) => item.meetings.length === 0),
     [schedule.items],
@@ -475,6 +498,18 @@ export default function SchedulePage() {
     setConfirmClear(true);
   }
 
+  async function downloadLockScreenImage() {
+    if (schedule.items.length === 0 || exporting) return;
+    setExporting(true);
+    try {
+      await exportLockScreen(schedule, { theme: resolvedTheme, locale, tbaLabel: t("schedule.lockScreenTba") });
+    } catch {
+      toast.error(t("schedule.lockScreenFailed"));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   function updateQuery(value: string) {
     focusRequest.current += 1;
     setFocusedCourse(null);
@@ -485,7 +520,7 @@ export default function SchedulePage() {
   return (
     <AppShell
       title={t("schedule.title")}
-      subtitle={`${schedule.termLabel} · ${t("schedule.term", { term: schedule.term })}`}
+      subtitle={schedule.termLabel}
       actions={
         <>
           <SyncIndicator state={syncState} />
@@ -493,8 +528,8 @@ export default function SchedulePage() {
             <Button type="button" size="sm" variant="ghost" onClick={clearSchedule} disabled={schedule.items.length === 0}>
               <IconReset /> {t("common.clear")}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => void exportSchedule(schedule, user?.username ?? "student", locale)} disabled={schedule.items.length === 0}>
-              <IconSheet /> Excel
+            <Button type="button" size="sm" variant="outline" onClick={() => void downloadLockScreenImage()} disabled={schedule.items.length === 0 || exporting}>
+              {exporting ? <IconSpinner className="animate-spin" /> : <IconDownload />} {t("schedule.lockScreen")}
             </Button>
             <Button type="button" size="sm" onClick={copyCrns} disabled={crns.length === 0}>
               {copied ? <IconCheck /> : <IconCopy />}
@@ -699,21 +734,20 @@ export default function SchedulePage() {
                 <h2 className="truncate text-title">{t("schedule.week")}</h2>
                 <p className="truncate text-caption text-muted-foreground">{t("schedule.weekHint")}</p>
               </div>
-              <dl className="flex items-center gap-5">
-                <QuickStat label={t("common.courses")} value={uniqueCourseCount(schedule.items)} />
-                <QuickStat label="CRN" value={crns.length} />
-                <ConflictStat conflicts={conflicts} empty={schedule.items.length === 0} />
-              </dl>
-              <div className="flex items-center gap-1 lg:hidden">
-                <button type="button" onClick={copyCrns} disabled={crns.length === 0} aria-label={t("chat.copyCrns")} className="util-btn w-9 border border-border disabled:opacity-40"><IconCopy className="h-4 w-4" /></button>
-                <button type="button" onClick={() => void exportSchedule(schedule, user?.username ?? "student", locale)} disabled={schedule.items.length === 0} aria-label={t("schedule.downloadExcel")} className="util-btn w-9 border border-border disabled:opacity-40"><IconSheet className="h-4 w-4" /></button>
+              <div className="flex flex-wrap items-center gap-2">
+                <CreditChip total={creditSummary.total} unknown={creditsReady ? creditSummary.unknown : []} />
+                <ConflictChip conflicts={conflicts} empty={schedule.items.length === 0} />
+              </div>
+              <div className="flex items-center gap-1.5 lg:hidden">
+                <button type="button" onClick={copyCrns} disabled={crns.length === 0} aria-label={t("chat.copyCrns")} title={t("chat.copyCrns")} className="util-btn h-10 w-10 border border-border disabled:opacity-40">{copied ? <IconCheck className="h-[18px] w-[18px]" /> : <IconCopy className="h-[18px] w-[18px]" />}</button>
+                <button type="button" onClick={() => void downloadLockScreenImage()} disabled={schedule.items.length === 0 || exporting} aria-label={t("schedule.lockScreen")} title={t("schedule.lockScreen")} className="util-btn h-10 w-10 border border-border disabled:opacity-40">{exporting ? <IconSpinner className="h-[18px] w-[18px] animate-spin" /> : <IconDownload className="h-[18px] w-[18px]" />}</button>
               </div>
             </div>
 
             {tbaItems.length > 0 && (
               <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-4 py-2">
                 <IconClock className="h-4 w-4 shrink-0 text-primary-emphasis" />
-                <span className="shrink-0 text-caption font-semibold text-muted-foreground">TBA</span>
+                <span className="shrink-0 text-caption font-semibold text-muted-foreground">{t("schedule.lockScreenTba")}</span>
                 <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto scrollbar-thin">
                   {tbaItems.map((item) => (
                     <span key={item.id} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card py-1 pl-2 pr-1 text-xs font-semibold">
@@ -725,8 +759,20 @@ export default function SchedulePage() {
               </div>
             )}
 
-            <div className="relative min-h-0 flex-1 overflow-hidden p-3">
-              <WeekGrid items={schedule.items} conflicts={conflicts} onFocus={focusCourse} onRemove={removeBundle} />
+            <div className={`relative min-h-0 flex-1 p-3 ${isPhone ? "overflow-y-auto" : "overflow-hidden"}`}>
+              {isPhone ? (
+                <DayList
+                  items={schedule.items}
+                  conflicts={conflicts}
+                  onFocus={(item) => {
+                    setMobilePane("pick");
+                    void focusCourse(item);
+                  }}
+                  onRemove={removeBundle}
+                />
+              ) : (
+                <WeekGrid items={schedule.items} conflicts={conflicts} onFocus={focusCourse} onRemove={removeBundle} />
+              )}
               {schedule.items.length === 0 && (
                 <div className="pointer-events-none absolute inset-0 grid place-items-center p-6">
                   <EmptyState
@@ -775,34 +821,61 @@ function SyncIndicator({ state }: { state: SyncState }) {
   );
 }
 
-function QuickStat({ label, value }: { label: string; value: number }) {
+/** Quiet status chip: a small state dot and plain text on the card surface (no icon, no glow). */
+function StatusChip({
+  tone,
+  title,
+  label,
+  children,
+}: {
+  tone: "ok" | "warning" | "danger" | "neutral";
+  title?: string;
+  label?: string;
+  children: ReactNode;
+}) {
+  const dot = { ok: "bg-secondary", warning: "bg-warning", danger: "bg-destructive", neutral: "bg-border-strong" }[tone];
+  const text = { ok: "text-foreground", warning: "text-warning", danger: "text-destructive-emphasis", neutral: "text-foreground" }[tone];
   return (
-    <div className="text-right">
-      <dt className="text-caption text-muted-foreground">{label}</dt>
-      <dd className="font-display text-[1.5rem] font-extrabold leading-none tracking-[-0.03em] tabular text-foreground">{value}</dd>
-    </div>
+    <span
+      role="status"
+      title={title}
+      aria-label={label}
+      className={`inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3 text-body-sm font-medium tabular ${text}`}
+    >
+      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+      {children}
+    </span>
   );
 }
 
-/** Zero conflicts is the headline outcome of the page, so it is stated, not just implied. */
-function ConflictStat({ conflicts, empty }: { conflicts: ScheduleConflict[]; empty: boolean }) {
+/** "x/20 SU kredi": SU credits of the selected courses against the per-term maximum. */
+function CreditChip({ total, unknown }: { total: number; unknown: string[] }) {
+  const { t } = useLocale();
+  const over = total > MAX_TERM_SU_CREDITS;
+  const notes = [
+    over ? t("schedule.creditsOver", { max: MAX_TERM_SU_CREDITS }) : t("schedule.creditsLabel", { count: total, max: MAX_TERM_SU_CREDITS }),
+    unknown.length ? t("schedule.creditsUnknown", { courses: unknown.join(", ") }) : "",
+  ].filter(Boolean);
+  return (
+    <StatusChip tone={over ? "warning" : "neutral"} title={notes.join(" ")} label={`${t("schedule.credits", { count: total, max: MAX_TERM_SU_CREDITS })}. ${notes.join(" ")}`}>
+      {t("schedule.credits", { count: total, max: MAX_TERM_SU_CREDITS })}
+      {unknown.length > 0 && <span aria-hidden="true" className="text-muted-foreground">+?</span>}
+    </StatusChip>
+  );
+}
+
+/** Conflicts stated plainly: "Çakışma yok" or "N çakışma" (first clash in the tooltip). */
+function ConflictChip({ conflicts, empty }: { conflicts: ScheduleConflict[]; empty: boolean }) {
   const { locale, t } = useLocale();
   if (empty) return null;
-  if (conflicts.length === 0) {
-    return (
-      <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary-subtle px-3 py-1.5 text-xs font-semibold text-secondary-emphasis">
-        <IconShieldCheck className="h-4 w-4" />
-        {t("schedule.noConflicts")}
-      </div>
-    );
-  }
+  if (conflicts.length === 0) return <StatusChip tone="ok">{t("schedule.noConflicts")}</StatusChip>;
   const weekDays = localizedWeekDays(locale);
   const first = conflicts[0];
   const day = weekDays.find((candidate) => candidate.code === first.day)?.label ?? first.day;
   return (
-    <div title={`${day} ${first.start}-${first.end}`} className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive-emphasis">
-      <IconAlert className="h-4 w-4" /> {t("schedule.conflicts", { count: conflicts.length })}
-    </div>
+    <StatusChip tone="danger" title={`${day} ${first.start}–${first.end}`}>
+      {t("schedule.conflicts", { count: conflicts.length })}
+    </StatusChip>
   );
 }
 
@@ -820,22 +893,21 @@ function WeekGrid({
   const { locale, t } = useLocale();
   const weekDays = localizedWeekDays(locale);
   const times = Array.from({ length: 12 }, (_, index) => GRID_START + index * 60);
-  // Below ~640px the five day columns can't stay readable at any width, so the grid keeps a
-  // realistic minimum and scrolls horizontally instead of collapsing into a different (list)
-  // view — the weekly grid shape stays intact at every viewport, including phones.
+  // The grid keeps a minimum height (about 70 px an hour) so a 50-minute class has room for its
+  // code, time, section and room on separate lines; it scrolls rather than squeezing them.
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-x-auto overflow-y-hidden rounded-xl border border-border bg-card scrollbar-thin">
-      <div className="grid h-11 w-full min-w-[640px] shrink-0 grid-cols-[64px_repeat(5,minmax(112px,1fr))] border-b border-border bg-muted/50">
+    <div className="flex h-full min-h-0 flex-col overflow-auto rounded-xl border border-border bg-card scrollbar-thin">
+      <div className="sticky top-0 z-30 grid h-11 w-full min-w-[680px] shrink-0 grid-cols-[64px_repeat(5,minmax(120px,1fr))] border-b border-border bg-muted">
         <div className="sticky left-0 z-20 grid place-items-center border-r border-border bg-muted text-caption font-semibold text-muted-foreground">{t("schedule.time")}</div>
         {weekDays.map((day) => <div key={day.code} className="grid place-items-center border-r border-border px-2 text-center font-display text-sm font-semibold text-foreground last:border-r-0">{day.label}</div>)}
       </div>
-      <div className="grid min-h-0 w-full min-w-[640px] flex-1 grid-cols-[64px_repeat(5,minmax(112px,1fr))]">
+      <div className="grid min-h-[48rem] w-full min-w-[680px] flex-1 grid-cols-[64px_repeat(5,minmax(120px,1fr))]">
         <div className="sticky left-0 z-20 border-r border-border bg-card">
           {times.map((time, index) => {
             const top = ((time - GRID_START) / GRID_DURATION) * 100;
             const transform = index === 0 ? "translateY(6px)" : index === times.length - 1 ? "translateY(calc(-100% - 6px))" : "translateY(-50%)";
             return (
-              <span key={time} className="absolute inset-x-0 z-10 px-2 text-right font-ledger text-[0.72rem] font-medium tabular-nums text-muted-foreground" style={{ top: `${top}%`, transform }}>
+              <span key={time} className="absolute inset-x-0 z-10 px-2 text-right font-ledger text-[0.78rem] font-semibold tabular-nums text-foreground/75" style={{ top: `${top}%`, transform }}>
                 {String(Math.floor(time / 60)).padStart(2, "0")}:{String(time % 60).padStart(2, "0")}
               </span>
             );
@@ -851,33 +923,35 @@ function WeekGrid({
                 const height = ((event.end - event.start) / GRID_DURATION) * 100;
                 const left = (event.lane / event.laneCount) * 100;
                 const width = 100 / event.laneCount;
-                const duration = event.end - event.start;
+                const section = event.item.section || event.item.component;
                 return (
                   <div
                     key={event.key}
                     role="group"
-                    aria-label={`${event.item.courseCode} ${event.meeting.start}-${event.meeting.end}`}
-                    className={`group/event absolute z-10 overflow-hidden rounded-lg text-white shadow-sm transition-[box-shadow,transform] duration-base ease-standard animate-in fade-in zoom-in-95 hover:z-20 hover:-translate-y-px hover:shadow-lg ${event.conflict ? "ring-2 ring-destructive/60 ring-offset-1 ring-offset-card" : ""}`}
+                    aria-label={`${event.item.courseCode} ${section} ${event.meeting.start}-${event.meeting.end}${event.room ? ` ${event.room}` : ""}`}
+                    title={`${event.item.courseCode} · ${event.item.title}\n${event.meeting.start}–${event.meeting.end} · ${section}${event.room ? ` · ${event.room}` : ""}`}
+                    className={`group/event absolute z-10 overflow-hidden rounded-lg text-white shadow-sm transition-[box-shadow,transform] duration-base ease-standard animate-in fade-in zoom-in-95 hover:z-20 hover:-translate-y-px hover:shadow-lg motion-reduce:transform-none ${event.conflict ? "ring-2 ring-destructive/60 ring-offset-1 ring-offset-card" : ""}`}
                     style={{
                       backgroundColor: event.conflict ? "hsl(var(--cat-conflict))" : colourFor(event.item.courseCode),
                       boxShadow: event.conflict ? undefined : "inset 3px 0 0 rgba(255,255,255,0.35)",
                       top: `calc(${top}% + 2px)`,
-                      height: `max(calc(${height}% - 4px), 38px)`,
+                      height: `max(calc(${height}% - 4px), 52px)`,
                       left: `calc(${left}% + 3px)`,
                       width: `calc(${width}% - 6px)`,
                       backgroundImage: event.conflict ? "linear-gradient(135deg, rgba(255,255,255,.10) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.10) 50%, rgba(255,255,255,.10) 75%, transparent 75%)" : undefined,
                       backgroundSize: event.conflict ? "12px 12px" : undefined,
                     }}
                   >
-                    <button type="button" onClick={() => void onFocus(event.item)} className="h-full w-full min-w-0 px-2 py-1.5 pr-7 text-left">
-                      <span className="block truncate text-[0.8125rem] font-semibold leading-tight">
-                        {event.item.courseCode} <span className="font-semibold opacity-90">· {event.item.title}</span>
+                    <button type="button" onClick={() => void onFocus(event.item)} className="h-full w-full min-w-0 px-2 py-1.5 pr-7 text-left leading-tight">
+                      <span className="block truncate text-[0.875rem] font-bold">{event.item.courseCode}</span>
+                      <span className="mt-0.5 block whitespace-nowrap font-ledger text-[0.75rem] font-semibold tabular-nums">
+                        {event.meeting.start}–{event.meeting.end}
                       </span>
-                      <span className="mt-0.5 block truncate font-ledger text-[0.68rem] font-medium leading-tight tabular-nums text-white/90">
-                        {event.meeting.start}–{event.meeting.end} · {event.item.section || event.item.component}
+                      <span className="mt-0.5 block break-words text-[0.75rem] font-semibold">
+                        {section}
+                        {event.room && <span className="font-medium"> · {event.room}</span>}
                       </span>
-                      {duration >= 75 && event.item.location && <span className="mt-1 block truncate text-[10px] font-medium opacity-85">{event.item.location}</span>}
-                      {event.conflict && duration >= 70 && <span className="mt-1 inline-flex items-center gap-1 rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold"><IconAlert className="h-3 w-3" /> {t("schedule.conflicting")}</span>}
+                      {event.conflict && <span className="mt-1 inline-flex items-center gap-1 rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold"><IconAlert className="h-3 w-3" /> {t("schedule.conflicting")}</span>}
                     </button>
                     <button
                       type="button"
@@ -901,3 +975,69 @@ function WeekGrid({
   );
 }
 
+/** Phones: the week as a list, one day after another, each class on its own legible row. */
+function DayList({
+  items,
+  conflicts,
+  onFocus,
+  onRemove,
+}: {
+  items: ScheduleItem[];
+  conflicts: ScheduleConflict[];
+  onFocus: (item: ScheduleItem) => void;
+  onRemove: (item: ScheduleItem) => void;
+}) {
+  const { locale, t } = useLocale();
+  const days = localizedWeekDays(locale)
+    .map((day) => ({ day, events: layoutDay(items, day.code, conflicts) }))
+    .filter(({ events }) => events.length > 0);
+  if (days.length === 0) return null;
+  return (
+    <div className="space-y-5">
+      {days.map(({ day, events }) => (
+        <section key={day.code} aria-label={day.label}>
+          <h3 className="px-1 text-body-sm font-semibold text-muted-foreground">{day.label}</h3>
+          <ul className="mt-2 space-y-2">
+            {events.map((event) => {
+              const section = event.item.section || event.item.component;
+              return (
+                <li
+                  key={event.key}
+                  className={`flex items-stretch overflow-hidden rounded-xl border bg-card ${event.conflict ? "border-destructive/50" : "border-border"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 shrink-0"
+                    style={{ backgroundColor: event.conflict ? "hsl(var(--cat-conflict))" : colourFor(event.item.courseCode) }}
+                  />
+                  <button type="button" onClick={() => onFocus(event.item)} className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left">
+                    <span className="w-[4.25rem] shrink-0 font-ledger text-sm font-semibold leading-tight tabular-nums text-foreground">
+                      {event.meeting.start}
+                      <span className="block text-caption font-medium text-muted-foreground">{event.meeting.end}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-base font-bold text-foreground">{event.item.courseCode}</span>
+                        <span className="text-sm font-semibold text-foreground">{section}</span>
+                      </span>
+                      {event.room && <span className="mt-0.5 block text-sm text-muted-foreground">{event.room}</span>}
+                      {event.conflict && <span className="mt-0.5 block text-caption font-semibold text-destructive-emphasis">{t("schedule.conflicting")}</span>}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(event.item)}
+                    aria-label={t("schedule.removeBundle", { course: event.item.courseCode })}
+                    className="grid w-11 shrink-0 place-items-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive-emphasis"
+                  >
+                    <IconClose className="h-4 w-4" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

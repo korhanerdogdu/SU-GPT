@@ -43,7 +43,7 @@ describe("continue screen (one step for sign-in and sign-up)", () => {
     renderApp(<LoginPage />, { route: "/login" });
     fireEvent.click(screen.getByRole("button", { name: /Devam et/ }));
     const alerts = screen.getAllByRole("alert").map((node) => node.textContent);
-    expect(alerts).toEqual(["E-posta adresini gir.", "Şifreni gir."]);
+    expect(alerts).toEqual(["E-posta adresin eksik.", "Şifren eksik."]);
     expect(screen.getByLabelText("Sabancı e-postası")).toHaveAttribute("aria-invalid", "true");
     expect(calls).toHaveLength(0);
   });

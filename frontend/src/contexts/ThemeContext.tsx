@@ -2,66 +2,67 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { runWithTransition } from "@/lib/transition";
 
-export type ThemePreference = "light" | "dark" | "system";
+export type Theme = "light" | "dark";
 
 interface ThemeContextValue {
-  preference: ThemePreference;
-  resolvedTheme: "light" | "dark";
-  setPreference: (theme: ThemePreference) => void;
-  cycleTheme: () => void;
+  /** The theme on screen: the student's choice, or the system theme until they choose. */
+  resolvedTheme: Theme;
+  setTheme: (theme: Theme) => void;
+  /** One click, two states: dark ↔ light (no "system" step). Animated where motion is allowed. */
+  toggleTheme: () => void;
 }
 
 const STORAGE_KEY = "advisu-theme";
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-function systemTheme(): "light" | "dark" {
+function systemTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+function storedTheme(): Theme | null {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored === "light" || stored === "dark" ? stored : null;
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "light" || stored === "dark" || stored === "system"
-      ? stored
-      : "system";
-  });
-  const [system, setSystem] = useState<"light" | "dark">(() => systemTheme());
-  const resolvedTheme = preference === "system" ? system : preference;
+  // Until the student picks a theme, the page follows the system; the first click pins a choice.
+  const [chosen, setChosen] = useState<Theme | null>(storedTheme);
+  const [system, setSystem] = useState<Theme>(systemTheme);
+  const resolvedTheme = chosen ?? system;
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!media) return;
     const listener = () => setSystem(media.matches ? "dark" : "light");
-    media.addEventListener("change", listener);
-    return () => media.removeEventListener("change", listener);
+    media.addEventListener?.("change", listener);
+    return () => media.removeEventListener?.("change", listener);
   }, []);
 
-  useEffect(() => {
+  // Layout effect: the attribute must be on <html> by the time a view transition snapshots the
+  // new state (flushSync runs layout effects, not passive ones).
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
     document.documentElement.style.colorScheme = resolvedTheme;
   }, [resolvedTheme]);
 
-  function setPreference(next: ThemePreference) {
-    setPreferenceState(next);
-    localStorage.setItem(STORAGE_KEY, next);
-  }
-
-  const value = useMemo<ThemeContextValue>(
-    () => ({
-      preference,
+  const value = useMemo<ThemeContextValue>(() => {
+    const setTheme = (next: Theme) => {
+      setChosen(next);
+      localStorage.setItem(STORAGE_KEY, next);
+    };
+    return {
       resolvedTheme,
-      setPreference,
-      cycleTheme: () => {
-        const sequence: ThemePreference[] = ["system", "light", "dark"];
-        setPreference(sequence[(sequence.indexOf(preference) + 1) % sequence.length]);
-      },
-    }),
-    [preference, resolvedTheme],
-  );
+      setTheme,
+      toggleTheme: () => runWithTransition("theme", () => setTheme(resolvedTheme === "dark" ? "light" : "dark")),
+    };
+  }, [resolvedTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

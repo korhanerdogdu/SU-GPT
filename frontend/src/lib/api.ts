@@ -57,6 +57,8 @@ export interface AskResponse {
   };
   intent?: string;
   profile_required?: boolean;
+  /** The answer needs the student's course history first (transcript or pasted list). */
+  course_history_required?: boolean;
   curriculum_unavailable?: boolean;
   mode?: RetrievalMode;
   top_k?: number;
@@ -218,14 +220,6 @@ export interface GpaResult {
   gpa_eligible_course_count: number;
   gpa_eligible_su_credits: number;
   courses: { code: string; title: string; grade: string; su_credits?: number | null }[];
-}
-
-export interface UploadResponse {
-  message: string;
-  chunks: number;
-  accepted_files: string[];
-  skipped_files: string[];
-  supported_extensions: string[];
 }
 
 async function parseJsonOrThrow<T>(res: Response): Promise<T> {
@@ -622,23 +616,10 @@ export async function fetchGpa(username: string): Promise<GpaResult> {
   return parseJsonOrThrow<GpaResult>(res);
 }
 
-export async function uploadDocuments(files: File[]): Promise<UploadResponse> {
-  const form = new FormData();
-  for (const f of files) form.append("files", f, f.name);
-  const res = await fetch(`${API_URL}/upload_documents/`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: form,
-  });
-  return parseJsonOrThrow<UploadResponse>(res);
-}
-
 export async function healthCheck(): Promise<{ message: string }> {
   const res = await fetch(`${API_URL}/test`);
   return parseJsonOrThrow(res);
 }
-
-export const SUPPORTED_EXTENSIONS = [".pdf", ".pptx", ".docx", ".md", ".txt"];
 
 export interface ScheduleSectionsResponse {
   term: string;

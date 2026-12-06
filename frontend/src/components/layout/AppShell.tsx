@@ -60,7 +60,6 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
   const { user, signOut } = useAuth();
   const { t } = useLocale();
   const items = NAV.filter((item) => !item.adminOnly || user?.role === "admin");
-  const roleLabel = user?.role === "admin" ? t("common.admin") : t("common.student");
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
@@ -124,7 +123,7 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
           <button
             type="button"
             onClick={signOut}
-            title={user?.username ? `${user.username} · ${roleLabel}` : undefined}
+            title={user?.username || undefined}
             className="group flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-[0.6875rem] font-medium leading-tight text-shell-muted transition-colors duration-fast hover:text-white"
           >
             <span className="grid h-8 w-14 place-items-center rounded-full transition-[background-color,transform] duration-base ease-standard group-hover:bg-white/[0.07] group-active:scale-95">
@@ -158,7 +157,7 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
                   <LanguageToggle />
                   <ThemeToggle />
                 </span>
-                <MobileMenu name={user?.username ?? ""} role={roleLabel} />
+                <MobileMenu name={user?.username ?? ""} />
               </div>
             </div>
           </div>
@@ -219,7 +218,7 @@ export default function AppShell({ title, subtitle, leading, actions, banner, fi
 }
 
 /** Phone-only overflow: account, language, theme and sign-out, so the title keeps its room. */
-function MobileMenu({ name, role }: { name: string; role: string }) {
+function MobileMenu({ name }: { name: string }) {
   const { signOut } = useAuth();
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -258,7 +257,6 @@ function MobileMenu({ name, role }: { name: string; role: string }) {
         >
           <div className="min-w-0 px-2 pb-3 pt-2">
             <span className="block truncate text-sm font-semibold">{name}</span>
-            <span className="block text-caption text-muted-foreground">{role}</span>
           </div>
           <div className="flex items-center gap-2 border-t border-border px-1 pt-2">
             <span className="mr-auto pl-1 text-caption text-muted-foreground">{t("shell.preferences")}</span>
