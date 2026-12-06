@@ -15,17 +15,21 @@ decision log (section 9).
   truncation reduction was not significant (McNemar p = 0.50) and `acceptable` fell by 0.09
   (95% CI -0.25 to +0.07; 0.44 vs 0.56), failing the -0.10 non-inferiority margin; Turkish items
   fell by 0.44. A configuration that fails on dev is not run on test, so Stage A needs no test run.
-* **Prompting (Stage B): BLOCKED** (provider daily token cap; nothing generated). It needs 75 dev
-  generations plus 75 judge calls; on 2026-12-05 the shared gpt-oss-20b allowance freed roughly one
-  call per reset window. `structured_lookup` stays the default; the application template hash is
+* **Prompting (Stage B): stopped, no decision** (provider daily token cap, then halted by the
+  project owner on 2026-12-06 to prioritise MVP work). It needs 75 dev generations plus 75 judge
+  calls; only 10 `P2_few_shot` dev generations were made and none was judged, so no arm can be
+  ranked (an unjudged arm is never counted as a loss or a tie). `structured_lookup` stays the default; the application template hash is
   unchanged. The Stage B arms were corrected to the Stage-A winner's decoding (provider default)
   before any Stage B call, as the protocol requires.
 * **Cascade (Stage C): reported, not recommended.** On dev, 120b fabricated institution facts on
   the same questions where 20b did. The cascade's `acceptable` was 0.48, against 0.56 for
   20b alone.
 * **Confidence gate: no numeric threshold added.** On dev, maximum Youden J selects 0.0, which is
-  the same as the current behaviour. The test check is **BLOCKED** because there are no test
-  generations.
+  the same as the current behaviour, so there is nothing to adopt on test (section 6 gives the
+  descriptive P0 test rates).
+* **P0 test (26 rows, scored once, 2026-12-06):** `acceptable` 0.54 (0.35-0.73), `faithful` 0.58,
+  student-visible acceptable under the v2 gate 0.73 (0.54-0.88), admitted 0.35, language match 0.92,
+  empty 0.08, truncated 0.12; in line with dev (0.56 / 0.68 / 0.72).
 * **Judge (gpt-oss-120b) validated on the preregistered 50 hand-labelled answers:** `faithful`
   kappa 0.75, accuracy 0.88 (0.76-0.94), above the 0.4 bar, so the judge-based primary endpoint is
   usable. The 50th label (a new `P1` answer, labelled blind to the judge) was added on resume.
@@ -271,8 +275,10 @@ The admission score uses only observable signals, never model self-report:
 * otherwise, the minimum claim support (1.0 when the answer makes no checkable claim).
 
 Maximum Youden J on dev selects threshold **0.0**: no threshold beyond the v2 gate improves J.
-Per the rule, **no numeric threshold is set**, and `confidence.assess` stays without one. The test
-confirmation is BLOCKED because there are no test generations. Artifact:
+Per the rule, **no numeric threshold is set**, and `confidence.assess` stays without one. A 0.0
+threshold is the current gate, so the test step cannot change anything; descriptively, on the P0
+test generations (n = 26) the v2 gate admits 0.35 and the student-visible acceptable rate is 0.73
+(judge-based, exploratory). Artifact:
 `outputs/generation_benchmark_202612/confidence_gate_dev.json`.
 
 ## 7. Pipeline after this change
@@ -316,7 +322,7 @@ not change.
 | 3 | Post-hoc fix: per-course credit is not a category minimum | Defect diagnosed on test; fixed afterwards; dev unchanged; flagged as test contamination |
 | 4 | Server-computed documents count as grounding evidence; chat history does not | v2 rejects course codes absent from the evidence, and planner/audit answers cite such codes |
 | 5 | `reasoning_effort` stays at the provider default | Stage A failed on dev (25/25 pairs, NI bound −0.25; truncation p = 0.5); no test run required |
-| 6 | `structured_lookup` stays the default prompt | Stage B BLOCKED (daily token cap) |
+| 6 | `structured_lookup` stays the default prompt | Stage B stopped unjudged (token cap, then owner halt for MVP work) |
 | 10 | Stage B arms use the provider-default decoding | Protocol: "on the Stage-A winner's decoding"; corrected in code before any Stage B call |
 | 7 | No 120b cascade | Stage C: no quality gain, 2.6x p95 latency |
 | 8 | No numeric confidence threshold | Youden J selects 0.0 on dev |

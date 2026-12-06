@@ -438,5 +438,5 @@ has a logged fallback (`docs/pipeline_architecture.md` section 4).
   headroom on 8 GB hosts (one crash under parallel jobs). Serialize heavy jobs; larger models
   (bge-reranker-v2-m3, bge-m3, e5-base dense) need a bigger host.
 - Retrieval v2 and intent v2 test splits have been read; further method selection needs fresh
-  (v3) splits. Generation Stage B and the confidence-threshold test are BLOCKED by the provider
-  daily token cap.
+  (v3) splits. Generation Stage B stopped unjudged (token cap, then halted for MVP work); P0 test
+  generations are scored (acceptable 0.54, visible acceptable 0.73, n = 26).
