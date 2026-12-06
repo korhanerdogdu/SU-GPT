@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import {
   IconClose,
   IconNewChat,
@@ -55,6 +55,7 @@ export default function Sidebar({
   // expanded width between sensible bounds.
   const MIN_W = 232;
   const MAX_W = 480;
+  const [resizing, setResizing] = useState(false);
   const [width, setWidth] = useState<number>(() => {
     const stored = Number(localStorage.getItem("advisu-sidebar-width"));
     return stored >= MIN_W && stored <= MAX_W ? stored : 288;
@@ -75,7 +76,9 @@ export default function Sidebar({
       document.removeEventListener("mouseup", onUp);
       document.body.style.userSelect = "";
       document.body.style.cursor = "";
+      setResizing(false);
     }
+    setResizing(true);
     document.body.style.userSelect = "none";
     document.body.style.cursor = "col-resize";
     document.addEventListener("mousemove", onMove);
@@ -102,25 +105,42 @@ export default function Sidebar({
     setEditing(null);
   }
 
-  // Navigation lives in the AppShell rail; a collapsed history panel simply is not there.
-  if (collapsed && !mobileOpen) return null;
+  // The panel stays mounted so it can slide: on desktop the column's width eases between 0 and
+  // the chosen width while the panel fades and drifts in; on phones it is a drawer that slides
+  // over the chat. A hidden panel is inert, so focus and screen readers skip it.
+  const hidden = collapsed && !mobileOpen;
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // React 18 has no `inert` prop; set the attribute directly.
+    panelRef.current?.toggleAttribute("inert", hidden);
+  }, [hidden]);
 
   return (
     <>
-      {mobileOpen && (
-        <button
-          className="fixed inset-0 z-30 bg-night/50 backdrop-blur-[2px] animate-in fade-in md:hidden"
-          onClick={onCloseMobile}
-          aria-label={t("sidebar.closeMenu")}
-        />
-      )}
+      <button
+        type="button"
+        tabIndex={mobileOpen ? 0 : -1}
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 z-30 bg-night/50 backdrop-blur-[2px] transition-opacity duration-moderate ease-standard md:hidden ${
+          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        onClick={onCloseMobile}
+        aria-label={t("sidebar.closeMenu")}
+      />
+      <div
+        style={{ ["--history-w" as string]: collapsed ? "0px" : `${width}px` }}
+        className={`relative w-0 shrink-0 md:w-[var(--history-w)] md:overflow-hidden ${
+          resizing ? "" : "md:transition-[width] md:duration-moderate md:ease-standard"
+        }`}
+      >
       <aside
         id="chat-history"
         aria-labelledby="chat-history-title"
+        ref={panelRef}
         style={{ width }}
-        className={`fixed inset-y-0 left-0 z-40 flex max-w-[86vw] shrink-0 flex-col border-r border-border bg-card shadow-lg transition-transform duration-moderate ease-standard md:relative md:z-10 md:bg-card/60 md:shadow-none ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex h-full max-w-[86vw] shrink-0 flex-col border-r border-border bg-card shadow-lg transition-[transform,opacity] duration-moderate ease-standard md:absolute md:z-10 md:bg-card/60 md:shadow-none ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        } ${collapsed ? "md:-translate-x-6 md:opacity-0" : "md:translate-x-0 md:opacity-100"}`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between px-4 pt-2">
           <h2 id="chat-history-title" className="font-sans text-body-sm font-semibold text-foreground">
@@ -243,11 +263,12 @@ export default function Sidebar({
           aria-valuemin={MIN_W}
           aria-valuemax={MAX_W}
           title={t("sidebar.resizeTitle")}
-          className="group absolute inset-y-0 -right-3 z-10 hidden w-6 cursor-col-resize items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card md:flex"
+          className="group absolute inset-y-0 right-0 z-10 hidden w-6 cursor-col-resize items-center justify-end focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:flex"
         >
           <div className="h-full w-px bg-transparent transition-colors group-hover:bg-primary/50 group-focus-visible:bg-primary" />
         </div>
       </aside>
+      </div>
 
       <ConfirmDialog
         open={pendingDelete !== null}
