@@ -57,6 +57,8 @@ export interface AskResponse {
   };
   intent?: string;
   profile_required?: boolean;
+  /** The answer needs the student's course history first (transcript or pasted list). */
+  course_history_required?: boolean;
   curriculum_unavailable?: boolean;
   mode?: RetrievalMode;
   top_k?: number;
@@ -218,14 +220,6 @@ export interface GpaResult {
   gpa_eligible_course_count: number;
   gpa_eligible_su_credits: number;
   courses: { code: string; title: string; grade: string; su_credits?: number | null }[];
-}
-
-export interface UploadResponse {
-  message: string;
-  chunks: number;
-  accepted_files: string[];
-  skipped_files: string[];
-  supported_extensions: string[];
 }
 
 async function parseJsonOrThrow<T>(res: Response): Promise<T> {
@@ -622,23 +616,10 @@ export async function fetchGpa(username: string): Promise<GpaResult> {
   return parseJsonOrThrow<GpaResult>(res);
 }
 
-export async function uploadDocuments(files: File[]): Promise<UploadResponse> {
-  const form = new FormData();
-  for (const f of files) form.append("files", f, f.name);
-  const res = await fetch(`${API_URL}/upload_documents/`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: form,
-  });
-  return parseJsonOrThrow<UploadResponse>(res);
-}
-
 export async function healthCheck(): Promise<{ message: string }> {
   const res = await fetch(`${API_URL}/test`);
   return parseJsonOrThrow(res);
 }
-
-export const SUPPORTED_EXTENSIONS = [".pdf", ".pptx", ".docx", ".md", ".txt"];
 
 export interface ScheduleSectionsResponse {
   term: string;
@@ -685,6 +666,17 @@ export async function fetchScheduleCourseSections(
   return parseJsonOrThrow<ScheduleCourseSectionsResponse>(res);
 }
 
+/** A schedule save was based on a stale revision; `current` is the server's saved state. */
+export class ScheduleConflictError extends Error {
+  readonly current: UserScheduleResponse;
+
+  constructor(current: UserScheduleResponse) {
+    super("schedule revision conflict");
+    this.name = "ScheduleConflictError";
+    this.current = current;
+  }
+}
+
 export async function getUserSchedule(username: string): Promise<UserScheduleResponse> {
   const res = await fetch(`${API_URL}/users/${encodeURIComponent(username)}/schedule`, {
     headers: authHeaders(),
@@ -713,6 +705,19 @@ export async function saveUserSchedule(
     headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
   });
+  if (res.status === 409) {
+    // The saved schedule moved on (for example, the chat rebuilt it). The server returns its
+    // current state so the editor can adopt it instead of retrying a stale revision forever.
+    const conflict = (await res.json().catch(() => null)) as {
+      detail?: { current?: { schedule?: unknown; revision?: number; updated_at?: string | null } };
+    } | null;
+    const current = conflict?.detail?.current;
+    throw new ScheduleConflictError({
+      schedule: normaliseScheduleDocument(current?.schedule),
+      revision: current?.revision ?? 0,
+      updatedAt: current?.updated_at ?? null,
+    });
+  }
   const data = await parseJsonOrThrow<{
     schedule?: unknown;
     revision?: number;

@@ -40,7 +40,7 @@ describe("routing", () => {
   it("sends signed-out visitors to the landing page, whose primary action leads to sign-in", async () => {
     renderApp(<App />, { route: "/profile" });
     // Routes are code-split, so the page arrives after its chunk loads.
-    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toHaveTextContent("Mezuniyete ne kaldı?");
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toHaveTextContent("Hangi dersleri alabileceğini kolayca gör");
     const cta = screen.getAllByRole("link", { name: /Hemen başla/ });
     expect(cta.length).toBeGreaterThan(0);
     for (const link of cta) expect(link).toHaveAttribute("href", "/login");
@@ -52,7 +52,7 @@ describe("routing", () => {
       JSON.stringify({ username: "student", role: "student", accessToken: "t", expiresAt: 1000 }),
     );
     renderApp(<App />, { route: "/" });
-    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toHaveTextContent("Mezuniyete ne kaldı?");
+    expect(await screen.findByRole("heading", { level: 1 }, { timeout: 5000 })).toHaveTextContent("Hangi dersleri alabileceğini kolayca gör");
     expect(localStorage.getItem("su-gpt-auth")).toBeNull();
   });
 
@@ -71,30 +71,35 @@ describe("routing", () => {
 describe("landing page", () => {
   it("renders in English when the interface locale is English", () => {
     renderApp(<LandingPage />, { locale: "en" });
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("How far to graduation?");
-    expect(screen.getByText("Built on official sources")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("See which courses you can take, easily");
+    expect(screen.getByRole("link", { name: /Get started/ })).toHaveAttribute("href", "/login");
   });
 
-  it("balances the hero trust items: three equal cells, no orphan", () => {
-    renderApp(<LandingPage />);
-    const item = screen.getByText("Resmî müfredata dayanır").closest("li")!;
-    const list = item.parentElement!;
-    expect(list.children).toHaveLength(3);
-    expect(list.className).toContain("grid-cols-3");
-  });
-
-  it("talks to students, not engineers, and says once that it can be wrong", () => {
+  it("is short: one promise, one action to sign-in, no stats, tours or course-project footer", () => {
     const { container } = renderApp(<LandingPage />);
     const text = container.textContent ?? "";
-    expect(text).not.toMatch(/yapay zek|kodla hesap|deterministik|registry\.jsonl|52\/52|benchmark/i);
-    expect(text).not.toContain("Tahmin değil, hesap.");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Birlikte bakalım.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Hangi dersleri alabileceğini kolayca gör");
+    expect(text).not.toMatch(/11 program|lisans programı|yan dal programı|müfredat yılı|CS 455|dönem projesi/i);
+    expect(text).not.toMatch(/yapay zek|kodla hesap|deterministik|benchmark/i);
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    for (const link of screen.getAllByRole("link", { name: /Hemen başla|Giriş yap/ })) expect(link).toHaveAttribute("href", "/login");
     expect(screen.getAllByText(/adviSU hata yapabilir/)).toHaveLength(1);
+  });
+
+  it("shows a campus photo slot that falls back to the brand panel when the photo is missing", () => {
+    const { container } = renderApp(<LandingPage />);
+    const photo = container.querySelector('img[src="/campus/campus-1.jpg"]')!;
+    expect(photo).not.toBeNull();
+    const slot = photo.closest("[data-photo]")!;
+    expect(slot).toHaveAttribute("data-photo", "fallback");
+    fireEvent.error(photo);
+    expect(container.querySelector('img[src="/campus/campus-1.jpg"]')).toBeNull();
+    expect(slot).toHaveAttribute("data-photo", "fallback");
   });
 
   it("keeps the technical vocabulary out of English copy too", () => {
     const { container } = renderApp(<LandingPage />, { locale: "en" });
-    expect(container.textContent ?? "").not.toMatch(/computed in code|the model|\bAI\b|deterministic|benchmark/i);
+    expect(container.textContent ?? "").not.toMatch(/computed in code|the model|\bAI\b|deterministic|benchmark|term project/i);
     expect(screen.getByText(/adviSU can make mistakes/)).toBeInTheDocument();
   });
 });

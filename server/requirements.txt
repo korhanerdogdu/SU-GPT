@@ -6,7 +6,6 @@ python-multipart
 # LangChain & Ecosystem
 langchain
 langchain-chroma
-langchain-community
 langchain-core
 langchain-classic
 langchain-groq
@@ -28,7 +27,7 @@ redis>=5,<6  # optional shared atomic rate-limit backend; selected explicitly at
 sentence-transformers
 
 # Document Parsing
-PyPDF  # backend for PyPDFLoader via langchain_community
+pypdf  # PDF text extraction (modules/document_loaders.py)
 python-pptx  # PPTX slide extraction (Section 2)
 python-docx  # DOCX paragraph extraction (Section 2)
 beautifulsoup4  # HTML source material extraction
@@ -44,7 +43,7 @@ pydantic
 requests
 pandas
 openpyxl
-scikit-learn
+scikit-learn==1.9.1  # committed intent artifacts (server/models/*.joblib) are pickled with this version
 joblib
 
 # Logging (optional but recommended)

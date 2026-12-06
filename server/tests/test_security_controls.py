@@ -76,6 +76,24 @@ def test_production_startup_fails_when_security_indexes_cannot_be_established(mo
         asyncio.run(main_module.startup_event())
 
 
+def test_production_lifespan_refuses_to_serve_when_startup_checks_fail(monkeypatch):
+    # The startup checks run through the ASGI lifespan (no deprecated on_event hook), so a
+    # failing production check must stop the server before it accepts any request.
+    import main as main_module
+    from fastapi.testclient import TestClient
+
+    async def database_failure():
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(main_module, "APP_ENV", "production")
+    monkeypatch.setattr(main_module, "validate_production_security", lambda: None)
+    monkeypatch.setattr(main_module, "ensure_database", database_failure)
+    assert not main_module.app.router.on_startup
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        with TestClient(main_module.app):
+            pass
+
+
 def test_signed_token_round_trip_and_tamper_rejection():
     token, expires = issue_token("student", "student", now=1000)
     principal = verify_token(token, now=1001)

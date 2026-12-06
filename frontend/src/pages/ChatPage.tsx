@@ -112,13 +112,16 @@ export default function ChatPage() {
     void refreshUsage();
   }, [refreshUsage]);
 
+  /** A question that waited for the course history; asked again once a pasted list is saved. */
+  const awaitingHistory = useRef<string | null>(null);
+
   async function handleSend(text: string) {
     setOnboarding(false);
     const pendingId = makeId();
     setMessages((m) => [
       ...m,
       { id: makeId(), role: "user", content: text },
-      { id: pendingId, role: "assistant", content: "", pending: true, steps: [] },
+      { id: pendingId, role: "assistant", content: "", pending: true, steps: [], askedQuestion: text },
     ]);
     setBusy(true);
     const controller = new AbortController();
@@ -162,11 +165,20 @@ export default function ChatPage() {
                 structuredContent: res.structured_content,
                 exportLinks: res.export_links,
                 intent: res.intent,
+                needsProfile: Boolean(res.profile_required),
+                needsCourseHistory: Boolean(res.course_history_required),
                 pending: false,
               }
             : msg
         )
       );
+      if (res.course_history_required) {
+        awaitingHistory.current = text;
+      } else if (res.intent === "course_history_update" && awaitingHistory.current) {
+        const waiting = awaitingHistory.current;
+        awaitingHistory.current = null;
+        window.setTimeout(() => void handleSend(waiting), 900);
+      }
       const responseSchedule = normaliseScheduleDocument(res.schedule);
       const generatedSchedule =
         (responseSchedule?.items.length ? responseSchedule : null) ??
@@ -422,8 +434,10 @@ export default function ChatPage() {
               <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <ChatMessages
                   messages={messages}
-                  showSources={user?.role === "admin"}
                   onExportAudit={user?.username ? handleExportAudit : undefined}
+                  username={user?.username}
+                  onAskAgain={(question) => void handleSend(question)}
+                  onProfileSaved={() => setProfileReady(true)}
                 />
               </div>
               <ChatInput

@@ -4,7 +4,6 @@ import {
   IconCheck,
   IconChevronDown,
   IconClose,
-  IconFile,
   IconInbox,
   IconPlus,
   IconSave,
@@ -27,17 +26,9 @@ import {
   fetchGpa,
   fetchUserCourses,
   saveUserCourses,
-  SUPPORTED_EXTENSIONS,
-  uploadDocuments,
   uploadTranscript,
   type Course,
 } from "@/lib/api";
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 /** Colour-codes a saved course's status so it reads at a glance, not just by label text. */
 function statusTone(status: string | undefined): "success" | "primary" | "accent" | "neutral" {
@@ -75,9 +66,6 @@ export default function CoursesPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [loadingPool, setLoadingPool] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const [files, setFiles] = useState<File[]>([]);
-  const [uploading, setUploading] = useState(false);
 
   const [gpa, setGpa] = useState<number | null>(null);
   const [transcriptBusy, setTranscriptBusy] = useState(false);
@@ -280,35 +268,6 @@ export default function CoursesPage() {
     if (file) void handleTranscriptFile(file);
   }
 
-  function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files ? Array.from(e.target.files) : [];
-    if (picked.length === 0) return;
-    setFiles((prev) => {
-      const seen = new Set(prev.map((f) => f.name + f.size));
-      return [...prev, ...picked.filter((p) => !seen.has(p.name + p.size))];
-    });
-    e.target.value = "";
-  }
-
-  async function handleUpload() {
-    if (files.length === 0) return;
-    setUploading(true);
-    try {
-      const result = await uploadDocuments(files);
-      toast.success(
-        t("courses.uploaded", { files: result.accepted_files.length, chunks: result.chunks })
-      );
-      if (result.skipped_files.length > 0) {
-        toast.warning(t("courses.skipped", { files: result.skipped_files.join(", ") }));
-      }
-      setFiles([]);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("courses.uploadFailed"));
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return (
     <AppShell title={t("courses.title")}>
       <div className="brand-wash min-h-full">
@@ -480,45 +439,6 @@ export default function CoursesPage() {
                   {dirty ? t("courses.saveCount", { count: selectedIds.size }) : t("common.saved")}
                 </Button>
               </section>
-
-              {user?.role === "admin" && (
-                <section className="surface p-5 sm:p-6">
-                  <SectionHeader icon={IconFile} title={t("courses.documents")} hint="PDF · PPTX · DOCX · MD · TXT" />
-                  <label className="mt-5 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border-strong bg-muted/40 px-4 py-7 text-center text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary-subtle focus-within:border-primary">
-                    <IconUpload className="h-6 w-6 text-primary-emphasis" />
-                    <span className="font-medium text-foreground">{t("courses.browse")}</span>
-                    <input type="file" multiple accept={SUPPORTED_EXTENSIONS.join(",")} className="sr-only" onChange={onPickFiles} />
-                  </label>
-
-                  {files.length > 0 && (
-                    <>
-                      <ul className="mt-3 space-y-2">
-                        {files.map((f, i) => (
-                          <li key={f.name + i} className="flex items-center gap-2.5 rounded-xl border border-border bg-muted/40 px-3 py-2.5">
-                            <IconFile className="h-4 w-4 text-muted-foreground" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm text-foreground">{f.name}</p>
-                              <p className="text-caption text-muted-foreground">{formatSize(f.size)}</p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))}
-                              aria-label={t("courses.removeFile")}
-                              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                            >
-                              <IconClose className="h-4 w-4" />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      <Button onClick={handleUpload} disabled={uploading} variant="outline" className="mt-3 w-full">
-                        {uploading && <IconSpinner className="animate-spin" />}
-                        {uploading ? t("courses.indexing") : t("courses.upload")}
-                      </Button>
-                    </>
-                  )}
-                </section>
-              )}
             </div>
           </div>
         </div>

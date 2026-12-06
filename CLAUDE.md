@@ -91,6 +91,10 @@ The order is load-bearing. In particular:
 - `server/modules/course_planner.py`: stage-, debt-, and prerequisite-aware recommendations
 - `server/modules/schedule_planner.py`: CRN bundles and conflict-free timetable construction
 - `server/modules/major_advisor.py`: deterministic major-selection flow
+- `server/modules/course_finder.py`: category listings (basic science, area/free electives) for the
+  student's program and entry term, optionally narrowed by a stated interest
+- `server/modules/course_paste.py`: parses a course list pasted into the chat; saved through the
+  same transcript path as an upload
 - `server/modules/curriculum_registry.py`: official program/term availability
 - `server/modules/retrieval_policy.py`: intent-to-corpus and profile gates
 
@@ -181,6 +185,9 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 - `frontend/src/components/chat/Onboarding.tsx`: deterministic first-run onboarding in the chat
   (program, entry term, transcript) over existing endpoints; no model call
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
+- `frontend/src/components/chat/InlineActions.tsx`: in-answer program/term picker and transcript
+  upload when the server reports `profile_required` / `course_history_required`; re-asks afterwards
+- `frontend/src/lib/sources.ts`: plain-language source names (wire identifiers stay unchanged)
 - `frontend/src/pages/CoursesPage.tsx`: course history and admin upload
 - `frontend/src/pages/ProfilePage.tsx`: curriculum profile and account (the degree audit is asked in chat)
 - `frontend/src/pages/SchedulePage.tsx`: schedule workspace and export
@@ -332,8 +339,8 @@ Current accepted baseline:
 
 Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
 
-- 652 Python tests passing (2026-12-05)
-- Frontend: 85 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
+- 736 Python tests passing (2026-12-06)
+- Frontend: 105 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
   warning)
 - Flutter: 100 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
 - 52/52 deterministic security v2 cases
@@ -428,8 +435,8 @@ has a logged fallback (`docs/pipeline_architecture.md` section 4).
 
 ## 11. Known technical debt
 
-- FastAPI startup hooks should eventually move to lifespan handlers.
-- Third-party loader and test-client deprecation warnings need dependency migration.
+- `server/requirements.txt` pins scikit-learn to the version the committed intent artifacts were
+  pickled with; upgrading it requires re-serializing them and checking identical predictions.
 - The bounded endpoint security set is not a substitute for an independent penetration test.
 - Live-provider quality and cost claims require the exact preregistered split and configuration.
 - Sign-in has no e-mail ownership verification and no university SSO, no password reset/change,
@@ -438,5 +445,5 @@ has a logged fallback (`docs/pipeline_architecture.md` section 4).
   headroom on 8 GB hosts (one crash under parallel jobs). Serialize heavy jobs; larger models
   (bge-reranker-v2-m3, bge-m3, e5-base dense) need a bigger host.
 - Retrieval v2 and intent v2 test splits have been read; further method selection needs fresh
-  (v3) splits. Generation Stage B and the confidence-threshold test are BLOCKED by the provider
-  daily token cap.
+  (v3) splits. Generation Stage B stopped unjudged (token cap, then halted for MVP work); P0 test
+  generations are scored (acceptable 0.54, visible acceptable 0.73, n = 26).

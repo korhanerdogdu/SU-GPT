@@ -33,12 +33,12 @@
       "strategy": "json_structured"
     }
   },
-  "base_commit": "d66cc73582ebbbbb04a995b1b544aacd092b7e33",
+  "base_commit": "070f6f1aa5ae17273a0fcf93b421a44f1619ffef",
   "dataset": {
     "path": "data/benchmark/generation_eval_v1.jsonl",
     "sha256": "c9f842c0deccaeee4f510ccab5ed6d12ae07793b234fa7882955130b83823f0b"
   },
-  "generated_at": "2026-12-05T15:49:36.839228+00:00",
+  "generated_at": "2026-12-06T08:57:35.065424+00:00",
   "judge": {
     "instructions_sha256": "4ab52e3eaa1708abcb1811455803bbf7221c86f290337bf1aff350c489859130",
     "max_tokens": 2048,
@@ -53,33 +53,34 @@
   "protocol": "docs/generation_preregistration_202612.md",
   "provider_usage": {
     "by_model": {
-      "openai/gpt-oss-120b": 70,
-      "openai/gpt-oss-20b": 78
+      "openai/gpt-oss-120b": 95,
+      "openai/gpt-oss-20b": 150
     },
-    "calls": 148,
-    "errors": 34,
+    "calls": 245,
+    "errors": 74,
     "last_headers": {
       "openai/gpt-oss-120b": {
         "x-ratelimit-limit-requests": "1000",
         "x-ratelimit-limit-tokens": "8000",
-        "x-ratelimit-remaining-requests": "999",
-        "x-ratelimit-remaining-tokens": "6548",
-        "x-ratelimit-reset-requests": "1m26.4s",
-        "x-ratelimit-reset-tokens": "10.89s"
+        "x-ratelimit-remaining-requests": "983",
+        "x-ratelimit-remaining-tokens": "2687",
+        "x-ratelimit-reset-requests": "24m28.8s",
+        "x-ratelimit-reset-tokens": "39.847s"
       },
       "openai/gpt-oss-20b": {
+        "retry-after": "1531",
         "x-ratelimit-limit-requests": "1000",
         "x-ratelimit-limit-tokens": "8000",
         "x-ratelimit-remaining-requests": "999",
-        "x-ratelimit-remaining-tokens": "4513",
+        "x-ratelimit-remaining-tokens": "4298",
         "x-ratelimit-reset-requests": "1m26.4s",
-        "x-ratelimit-reset-tokens": "26.152s"
+        "x-ratelimit-reset-tokens": "27.765s"
       }
     },
-    "rate_limited": 30
+    "rate_limited": 66
   },
-  "rows": 85,
-  "rows_sha256": "be5323b96b59ab27648d9d9f7e6e8cf0b1e44dc88a0d74fb1e7bada359eb4c1a",
+  "rows": 147,
+  "rows_sha256": "cd138b81e459be9ed743ffc870d386c7e41d8b47276695fbb53585c8f95a978d",
   "strategy_directive_sha256": {
     "C1_120b_low": "15a27de0228dc32279acde9e6731d5ceb16a7aa54a4efdf0f28de47323ce9cef",
     "P0_baseline": "15a27de0228dc32279acde9e6731d5ceb16a7aa54a4efdf0f28de47323ce9cef",

@@ -28,8 +28,8 @@ Column legend:
 | Follow-up context | deterministic standalone rewrite | held-out course-id 1.00, language kept 1.00, routing 0.59 vs 0.70 | adopted (mixed result) |
 | Grounding | claim_coverage v2, tau = 0.6 | test catch **14/14**, false refusal **4/10** (legacy 3/14, 6/10) | adopted |
 | Generation decoding | provider-default reasoning effort | low effort fails non-inferiority on dev | low effort rejected |
-| Generation prompting | `structured_lookup` (unchanged) | Stage B not run | BLOCKED (token cap) |
-| Confidence threshold | none beyond the v2 gate | Youden J selects 0.0 on dev | no threshold; test BLOCKED |
+| Generation prompting | `structured_lookup` (unchanged) | Stage B: 10 of 75 dev generations, none judged | stopped (token cap, owner halt) |
+| Confidence threshold | none beyond the v2 gate | Youden J selects 0.0 on dev | no threshold (0.0 = current gate) |
 | Safety / security | content safety + guardrails | v2 52/52, endpoint 12/12 | adopted (unchanged) |
 
 ## 2. Retrieval
@@ -92,15 +92,15 @@ Source: [`generation_benchmark_202612.md`](generation_benchmark_202612.md), prot
 | judge validation (relevance, abstention) | 50 | kappa | 0.47 / 0.49 | prereg | weakest fields |
 | P0 production arm (dev) | 25 | acceptable | 0.56 (0.36 to 0.76) | dev | baseline |
 | Stage A, P1 low reasoning effort (dev) | 25 pairs | acceptable delta / truncation McNemar | -0.09 [-0.25, +0.07] (TR -0.44) / p = 0.50 | prereg, dev | rejected (final; no test needed) |
-| Stage B, few-shot / self-check / JSON schema | - | - | not generated | prereg | BLOCKED (daily token cap) |
+| Stage B, few-shot / self-check / JSON schema | - | - | 10 P2 dev generations, unjudged | prereg | stopped (token cap, owner halt for MVP) |
 | Stage C, 20b to 120b cascade (dev) | 25 | acceptable / p95 | 0.48 vs 0.56 / 4.6 s vs 1.8 s | reported only | not recommended |
 | grounding v2 vs legacy, held-out authored rows | 24 | catch / false refusal | 14/14 (W 0.78 to 1.00) vs 3/14; 4/10 (W 0.17 to 0.69) vs 6/10 | prereg, test x1 | adopted |
 | grounding v2 dev operating curve | 113 | catch / false refusal at tau = 0.6 | 0.973 / 0.079 | dev, in-sample | tau selected |
 | grounding v2 post-hoc fix | 24 | false refusal | 1/10 | exploratory, contaminated | not a held-out estimate |
 | grounding v2 open-ended over-refusal | 24 / 25 | false refusal open-ended / lookup | 0.17 (W 0.07 to 0.36) / 0.00 | exploratory, in-sample | known weakness |
 | student-visible acceptable under the gate | 50 | rate | none 0.54, legacy 0.82, v2 0.84 | exploratory, in-sample | - |
-| confidence numeric threshold | 25 | Youden J optimum | 0.0 (no threshold) | prereg, dev | no threshold; test BLOCKED (no test generations) |
-| P0 test generations | 26 | - | not started | prereg | BLOCKED (daily token cap) |
+| confidence numeric threshold | 25 | Youden J optimum | 0.0 (no threshold) | prereg, dev | no threshold; test admits 0.35, visible acceptable 0.73 (n 26) |
+| P0 test generations | 26 | acceptable / faithful / visible acceptable | 0.54 (0.35-0.73) / 0.58 / 0.73 | prereg, test once | reported |
 
 ## 5. Safety, security and language (CLAUDE.md baselines, unchanged this cycle)
 
@@ -202,8 +202,9 @@ These practices are shared by the December studies; deviations are listed per re
   rows), and v2 false refusal jumped from 7.9% (dev) to 40% (test).
 - **Same-family judge.** The judge (gpt-oss-120b) shares a family with the generator; it misses
   plausible fabricated course content and misreads abstentions.
-- **Blocked steps.** Generation Stage B, the confidence-threshold test, P0 test generations and the
-  LLM intent reference did not run (free-tier daily token cap shared with other agents).
+- **Stopped steps.** Generation Stage B (10 of 75 dev generations, unjudged) and the LLM intent
+  reference did not finish (free-tier daily token cap; Stage B then halted by the owner for MVP
+  work). P0 test generations completed on 2026-12-06.
 - **Dev-driven code before test.** The source-aware boost and the reranker gate were designed from
   dev slices (declared before test). The real-phrasing effect is unmeasured.
 - **Contended laptop latency.** All latency is one 8 GB M2 shared with other work and swap in use;

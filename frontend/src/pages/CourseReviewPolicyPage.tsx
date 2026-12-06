@@ -4,7 +4,7 @@ import LanguageToggle from "@/components/LanguageToggle";
 import ThemeToggle from "@/components/ThemeToggle";
 import HelpButton from "@/components/HelpButton";
 import Logo from "@/components/brand/Logo";
-import { IconArrowLeft, IconCheck, IconInfo, IconLock } from "@/components/icons";
+import { IconArrowLeft } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import type { TranslationKey } from "@/localization/resources";
@@ -105,7 +105,7 @@ export default function CourseReviewPolicyPage() {
     }
   }
 
-  const points = [1, 2, 3, 4, 5, 6].map((number) =>
+  const points = [1, 2, 3, 4, 5, 6, 7].map((number) =>
     t(`policy.point${number}` as TranslationKey)
   );
   return (
@@ -116,7 +116,7 @@ export default function CourseReviewPolicyPage() {
             <Logo markClassName="h-9 w-9" wordClassName="text-[1.35rem]" interactive />
           </Link>
           <span className="util-capsule">
-            <HelpButton />
+            {isAuthenticated && <HelpButton />}
             <LanguageToggle />
             <ThemeToggle />
           </span>
@@ -124,41 +124,25 @@ export default function CourseReviewPolicyPage() {
       </header>
       <main className="relative">
         <div aria-hidden="true" className="brand-wash pointer-events-none absolute inset-0" />
-        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-x-0 top-0 h-80 opacity-50 [mask-image:linear-gradient(180deg,#000,transparent)]" />
         <div className="relative mx-auto max-w-prose px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
-          <div className="animate-rise-in">
-            <h1 className="text-[2.25rem] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-display-md">{t("policy.title")}</h1>
-            <p className="mt-5 text-body-lg text-muted-foreground">{t("policy.body")}</p>
-          </div>
-      <article id="privacy" className="surface mt-10 p-6 text-[0.95rem] leading-relaxed sm:p-8">
+          <h1 className="text-[2rem] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-display-sm">{t("policy.title")}</h1>
+          {!loading && !loadError && !policy?.enabled && (
+            <p className="mt-3 text-body text-muted-foreground">{t("policy.status")}</p>
+          )}
+      <article id="privacy" className="surface mt-8 p-6 text-[0.95rem] leading-relaxed sm:p-8">
         {loading && <p role="status" className="text-muted-foreground">{t("common.loading")}</p>}
-        {loadError && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-destructive-emphasis">{t("review.loadError")}</p>}
-        {!loading && !loadError && !policy?.enabled && (
-          <p className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-subtle px-4 py-3 font-medium text-accent-emphasis">
-            <IconInfo className="h-5 w-5 shrink-0" />
-            {t("policy.status")}
-          </p>
-        )}
-        <h2 className="mt-6 flex items-center gap-2.5 text-title-lg">
-          <span className="icon-chip h-9 w-9"><IconLock className="h-[18px] w-[18px]" /></span>
-          {t("policy.rulesTitle")}
-        </h2>
-        <ul className="mt-5 space-y-3.5">
+        {loadError && <p role="alert" className="text-destructive-emphasis">{t("review.loadError")}</p>}
+        <p className={loading || loadError ? "mt-4" : undefined}>{t("policy.intro")}</p>
+        <ul className="mt-4 list-disc space-y-2.5 pl-5 marker:text-muted-foreground">
           {points.map((point) => (
-            <li key={point} className="flex gap-3">
-              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-secondary-subtle text-secondary-emphasis">
-                <IconCheck className="h-3 w-3" strokeWidth={2.5} />
-              </span>
-              <span>{point}</span>
-            </li>
+            <li key={point} className="pl-1">{point}</li>
           ))}
         </ul>
 
         {policy?.enabled && (
           <section className="mt-10 border-t border-border pt-8" aria-labelledby="review-form-title">
             <h2 id="review-form-title" className="text-title-lg text-foreground">{t("review.title")}</h2>
-            <p className="mt-3 rounded-xl bg-primary-subtle p-4 text-primary-emphasis">{t("review.courseOnly")}</p>
-            <a href="#privacy" className="mt-2 inline-block text-sm text-primary-emphasis underline">{t("review.privacyLink")}</a>
+            <p className="mt-2 text-body-sm text-muted-foreground">{t("review.courseOnly")}</p>
             {!isAuthenticated ? (
               <p className="mt-5"><Link to="/login" className="text-primary-emphasis underline">{t("review.signIn")}</Link></p>
             ) : (

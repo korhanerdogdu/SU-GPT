@@ -48,7 +48,7 @@ def test_course_review_form_is_feature_gated_accessible_and_fully_localized():
     assert '<fieldset key={dimension}' in page
     assert 'type="radio"' in page and 'type="checkbox"' in page
     assert 'aria-label={t("review.scoreLabel"' in page
-    assert "review.courseOnly" in page and "review.privacyLink" in page
+    assert "review.courseOnly" in page
     assert "aggregate.available" in page and "review.aggregateSuppressed" in page
     assert "deleteMyCourseReview" in page
     assert 'consent_version: "course-review-v1"' in page
