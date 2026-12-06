@@ -172,3 +172,27 @@ def detect_language(text: str) -> ResponseLanguage:
     """Compatibility entry point matching the existing ``modules.llm`` return contract."""
 
     return analyze_language(text).response_language
+
+
+def has_language_signal(text: str) -> bool:
+    """False for messages that carry no language evidence at all ("NLP", "CS 201", "3.2").
+
+    Such a message is a reply inside an ongoing conversation; its answer language must follow the
+    conversation rather than the English default for empty evidence.
+    """
+
+    analysis = analyze_language(text)
+    return bool(analysis.turkish_score or analysis.english_score)
+
+
+def detect_language_in_context(text: str, previous_messages: list[str]) -> ResponseLanguage:
+    """``detect_language``, except that a signal-free message inherits the language of the
+    student's most recent message that had one (newest first in ``previous_messages`` order is
+    not assumed: the list is scanned from its end)."""
+
+    if has_language_signal(text):
+        return detect_language(text)
+    for previous in reversed(previous_messages):
+        if previous and has_language_signal(previous):
+            return detect_language(previous)
+    return detect_language(text)

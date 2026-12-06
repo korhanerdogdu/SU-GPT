@@ -29,6 +29,15 @@ _EN = {
     "recommendation.ask_interest": (
         "Which area interests you? For example: NLP, Web, Data, Systems, AI, or Security."
     ),
+    "chat.needs_course_history": (
+        "To work this out I need to know which courses you've taken, and your course history is "
+        "empty for now. You can upload your transcript (PDF) below, or paste the courses you've "
+        "taken with their grades right here in the chat, for example: CS 201 A, MATH 101 B+."
+    ),
+    "recommendation.invite_interest": (
+        "If you tell me which area interests you (for example AI, NLP, web, data science or "
+        "security), I can narrow these suggestions down for you."
+    ),
     "recommendation.profile_required": (
         "To recommend a safe current-term plan, I first need your academic profile: major and "
         "curriculum term. Add those details in your profile, then ask again."
@@ -38,8 +47,8 @@ _EN = {
         "your program or entry term I can look again, and your academic advisor can confirm it."
     ),
     "confidence.profile_required": (
-        "To answer this reliably I need your program and entry term. Add them on your profile, "
-        "then ask again."
+        "To answer this reliably I need your program and entry term. Once you pick them, I'll "
+        "answer right away."
     ),
     "confidence.curriculum_unavailable": (
         "I don't have the official curriculum for your program and entry term, so I can't "
@@ -124,6 +133,15 @@ _TR = {
     "recommendation.ask_interest": (
         "Hangi alana ilgilisin? Örneğin: NLP, Web, Data, Systems, AI veya Security."
     ),
+    "chat.needs_course_history": (
+        "Bunu hesaplayabilmem için hangi dersleri aldığını bilmem gerekiyor; ders geçmişin şu an "
+        "boş görünüyor. Transkriptini (PDF) aşağıdan yükleyebilir ya da aldığın dersleri notlarıyla "
+        "birlikte buraya yapıştırabilirsin, örneğin: CS 201 A, MATH 101 B+."
+    ),
+    "recommendation.invite_interest": (
+        "Hangi alanla ilgilendiğini söylersen (ör. yapay zekâ, NLP, web, veri bilimi ya da "
+        "güvenlik) önerilerimi buna göre daraltabilirim."
+    ),
     "recommendation.profile_required": (
         "Güvenli bir güncel dönem planı önerebilmem için önce akademik profilindeki bölüm ve "
         "müfredat dönemi bilgilerini tamamla; ardından yeniden sor."
@@ -133,8 +151,8 @@ _TR = {
         "dönemini yazarsan tekrar bakabilirim; akademik danışmanın da bunu doğrulayabilir."
     ),
     "confidence.profile_required": (
-        "Bunu güvenle yanıtlamam için programını ve giriş dönemini bilmem gerekiyor. "
-        "Profiline ekleyip tekrar sorabilirsin."
+        "Bunu doğru yanıtlayabilmem için programını ve giriş dönemini bilmem gerekiyor. "
+        "Seçtiğin anda soruna dönüyorum."
     ),
     "confidence.curriculum_unavailable": (
         "Programının ve giriş döneminin resmî müfredatı bende yok, bu yüzden bunu güvenle "

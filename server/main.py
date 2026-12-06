@@ -45,7 +45,7 @@ from modules.guardrails import (
     validate_output,
 )
 from modules import content_safety, intents
-from modules.language import analyze_language
+from modules.language import analyze_language, detect_language_in_context, has_language_signal
 from modules.resource_controls import (
     CONVERSATION_CREATIONS_PER_MINUTE,
     COURSE_REVIEW_REQUESTS_PER_MINUTE,
@@ -120,8 +120,11 @@ from modules.mongodb import (
     course_reviews as course_review_collection,
 )
 from modules import transcript_parser
+from modules import course_paste
+from modules import course_finder
 from modules import gpa_planner
 from modules.course_commands import parse_course_history_command
+from modules.course_commands import extract_course_codes as course_commands_extract_codes
 from modules.profile_commands import parse_academic_profile_command, resolve_profile_update
 from modules.export_utils import audit_rows, course_rows, rows_to_csv, rows_to_xlsx
 from modules.response_formatter import (
@@ -985,6 +988,50 @@ _ADVICE_TAKING_RE = re.compile(
 )
 
 
+def _needs_course_history_payload(intent: str, language: str) -> dict:
+    """Graduation and GPA arithmetic over an empty course history is a column of zeros that tells
+    the student nothing. Ask for the history instead; the chat shows a transcript upload card
+    (``structured_content.kind == "needs_course_history"``) and accepts a pasted course list."""
+    message = localized_message("chat.needs_course_history", language)
+    return {
+        "response": message,
+        "summary": "",
+        "structured_content": {"kind": "needs_course_history", "tables": []},
+        "sources": [],
+        "source_chunk_ids": [],
+        "intent": intent,
+        "course_history_required": True,
+        "confidence": _confidence_public("profile_required"),
+    }
+
+
+def _pasted_courses_answer(applied: dict, pasted, *, language: str) -> tuple[str, str]:
+    saved = applied.get("matched") or []
+    unmatched = applied.get("unmatched") or []
+    graded = sum(1 for course in pasted.courses if course.grade and course.course_code in saved)
+    if language == "en":
+        body = f"I saved the {len(saved)} courses you pasted to your course history"
+        body += f" ({graded} with grades)." if graded else "."
+        if unmatched:
+            body += (
+                f" I couldn't find these in the course catalogue, so I left them out: "
+                f"{', '.join(unmatched)}. You can check them on the Courses page."
+            )
+        body += " You can now ask about your graduation status or your GPA."
+        summary = body.split(". ")[0] + "."
+    else:
+        body = f"Yapıştırdığın {len(saved)} dersi ders geçmişine kaydettim"
+        body += f" ({graded} tanesi notuyla)." if graded else "."
+        if unmatched:
+            body += (
+                f" Şu dersleri katalogda bulamadığım için eklemedim: {', '.join(unmatched)}. "
+                "Dersler sayfasından kontrol edebilirsin."
+            )
+        body += " Artık mezuniyet durumunu ya da not ortalamanı sorabilirsin."
+        summary = body.split(". ")[0] + "."
+    return body, summary
+
+
 def _course_history_command(question: str):
     """parse_course_history_command, minus phrasings measured to be questions, not commands."""
     text = question or ""
@@ -1279,6 +1326,15 @@ def _resolve_intent(
         return previous_intent
     if previous_intent == intents.WEEKLY_SCHEDULE and _is_interest_schedule_followup(question, working_context):
         return intents.WEEKLY_SCHEDULE
+    # A bare interest area ("NLP", "yapay zeka", "web") is, in an advising chat, the answer to
+    # "which area interests you?" -- never small talk. The classifier sees two or three letters
+    # with no context and may call it out of scope.
+    if _is_short_interest_area(question):
+        return intents.COURSE_RECOMMENDATION
+    # "Which basic-science / area-elective courses can I take?" is a course listing, not an audit
+    # number and not small talk; the category finder answers it deterministically.
+    if course_finder.is_category_listing_question(question) and course_finder.detect_category(question):
+        return intents.COURSE_RECOMMENDATION
     if classifier_confident and detected_intent:
         # Product-contract phrasings (the starter chips) keep their fixed meaning first.
         if CURRENT_TERM_SCHEDULE_RE.search(question or ""):
@@ -2842,6 +2898,17 @@ async def ask_question(
         # otherwise a bearer-less caller could append to or later claim a guessed session ID.
         session_id = None
 
+    # A reply with no language evidence ("NLP", "CS 201") continues the conversation's language
+    # instead of falling back to English.
+    if username and session_id and not has_language_signal(original_question):
+        try:
+            previous = await conversation_memory.recent_turns(session_id, username=username, limit=4)
+        except RuntimeError:
+            previous = []
+        language = detect_language_in_context(
+            original_question, [str(turn.get("user") or "") for turn in previous]
+        )
+
     # Safety and prompt-injection checks run before quota admission and before any provider
     # reservation. A blocked unsafe request must not become an unrelated HTTP 429 just because the
     # user's model-backed quota is exhausted; it also must not spend provider budget.
@@ -2951,6 +3018,47 @@ async def ask_question(
                     "intent": "academic_profile_update",
                     "profile_updated": True,
                 })
+
+        # A course list pasted into the chat (copied from the transcript or typed as "CS 201 A,
+        # MATH 101 B+") is saved like a transcript upload: completed, with the grades given.
+        pasted_courses = course_paste.parse_pasted_courses(original_question) if username else None
+        if pasted_courses and pasted_courses.courses:
+            applied = await apply_transcript_courses(
+                username,
+                [dataclasses.replace(course, grade=course.grade or None) for course in pasted_courses.courses],
+            )
+            # The pasted rows are catalogue data (English titles), not the student's words: the
+            # reply follows any framing text, else the conversation's language.
+            framing = "\n".join(
+                line for line in original_question.splitlines()
+                if not course_commands_extract_codes(line)
+            )
+            try:
+                earlier = await conversation_memory.recent_turns(session_id, username=username, limit=4)
+            except RuntimeError:
+                earlier = []
+            paste_language = detect_language_in_context(
+                framing, [str(turn.get("user") or "") for turn in earlier]
+            ) if (framing.strip() or earlier) else language
+            answer, summary = _pasted_courses_answer(applied, pasted_courses, language=paste_language)
+            await conversation_memory.append_turn(
+                session_id,
+                username=username,
+                question=f"[{len(pasted_courses.courses)} pasted courses]",
+                answer=answer,
+                intent="course_history_update",
+                working_context_updates={"active_topic": "course_history"},
+            )
+            return _stamp({
+                "response": answer,
+                "summary": summary,
+                "sources": [],
+                "source_chunk_ids": [],
+                "intent": "course_history_update",
+                "profile_updated": True,
+                "course_history": {"courses": applied.get("courses") or []},
+                "confidence": _confidence_public("verified"),
+            })
 
         # Explicit course-history statements are deterministic commands, not LLM guesses.
         # They update only the mentioned courses and preserve the rest of the profile.
@@ -3436,6 +3544,74 @@ async def ask_question(
             intent = intents.WEEKLY_SCHEDULE
         graduation_intent = intent == intents.GRADUATION_STATUS
         recommendation_intent = intent == intents.COURSE_RECOMMENDATION
+
+        # "Which basic-science / area-elective courses can I take?" lists the official pool for the
+        # student's program and entry term, minus completed courses, prerequisite-checked and
+        # ranked by what is offered this term. A bare interest reply right after such a list
+        # ("NLP") narrows the same category instead of starting a generic recommendation.
+        listing_category = (
+            course_finder.detect_category(original_question)
+            if course_finder.is_category_listing_question(original_question)
+            else None
+        )
+        if (
+            listing_category is None
+            and _is_short_interest_area(question)
+            and wc.get("active_topic") == "category_courses"
+            and wc.get("last_category") in course_finder.CATEGORIES
+        ):
+            listing_category = str(wc["last_category"])
+        if listing_category and not schedule_intent:
+            if not (username and program and profile.get("curriculum_term")):
+                return _stamp({
+                    "response": _confidence_abstention_message("profile_required", language),
+                    "sources": [], "source_chunk_ids": [], "intent": intents.COURSE_RECOMMENDATION,
+                    "profile_required": True,
+                    "confidence": _confidence_public("profile_required"),
+                })
+            completed = await get_completed_course_codes(username)
+            category_interest_keys = _extract_interest_keys(question)
+            category_result = course_finder.find_category_courses(
+                program,
+                profile["curriculum_term"],
+                listing_category,
+                completed,
+                interest_codes=_interest_codes_for_keys(category_interest_keys),
+                academic_year=profile.get("academic_year"),
+            )
+            if category_result.status == "ok":
+                body, summary, _category_table = course_finder.render_category_courses(
+                    category_result,
+                    language=language,
+                    interest_label=_interest_display_label(category_interest_keys),
+                )
+                await conversation_memory.append_turn(
+                    session_id, username=username, question=original_question, answer=body,
+                    intent=intents.COURSE_RECOMMENDATION, term_code=profile.get("curriculum_term"),
+                    working_context_updates={
+                        "active_topic": "category_courses",
+                        "last_category": listing_category,
+                        **({"last_interest_keys": category_interest_keys} if category_interest_keys else {}),
+                    },
+                )
+                # The list already opens with what is left; a closing recap would repeat it.
+                del summary
+                return _stamp({
+                    "response": body,
+                    "summary": "",
+                    "structured_content": {"kind": "category_courses", "tables": []},
+                    "sources": course_finder.category_sources(program, profile["curriculum_term"]),
+                    "source_chunk_ids": [],
+                    "intent": intents.COURSE_RECOMMENDATION,
+                    "confidence": _confidence_public("verified"),
+                })
+            if category_result.status == "unavailable":
+                return _stamp({
+                    "response": _confidence_abstention_message("curriculum_unavailable", language),
+                    "sources": [], "source_chunk_ids": [], "intent": intents.COURSE_RECOMMENDATION,
+                    "curriculum_unavailable": True,
+                    "confidence": _confidence_public("curriculum_unavailable"),
+                })
         if (
             recommendation_intent
             and not classifier_confident
@@ -3454,17 +3630,9 @@ async def ask_question(
                 "intent": intents.OTHER,
                 "confidence": _confidence_public("safe_abstention"),
             })
-        if (
-            recommendation_intent
-            and not _has_interest_area(question)
-            and not UNTIL_GRAD_RECOMMENDATION_RE.search(question or "")
-        ):
-            return _stamp({
-                "response": localized_message("recommendation.ask_interest", language),
-                "sources": [],
-                "source_chunk_ids": [],
-                "intent": intent,
-            })
+        # A recommendation without a stated interest is answered in general first (see the
+        # planner branch below); the interest question comes at the end as an invitation, never
+        # as a gate that withholds the answer.
         if recommendation_intent and not (
             username and program and profile.get("curriculum_term")
         ):
@@ -3583,6 +3751,8 @@ async def ask_question(
                 interest_label=interest_display_label,
                 until_graduation=until_graduation_mode,
             )
+            if not interest_keys and not until_graduation_mode:
+                body = f"{body}\n\n{localized_message('recommendation.invite_interest', language)}"
             rec_result = _stamp({
                 "response": body,
                 "summary": summary,
@@ -4040,6 +4210,8 @@ async def ask_question(
         # parseable scenario falls back to the planner's default what-if scenarios.
         if (gpa_planner.is_gpa_projection_query(original_question) or intent == intents.GPA_PROJECTION) and username:
             gpa_data = await compute_gpa(username)
+            if not gpa_data["courses"]:
+                return _stamp(_needs_course_history_payload(intents.GPA_PROJECTION, language))
             gpa_courses_by_code = {c["code"]: c for c in gpa_data["courses"]}
             current_points = sum(
                 transcript_parser.GRADE_POINTS[c["grade"]] * (c.get("su_credits") or 0)
@@ -4093,6 +4265,8 @@ async def ask_question(
         # context stable and prevents implementation narration from leaking into the answer.
         if (graduation_intent or graduation_plan_intent) and program and profile.get("curriculum_term"):
             completed = await get_completed_course_codes(username) if username else []
+            if username and not completed and not graduation_plan_intent:
+                return _stamp(_needs_course_history_payload(intent, language))
             audit_result = degree_audit.audit(program, profile["curriculum_term"], completed)
             if audit_result.get("reliability") == "unavailable":
                 return _stamp({
