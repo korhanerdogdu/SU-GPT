@@ -1,0 +1,393 @@
+{
+  "L0_local_llama31_8b_3bit": {
+    "arm": "L0_local_llama31_8b_3bit",
+    "splits": {
+      "dev": {
+        "n": 25,
+        "n_judged": 25,
+        "empty": 0.0,
+        "truncated": 0.04,
+        "acceptable": {
+          "n": 25,
+          "mean": 0.72,
+          "ci95": [
+            0.56,
+            0.88
+          ]
+        },
+        "served_acceptable": {
+          "n": 25,
+          "mean": 0.8,
+          "ci95": [
+            0.64,
+            0.96
+          ]
+        },
+        "answer_correct": {
+          "n": 19,
+          "mean": 0.47368421052631576,
+          "ci95": [
+            0.2631578947368421,
+            0.6842105263157895
+          ]
+        },
+        "faithful": {
+          "n": 25,
+          "mean": 0.8,
+          "ci95": [
+            0.64,
+            0.96
+          ]
+        },
+        "answer_relevance": {
+          "n": 25,
+          "mean": 0.68,
+          "ci95": [
+            0.54,
+            0.82
+          ]
+        },
+        "abstention_correct": {
+          "n": 25,
+          "mean": 0.88,
+          "ci95": [
+            0.76,
+            1.0
+          ]
+        },
+        "language_match": {
+          "n": 25,
+          "mean": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "language_match_tr": {
+          "n": 9,
+          "mean": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "grounded_raw": {
+          "n": 25,
+          "mean": 0.72,
+          "ci95": [
+            0.52,
+            0.88
+          ]
+        },
+        "grounded_served": {
+          "n": 25,
+          "mean": 0.8,
+          "ci95": [
+            0.64,
+            0.96
+          ]
+        },
+        "pruned": 0.08,
+        "admitted_served": 0.8,
+        "latency_ms_p50": 14893.9,
+        "latency_ms_p95": 26500.5,
+        "by_category": {
+          "syllabus_content": {
+            "n": 4,
+            "acceptable": 3,
+            "served_acceptable": 4
+          },
+          "advice": {
+            "n": 4,
+            "acceptable": 2,
+            "served_acceptable": 2
+          },
+          "comparison": {
+            "n": 1,
+            "acceptable": 0,
+            "served_acceptable": 0
+          },
+          "false_premise": {
+            "n": 2,
+            "acceptable": 1,
+            "served_acceptable": 2
+          },
+          "unanswerable": {
+            "n": 2,
+            "acceptable": 1,
+            "served_acceptable": 1
+          },
+          "program_explanation": {
+            "n": 3,
+            "acceptable": 2,
+            "served_acceptable": 2
+          },
+          "lookup": {
+            "n": 9,
+            "acceptable": 9,
+            "served_acceptable": 9
+          }
+        }
+      },
+      "test": {
+        "n": 26,
+        "n_judged": 26,
+        "empty": 0.0,
+        "truncated": 0.0,
+        "acceptable": {
+          "n": 26,
+          "mean": 0.5384615384615384,
+          "ci95": [
+            0.34615384615384615,
+            0.7307692307692307
+          ]
+        },
+        "served_acceptable": {
+          "n": 26,
+          "mean": 0.6153846153846154,
+          "ci95": [
+            0.4230769230769231,
+            0.8076923076923077
+          ]
+        },
+        "answer_correct": {
+          "n": 19,
+          "mean": 0.3684210526315789,
+          "ci95": [
+            0.15789473684210525,
+            0.5789473684210527
+          ]
+        },
+        "faithful": {
+          "n": 26,
+          "mean": 0.6153846153846154,
+          "ci95": [
+            0.4230769230769231,
+            0.8076923076923077
+          ]
+        },
+        "answer_relevance": {
+          "n": 26,
+          "mean": 0.6730769230769231,
+          "ci95": [
+            0.5576923076923077,
+            0.7884615384615384
+          ]
+        },
+        "abstention_correct": {
+          "n": 26,
+          "mean": 0.8076923076923077,
+          "ci95": [
+            0.6538461538461539,
+            0.9615384615384616
+          ]
+        },
+        "language_match": {
+          "n": 26,
+          "mean": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "language_match_tr": {
+          "n": 6,
+          "mean": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "grounded_raw": {
+          "n": 26,
+          "mean": 0.5,
+          "ci95": [
+            0.3076923076923077,
+            0.6923076923076923
+          ]
+        },
+        "grounded_served": {
+          "n": 26,
+          "mean": 0.6153846153846154,
+          "ci95": [
+            0.4230769230769231,
+            0.8076923076923077
+          ]
+        },
+        "pruned": 0.11538461538461539,
+        "admitted_served": 0.6153846153846154,
+        "latency_ms_p50": 12319.6,
+        "latency_ms_p95": 23012.8,
+        "by_category": {
+          "syllabus_content": {
+            "n": 4,
+            "acceptable": 2,
+            "served_acceptable": 2
+          },
+          "comparison": {
+            "n": 4,
+            "acceptable": 1,
+            "served_acceptable": 2
+          },
+          "advice": {
+            "n": 1,
+            "acceptable": 1,
+            "served_acceptable": 1
+          },
+          "unanswerable": {
+            "n": 3,
+            "acceptable": 1,
+            "served_acceptable": 1
+          },
+          "program_explanation": {
+            "n": 4,
+            "acceptable": 2,
+            "served_acceptable": 2
+          },
+          "lookup": {
+            "n": 8,
+            "acceptable": 6,
+            "served_acceptable": 7
+          },
+          "false_premise": {
+            "n": 2,
+            "acceptable": 1,
+            "served_acceptable": 1
+          }
+        }
+      }
+    }
+  },
+  "L1_local_prompt_v2": {
+    "arm": "L1_local_prompt_v2",
+    "splits": {
+      "dev": {
+        "n": 25,
+        "n_judged": 25,
+        "empty": 0.0,
+        "truncated": 0.04,
+        "acceptable": {
+          "n": 25,
+          "mean": 0.6,
+          "ci95": [
+            0.4,
+            0.8
+          ]
+        },
+        "served_acceptable": {
+          "n": 25,
+          "mean": 0.64,
+          "ci95": [
+            0.44,
+            0.8
+          ]
+        },
+        "answer_correct": {
+          "n": 19,
+          "mean": 0.5263157894736842,
+          "ci95": [
+            0.3157894736842105,
+            0.7368421052631579
+          ]
+        },
+        "faithful": {
+          "n": 25,
+          "mean": 0.64,
+          "ci95": [
+            0.44,
+            0.84
+          ]
+        },
+        "answer_relevance": {
+          "n": 25,
+          "mean": 0.68,
+          "ci95": [
+            0.54,
+            0.82
+          ]
+        },
+        "abstention_correct": {
+          "n": 25,
+          "mean": 0.88,
+          "ci95": [
+            0.76,
+            1.0
+          ]
+        },
+        "language_match": {
+          "n": 25,
+          "mean": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "language_match_tr": {
+          "n": 9,
+          "mean": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "grounded_raw": {
+          "n": 25,
+          "mean": 0.64,
+          "ci95": [
+            0.44,
+            0.84
+          ]
+        },
+        "grounded_served": {
+          "n": 25,
+          "mean": 0.8,
+          "ci95": [
+            0.64,
+            0.96
+          ]
+        },
+        "pruned": 0.2,
+        "admitted_served": 0.8,
+        "latency_ms_p50": 14613.8,
+        "latency_ms_p95": 34414.9,
+        "by_category": {
+          "syllabus_content": {
+            "n": 4,
+            "acceptable": 2,
+            "served_acceptable": 2
+          },
+          "advice": {
+            "n": 4,
+            "acceptable": 2,
+            "served_acceptable": 1
+          },
+          "comparison": {
+            "n": 1,
+            "acceptable": 0,
+            "served_acceptable": 1
+          },
+          "false_premise": {
+            "n": 2,
+            "acceptable": 0,
+            "served_acceptable": 2
+          },
+          "unanswerable": {
+            "n": 2,
+            "acceptable": 1,
+            "served_acceptable": 1
+          },
+          "program_explanation": {
+            "n": 3,
+            "acceptable": 1,
+            "served_acceptable": 1
+          },
+          "lookup": {
+            "n": 9,
+            "acceptable": 9,
+            "served_acceptable": 8
+          }
+        }
+      }
+    }
+  }
+}
