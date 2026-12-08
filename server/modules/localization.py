@@ -18,6 +18,24 @@ _EN = {
     "auth.password_matches_email": "Your password can't be the same as your e-mail address.",
     "auth.unavailable": "Sign-in is temporarily unavailable. Please try again shortly.",
     "errors.internal": "I couldn't answer that just now. Could you ask again in a moment?",
+    "answer.pruned_note": "I left out a few details I couldn't confirm in the official sources.",
+    "errors.unknown_model": "That choice isn't available here. Pick another one from the menu.",
+    "errors.local_model_busy": (
+        "The assistant on this computer is answering another question or is short on free "
+        "memory. Try again in a moment."
+    ),
+    "errors.local_model_timeout": (
+        "The assistant on this computer took too long to answer. Try again, or ask a shorter "
+        "question."
+    ),
+    "errors.local_model_context": (
+        "This question needs more text than the assistant on this computer can read at once. "
+        "Try asking about one course or one topic at a time."
+    ),
+    "errors.local_model_unavailable": (
+        "I couldn't reach the assistant on this computer. It may still be starting; try again "
+        "in a moment."
+    ),
     "errors.rate_limited": (
         "I'm very busy right now. Could you ask again in a few minutes? Your profile and "
         "course history are just as you left them."
@@ -122,6 +140,24 @@ _TR = {
     "auth.password_matches_email": "Şifren e-posta adresinle aynı olamaz.",
     "auth.unavailable": "Giriş şu an geçici olarak kullanılamıyor. Birazdan tekrar dene.",
     "errors.internal": "Bu soruyu şu an yanıtlayamadım. Birazdan tekrar sorar mısın?",
+    "answer.pruned_note": "Resmî kaynaklarda doğrulayamadığım birkaç ayrıntıyı yanıta eklemedim.",
+    "errors.unknown_model": "Bu seçenek burada kullanılamıyor. Menüden başka birini seçebilirsin.",
+    "errors.local_model_busy": (
+        "Bu bilgisayardaki asistan şu an başka bir soruyu yanıtlıyor ya da boş belleği az. "
+        "Birazdan tekrar deneyebilirsin."
+    ),
+    "errors.local_model_timeout": (
+        "Bu bilgisayardaki asistanın yanıtı çok uzun sürdü. Tekrar deneyebilir ya da soruyu "
+        "biraz kısaltabilirsin."
+    ),
+    "errors.local_model_context": (
+        "Bu soru, bilgisayardaki asistanın bir kerede okuyabileceğinden uzun. Tek bir ders ya da "
+        "konu üzerine sorarsan yardımcı olabilirim."
+    ),
+    "errors.local_model_unavailable": (
+        "Bu bilgisayardaki asistana şu an ulaşamadım. Hâlâ açılıyor olabilir; birazdan tekrar "
+        "deneyebilirsin."
+    ),
     "errors.rate_limited": (
         "Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın? Profilin ve ders geçmişin "
         "olduğu gibi duruyor."

@@ -62,7 +62,10 @@ MAX_OUTPUT_TOKENS = _positive_int("MAX_OUTPUT_TOKENS", 1_024)
 MAX_UPLOAD_BYTES = _positive_int("MAX_UPLOAD_BYTES", 10 * 1024 * 1024)
 MAX_UPLOAD_FILES = _positive_int("MAX_UPLOAD_FILES", 10)
 MAX_UPLOAD_TOTAL_BYTES = _positive_int("MAX_UPLOAD_TOTAL_BYTES", 25 * 1024 * 1024)
-REQUEST_TIMEOUT_SECONDS = _positive_float("REQUEST_TIMEOUT_SECONDS", 60.0)
+# The default generator runs on this machine; reading a full retrieval prompt takes tens of
+# seconds on a laptop, so the request deadline covers the local provider timeout (300 s) plus the
+# pipeline around it. Hosted providers answer far sooner and are bounded by their own timeout.
+REQUEST_TIMEOUT_SECONDS = _positive_float("REQUEST_TIMEOUT_SECONDS", 330.0)
 PER_USER_REQUESTS_PER_MINUTE = _positive_int("PER_USER_REQUESTS_PER_MINUTE", 30)
 PER_IP_REQUESTS_PER_MINUTE = _positive_int("PER_IP_REQUESTS_PER_MINUTE", 60)
 LOGIN_ATTEMPTS_PER_MINUTE = _positive_int("LOGIN_ATTEMPTS_PER_MINUTE", 5)

@@ -13,7 +13,16 @@ APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GROQ_MODEL_NAME = os.getenv("GROQ_MODEL_NAME", "llama-3.3-70b-versatile")
 GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+# Default: the local MLX model on this machine (local_llm/). Hosted providers are used only
+# when chosen explicitly (LLM_PROVIDER, or the per-request model choice in the UI).
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "local").strip().lower()
+LOCAL_LLM_MODEL = os.getenv("LOCAL_LLM_MODEL", "llama-3.1-8b-instruct-mlx").strip()
+LOCAL_LLM_BASE_URL = os.getenv("LOCAL_LLM_BASE_URL", "http://127.0.0.1:8081/v1").strip()
+LOCAL_LLM_TIMEOUT_SECONDS = float(os.getenv("LOCAL_LLM_TIMEOUT_SECONDS", "300"))
+LOCAL_LLM_MAX_TOKENS = int(os.getenv("LOCAL_LLM_MAX_TOKENS", "512"))
+LOCAL_LLM_LABEL = os.getenv("LOCAL_LLM_LABEL", "Llama 3.1 8B Instruct (MLX 3-bit)").strip()
+# Per-request model choices offered in the UI; "groq" appears only when a Groq key is set.
+DEFAULT_MODEL_CHOICE = os.getenv("DEFAULT_MODEL_CHOICE", "local").strip().lower()
 MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY")
 MISTRAL_MODEL_NAME = os.getenv("MISTRAL_MODEL_NAME", "mistral-small-latest")
 MISTRAL_BASE_URL = os.getenv("MISTRAL_BASE_URL", "https://api.mistral.ai/v1")
