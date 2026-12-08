@@ -458,6 +458,25 @@ def render(result: ToolResult, language: str = "tr") -> tuple[str, str, dict, st
                 f"{_cat(best[2].get('counted_in'), language).lower() or 'a category'}."
             )
         lines.append(lead)
+        view = {
+            "type": "compare",
+            "headline": lead.split("\n", 1)[0].rstrip(":") + ("." if not lead.split("\n", 1)[0].rstrip(":").endswith(".") else ""),
+            "courses": [
+                {
+                    "code": item["code"],
+                    "name": item.get("name") or None,
+                    "su_credits": _num(item.get("su_credits")),
+                    "counted_in": item.get("counted_in"),
+                    "counted_in_label": _cat(item.get("counted_in"), language) if item.get("counted_in") else None,
+                    "gap_closed_su": _num(contribution(before, item["after"])["su"]),
+                    "basic_science_ects": _num(contribution(before, item["after"]).get("basic_science_ects", 0)),
+                    "engineering_ects": _num(contribution(before, item["after"]).get("engineering_ects", 0)),
+                    "prerequisites_missing": list(item["prerequisites"].get("missing") or []),
+                    "prerequisites_text": _prereq_text(item["prerequisites"], language),
+                }
+                for item in result.per_course
+            ],
+        }
         headers = (
             ["Ders", "SU kredi", "Sayıldığı yer", "Kapanan açık (SU)", "Temel bilim ECTS", "Mühendislik ECTS", "Önkoşul"]
             if tr
@@ -556,7 +575,7 @@ def render(result: ToolResult, language: str = "tr") -> tuple[str, str, dict, st
                     + ("the requirement is **met**." if done else f"**{a.get('remaining')} SU** still needed.")
                 )
             )
-        headers = ["Koşul", "Şu an", "Ders sonrası", "Kalan"] if tr else ["Requirement", "Now", "After", "Remaining"]
+        headers = ["Koşul", "Şimdi", "Dersi geçersem", "Kalan"] if tr else ["Requirement", "Now", "If I pass it", "Remaining"]
         rows = []
         for cat, row in after["categories"].items():
             prev = before["categories"].get(cat, {})
@@ -565,6 +584,7 @@ def render(result: ToolResult, language: str = "tr") -> tuple[str, str, dict, st
             prev = before["ects"].get(cat, {})
             rows.append([_cat(cat, language), f"{prev.get('completed')}/{row.get('required')}", f"{row.get('completed')}/{row.get('required')}", f"{row.get('remaining')} ECTS"])
         table = {"title": "Önce / sonra" if tr else "Before / after", "headers": headers, "rows": rows}
+        view = _whatif_view(result, language, lead=lines[0] if call.name == "category_fit" else None)
         prereq_notes = [
             f"{item['code']}: {_prereq_text(item['prerequisites'], language)}"
             for item in result.per_course
@@ -586,9 +606,126 @@ def render(result: ToolResult, language: str = "tr") -> tuple[str, str, dict, st
         )
     )
     body = "\n".join(lines)
-    structured = {"kind": "academic_tool", "tool": call.name, "tables": [_frontend_table(call.name, table)]}
+    structured = {
+        "kind": "academic_tool",
+        "tool": call.name,
+        "tables": [_frontend_table(call.name, table)],
+        # Typed view of the same tool output for the chat's academic tables (numbers, not text).
+        "view": {**view, "assumption": lines[-1].strip("_")},
+    }
     evidence = body + "\n" + "\n".join(" | ".join(map(str, row)) for row in table["rows"])
     return body, "", structured, evidence
+
+
+def curriculum_context(program: str, curriculum_term: str, language: str = "tr") -> dict[str, Any]:
+    """Which curriculum the numbers belong to, with its official page (shown next to the table)."""
+
+    from modules import source_links
+
+    tr = language == "tr"
+    label = curriculum_term
+    try:
+        year = int(curriculum_term[:4])
+        season = {"01": ("Güz", "Fall"), "02": ("Bahar", "Spring"), "03": ("Yaz", "Summer")}[curriculum_term[4:]]
+        label = f"{year}-{year + 1} {season[0 if tr else 1]}"
+    except (ValueError, KeyError, TypeError):
+        pass
+    document = f"degree_requirements/{program}/{curriculum_term}.jsonl"
+    try:
+        url = source_links.source_url(document)
+    except Exception:  # a missing data file must not fail an answer
+        url = None
+    return {
+        "program": program,
+        "curriculum_term": curriculum_term,
+        "label": (f"{program} · {label} müfredatı" if tr else f"{program} · {label} curriculum"),
+        "url": url,
+    }
+
+
+def _num(value: Any) -> int | float | None:
+    """A credit value as a JSON number (None stays None: unknown is never shown as zero)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return int(number) if number.is_integer() else round(number, 1)
+
+
+def _whatif_view(result: ToolResult, language: str, lead: str | None = None) -> dict[str, Any]:
+    """Before/after rows as numbers, with the change per requirement and the course's own credits."""
+
+    tr = language == "tr"
+    before, after = result.before, result.after
+    rows: list[dict[str, Any]] = [{
+        "key": "total",
+        "label": "Toplam SU kredisi" if tr else "Total SU credits",
+        "unit": "SU",
+        "before": _num(before.get("total_completed")),
+        "after": _num(after.get("total_completed")),
+        "required": _num(before.get("total_required")),
+        "remaining_after": _num(after.get("total_remaining")),
+        "total": True,
+    }]
+    for cat, row in after["categories"].items():
+        prev = before["categories"].get(cat, {})
+        rows.append({
+            "key": cat, "label": _cat(cat, language), "unit": "SU",
+            "before": _num(prev.get("completed")), "after": _num(row.get("completed")),
+            "required": _num(row.get("required")), "remaining_after": _num(row.get("remaining")),
+        })
+    for cat, row in after["ects"].items():
+        prev = before["ects"].get(cat, {})
+        rows.append({
+            "key": f"{cat}_ects", "label": _cat(cat, language).replace(" (ECTS)", ""), "unit": "ECTS",
+            "before": _num(prev.get("completed")), "after": _num(row.get("completed")),
+            "required": _num(row.get("required")), "remaining_after": _num(row.get("remaining")),
+        })
+    for row in rows:
+        row["delta"] = (
+            _num(row["after"] - row["before"])
+            if isinstance(row["after"], (int, float)) and isinstance(row["before"], (int, float))
+            else None
+        )
+    # SU credits that land in each requirement (a course's own credits can be split or overflow).
+    counted = {
+        row["label"]: row["delta"] for row in rows
+        if row["unit"] == "SU" and not row.get("total") and row["delta"]
+    }
+    courses = [
+        {
+            "code": item["code"],
+            "name": item.get("name") or None,
+            "su_credits": _num(item.get("su_credits")),
+            "counted_in": item.get("counted_in"),
+            "counted_in_label": _cat(item.get("counted_in"), language) if item.get("counted_in") else None,
+            "basic_science_ects": _num(item.get("basic_science_ects")),
+            "engineering_ects": _num(item.get("engineering_ects")),
+            "prerequisites_missing": list(item["prerequisites"].get("missing") or []),
+        }
+        for item in result.per_course
+    ]
+    total = rows[0]
+    codes = ", ".join(item["code"] for item in result.per_course)
+    if lead:
+        headline = lead.replace("**", "")
+    elif tr:
+        headline = (
+            f"{codes} dersini geçersen toplam SU kredin {total['before']} → {total['after']} olur "
+            f"(+{total['delta']} SU); mezuniyete {total['remaining_after']} SU kalır."
+            if total["delta"] else
+            f"{codes} toplam mezuniyet kredini artırmaz; mezuniyete {total['remaining_after']} SU kalır."
+        )
+    else:
+        headline = (
+            f"If you pass {codes}, your total goes from {total['before']} to {total['after']} SU credits "
+            f"(+{total['delta']} SU); {total['remaining_after']} SU remain."
+            if total["delta"] else
+            f"{codes} doesn't raise your graduation total; {total['remaining_after']} SU remain."
+        )
+    return {"type": "whatif", "headline": headline, "courses": courses, "rows": rows, "counted_su": counted}
 
 
 def tool_facts(result: ToolResult) -> tuple[set[str], set[str]]:

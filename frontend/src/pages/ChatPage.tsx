@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { renderableView } from "@/components/chat/AcademicTables";
 import { toast } from "sonner";
 import Sidebar from "@/components/chat/Sidebar";
 import AppShell from "@/components/layout/AppShell";
@@ -149,6 +150,16 @@ export default function ChatPage() {
             setMessages((current) =>
               current.map((message) =>
                 message.id === pendingId ? { ...message, steps: applyStep(message.steps ?? [], stage, state) } : message,
+              ),
+            );
+          },
+          // A what-if or comparison is drawn from its numbers as soon as they arrive, so the
+          // text replay never swaps into a table at the end (no jump while reading).
+          onMetadata: (metadata) => {
+            if (!renderableView(metadata.structured_content)) return;
+            setMessages((current) =>
+              current.map((message) =>
+                message.id === pendingId ? { ...message, structuredContent: metadata.structured_content } : message,
               ),
             );
           },

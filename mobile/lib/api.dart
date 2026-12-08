@@ -54,20 +54,30 @@ class AnswerTable {
   final List<({String key, String label})> columns;
   final List<Map<String, dynamic>> rows;
 
-  factory AnswerTable.fromJson(Map<String, dynamic> json) => AnswerTable(
-    title: (json['title'] ?? '') as String,
-    columns: [
-      for (final column in (json['columns'] as List? ?? const []))
-        (
-          key: column['key'] as String,
-          label: (column['label'] ?? column['key']) as String,
-        ),
-    ],
-    rows: [
-      for (final row in (json['rows'] as List? ?? const []))
-        Map<String, dynamic>.from(row as Map),
-    ],
-  );
+  /// Parses one `structured_content.tables` entry, or returns null when it is not a usable table
+  /// (no columns with a string key). A bad table drops only itself, never the whole answer;
+  /// extra keys such as the web-only `view` are ignored.
+  static AnswerTable? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final rawColumns = json['columns'];
+    final columns = <({String key, String label})>[
+      if (rawColumns is List)
+        for (final column in rawColumns)
+          if (column is Map && column['key'] is String)
+            (key: column['key'] as String, label: '${column['label'] ?? column['key']}'),
+    ];
+    if (columns.isEmpty) return null;
+    final rawRows = json['rows'];
+    return AnswerTable(
+      title: json['title'] is String ? json['title'] as String : '',
+      columns: columns,
+      rows: [
+        if (rawRows is List)
+          for (final row in rawRows)
+            if (row is Map) Map<String, dynamic>.from(row),
+      ],
+    );
+  }
 }
 
 /// The stable answer contract shared by `/ask/` and `/ask/stream`.
@@ -124,8 +134,9 @@ class Answer {
           : const [],
       tables: structured is Map
           ? [
-              for (final table in (structured['tables'] as List? ?? const []))
-                AnswerTable.fromJson(Map<String, dynamic>.from(table as Map)),
+              if (structured['tables'] is List)
+                for (final table in structured['tables'] as List)
+                  ?AnswerTable.tryParse(table),
             ]
           : const [],
     );

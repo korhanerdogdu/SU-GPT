@@ -95,8 +95,65 @@ export interface StructuredTable {
   exportable?: boolean;
 }
 
+/** Which curriculum the numbers belong to, with its official page. */
+export interface CurriculumContext {
+  program: string;
+  curriculum_term: string;
+  label: string;
+  url?: string | null;
+}
+
+/** One requirement before and after a hypothetical course (numbers from the degree audit). */
+export interface WhatIfRow {
+  key: string;
+  label: string;
+  unit: "SU" | "ECTS";
+  before: number | null;
+  after: number | null;
+  required: number | null;
+  remaining_after: number | null;
+  delta: number | null;
+  total?: boolean;
+}
+
+export interface WhatIfCourse {
+  code: string;
+  name?: string | null;
+  su_credits: number | null;
+  counted_in?: string | null;
+  counted_in_label?: string | null;
+  basic_science_ects?: number | null;
+  engineering_ects?: number | null;
+  gap_closed_su?: number | null;
+  prerequisites_missing?: string[];
+  prerequisites_text?: string;
+}
+
+export type AcademicView =
+  | {
+      type: "whatif";
+      headline: string;
+      courses: WhatIfCourse[];
+      rows: WhatIfRow[];
+      /** SU credits that land in each requirement, by requirement label. */
+      counted_su?: Record<string, number>;
+      assumption?: string;
+      context?: CurriculumContext;
+    }
+  | {
+      type: "compare";
+      headline: string;
+      courses: WhatIfCourse[];
+      assumption?: string;
+      context?: CurriculumContext;
+    };
+
 export interface StructuredContent {
   kind: string;
+  /** Typed view of an academic tool's output (what-if, comparison). */
+  view?: AcademicView;
+  context?: CurriculumContext;
+  missing_required_groups?: Array<{ label?: string; options?: string[][]; still_needed?: string[] }>;
   status?: string;
   headline?: Record<string, string | number | null>;
   tables?: StructuredTable[];
@@ -445,6 +502,8 @@ export async function askQuestionStream(
     onStatus?: (stage: ProgressStage, state: ProgressState) => void;
     /** Aborting closes the connection; the server stops preparing the answer (Stop button). */
     signal?: AbortSignal;
+    /** The answer's metadata (structured content, sources) arrives before its text replay. */
+    onMetadata?: (metadata: Omit<AskResponse, "response">) => void;
   } = {},
 ): Promise<AskResponse> {
   const form = new FormData();
@@ -506,7 +565,10 @@ export async function askQuestionStream(
           options.onStatus?.(event.stage, event.state as ProgressState);
         }
       }
-      if (event.type === "metadata" && event.data) metadata = event.data;
+      if (event.type === "metadata" && event.data) {
+        metadata = event.data;
+        options.onMetadata?.(event.data);
+      }
       if (event.type === "token" && event.text) {
         response += event.text;
         onToken(event.text);

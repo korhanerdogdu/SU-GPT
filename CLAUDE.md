@@ -204,6 +204,12 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 - `frontend/src/pages/DevPage.tsx`: `/dev` developer guide — pipeline schema and technique audit,
   rendered from `frontend/src/data/pipelineAudit.json` and `pipelineStages.ts`
 - `frontend/src/pages/ChatPage.tsx`: streaming conversation surface and usage refresh
+- `frontend/src/components/chat/AcademicTables.tsx`: the one semantic renderer for academic
+  answers (what-if, comparison, graduation audit, generic tables). Numbers come only from
+  `structured_content.view` / `tables` computed by the server tools, never from the answer text;
+  unknown values render as "—", never 0; each block sits in its own error boundary and long
+  lists collapse behind "Tümünü göster (N)". `tables` stays the contract for Excel, mobile and
+  old payloads; `view` (`whatif` | `compare`) is additive and optional
 - `frontend/src/components/chat/Onboarding.tsx`: deterministic first-run onboarding in the chat
   (program, entry term, transcript) over existing endpoints; no model call
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
@@ -372,10 +378,10 @@ Current accepted baseline:
 
 Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
 
-- 874 Python tests passing (2026-12-09)
-- Frontend: 119 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
+- 878 Python tests passing (2026-12-09)
+- Frontend: 130 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
   warning)
-- Flutter: 108 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
+- Flutter: 110 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
 - 52/52 deterministic security v2 cases
 - 42-case layered input benchmark: recall 1.0, F1 1.0, false-refusal rate 0.0
 - Language benchmark: TR 100/100, EN 100/100, mixed 20/20

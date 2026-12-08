@@ -2749,6 +2749,8 @@ async def _academic_tool_answer(call, *, username: str | None, language: str) ->
         logger.warning("academic tool answer failed verification (tool=%s n=%d)", call.name, len(problems))
         return None
     logger.info("academic tool=%s chosen_by=%s status=%s", call.name, call.chosen_by, result.status)
+    if structured.get("view"):
+        structured["view"]["context"] = academic_tools.curriculum_context(program, term, language)
     return {
         "response": body,
         "summary": "",
@@ -4573,7 +4575,15 @@ async def ask_question(
                 else:
                     rendered_answer, summary = audit_answer(audit_result, language=language)
                     structured = audit_structured_content(audit_result, language=language)
+                    if structured is not None and audit_result.get("program") and audit_result.get("curriculum_term"):
+                        structured["context"] = academic_tools.curriculum_context(
+                            str(audit_result["program"]), str(audit_result["curriculum_term"]), language
+                        )
                 plan_sources = ["Deterministic degree audit"]
+                if audit_result.get("program") and audit_result.get("curriculum_term"):
+                    plan_sources.append(
+                        f"degree_requirements/{audit_result['program']}/{audit_result['curriculum_term']}.jsonl"
+                    )
             result = _stamp({
                 "response": rendered_answer,
                 "summary": summary,

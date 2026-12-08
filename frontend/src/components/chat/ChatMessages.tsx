@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconMinus, IconReset } from "@/components/icons";
+import {
+  AuditBlock,
+  BlockBoundary,
+  CompareBlock,
+  DataTableBlock,
+  WhatIfBlock,
+  coveredTableIds,
+  isValidTable,
+  renderableView,
+} from "@/components/chat/AcademicTables";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
-import { type StructuredContent, type StructuredTable } from "@/lib/api";
+import { type StructuredContent } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
 import { endedUnanswered, stepLabelKey, type ProgressStep } from "@/lib/progress";
 import { describeSourceLinks, type DescribedSource } from "@/lib/sources";
@@ -59,9 +69,27 @@ interface ChatMessagesProps {
 
 export default function ChatMessages({ messages, onExportAudit, username, onAskAgain, onProfileSaved }: ChatMessagesProps) {
   const endRef = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
+  const countRef = useRef(messages.length);
+
+  // Follow the answer only while the student is at the bottom. Scrolling up to read stops the
+  // follow (nothing jumps when the answer completes); a new question always brings the view down.
+  useEffect(() => {
+    // Whichever element scrolls the chat (column on desktop, page on a phone) reports here.
+    const onScroll = (event: Event) => {
+      const target = event.target === document ? document.scrollingElement : event.target;
+      if (!(target instanceof HTMLElement) || !endRef.current || !target.contains(endRef.current)) return;
+      followRef.current = target.scrollHeight - target.scrollTop - target.clientHeight < 96;
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
+    const asked = messages.length > countRef.current && messages.some((m, i) => i >= countRef.current && m.role === "user");
+    countRef.current = messages.length;
+    if (asked) followRef.current = true;
+    if (followRef.current) endRef.current?.scrollIntoView?.({ behavior: asked ? "smooth" : "auto", block: "end" });
   }, [messages]);
 
   // The empty state (centered greeting + composer + starters) is owned by ChatPage/EmptyState;
@@ -149,6 +177,7 @@ function MessageBubble({
   const sources = describeSourceLinks(message.sources ?? [], message.sourceLinks, locale);
   const activeStep = steps.find((step) => !step.done);
   const unanswered = Boolean(message.stopped || message.failed || endedUnanswered(steps));
+  const toolView = isUser ? null : renderableView(message.structuredContent ?? undefined);
   const offerAuditExport =
     Boolean(onExportAudit) &&
     !message.pending &&
@@ -162,7 +191,7 @@ function MessageBubble({
       {!isUser && (
         <span
           aria-hidden="true"
-          className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card shadow-xs ring-1 ring-border"
+          className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-card shadow-xs ring-1 ring-border max-[419px]:hidden"
         >
           <LogoMark className="h-6 w-6" state={message.pending ? "thinking" : "idle"} title="" />
         </span>
@@ -172,7 +201,7 @@ function MessageBubble({
         className={`min-w-0 text-[0.9375rem] leading-relaxed ${
           isUser
             ? "max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground shadow-sm sm:max-w-[72%]"
-            : "flex-1 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3.5 text-card-foreground shadow-xs sm:px-5"
+            : "min-w-0 flex-1 rounded-2xl rounded-tl-md border border-border bg-card px-4 py-3.5 text-card-foreground shadow-xs max-[419px]:px-3 sm:px-5"
         }`}
       >
         {/* Polite, out-of-band announcements: the current step while waiting, then "answer
@@ -225,15 +254,21 @@ function MessageBubble({
                 {t("chat.stopped")}
               </p>
             )}
-            <MarkdownMessage content={withoutEmbeddedSummary(message.content, message.summary)} />
-            {message.pending && (
+            {/* A what-if or comparison answer is drawn from the tool's numbers (headline, table,
+                assumption); its prose duplicate stays in the payload for history and copy. */}
+            {!toolView && <MarkdownMessage content={withoutEmbeddedSummary(message.content, message.summary)} />}
+            {message.pending && !toolView && (
               <span
                 className="ml-1 inline-block h-4 w-0.5 animate-pulse rounded bg-accent align-middle"
                 aria-label={t("chat.writing")}
               />
             )}
             {message.structuredContent && (
-              <StructuredSections content={message.structuredContent} />
+              <StructuredSections
+                content={message.structuredContent}
+                lead={Boolean(toolView)}
+                auditExportElsewhere={offerAuditExport}
+              />
             )}
             {!message.pending && username && message.needsProfile && (
               <ProfileSetupCard
@@ -450,19 +485,48 @@ function visibleSummary(content: string, summary?: string) {
   return summary;
 }
 
-function StructuredSections({ content }: { content: StructuredContent }) {
+function StructuredSections({
+  content,
+  lead = false,
+  auditExportElsewhere = false,
+}: {
+  content: StructuredContent;
+  /** The block is the answer itself (no prose above it), so it carries no divider. */
+  lead?: boolean;
+  /** The graduation answer already offers its own workbook download. */
+  auditExportElsewhere?: boolean;
+}) {
   const { t } = useLocale();
   // A table that does not follow the StructuredTable contract (keyed columns + rows) is skipped
-  // rather than crashing the whole conversation view.
-  const tables = (content.tables ?? []).filter(
-    (table) => Array.isArray(table?.columns) && Array.isArray(table?.rows),
-  );
-  if (tables.length === 0) return null;
+  // rather than crashing the whole conversation view; each block also has its own boundary.
+  const view = renderableView(content);
+  const covered = coveredTableIds(content);
+  const tables = (content.tables ?? []).filter(isValidTable);
+  const rest = tables.filter((table) => !covered.has(table.id));
+  const audit = !view && content.kind === "degree_audit" && covered.size > 0;
   const crns = content.crns ?? [];
+  if (!view && !audit && rest.length === 0 && crns.length === 0 && content.kind !== "course_schedule") return null;
   return (
-    <div className="mt-5 space-y-4 border-t border-border pt-4">
-      {tables.map((table) => (
-        <StructuredTableView key={table.id} table={table} />
+    <div className={`min-w-0 space-y-5 ${lead ? "mt-1" : "mt-5 border-t border-border pt-4"}`}>
+      {view?.type === "whatif" && (
+        <BlockBoundary>
+          <WhatIfBlock view={view} tables={tables} />
+        </BlockBoundary>
+      )}
+      {view?.type === "compare" && (
+        <BlockBoundary>
+          <CompareBlock view={view} tables={tables} />
+        </BlockBoundary>
+      )}
+      {audit && (
+        <BlockBoundary>
+          <AuditBlock content={content} exportable={!auditExportElsewhere} />
+        </BlockBoundary>
+      )}
+      {rest.map((table) => (
+        <BlockBoundary key={table.id}>
+          <DataTableBlock table={table} />
+        </BlockBoundary>
       ))}
       {crns.length > 0 && <CopyCrns crns={crns} />}
       {content.kind === "course_schedule" && (
@@ -503,68 +567,6 @@ function CopyCrns({ crns }: { crns: string[] }) {
       </button>
       <span className="font-ledger text-[11px] text-muted-foreground">{crns.join(" ")}</span>
     </div>
-  );
-}
-
-function StructuredTableView({ table }: { table: StructuredTable }) {
-  const { t } = useLocale();
-  async function downloadXlsx() {
-    // The spreadsheet writer is ~400 KB; load it only when someone actually exports.
-    const XLSX = await import("xlsx");
-    const header = table.columns.map((column) => column.label);
-    const body = table.rows.map((row) =>
-      table.columns.map((column) => row[column.key] ?? ""),
-    );
-    const ws = XLSX.utils.aoa_to_sheet([header, ...body]);
-    ws["!cols"] = table.columns.map((column) => ({
-      wch: Math.max(12, Math.min(48, column.label.length + 6)),
-    }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, t("common.dataSheet"));
-    XLSX.writeFile(wb, `${table.id}.xlsx`);
-  }
-
-  return (
-    <section>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-title text-foreground">{table.title}</h3>
-        {table.exportable && (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void downloadXlsx()}
-              className="flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              <IconDownload className="h-3.5 w-3.5" /> Excel
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full border-collapse text-left text-xs tabular">
-          <thead className="bg-muted/70">
-            <tr>
-              {table.columns.map((column) => (
-                <th key={column.key} className="whitespace-nowrap px-3 py-2.5 text-caption font-semibold text-muted-foreground">
-                  {column.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-t border-border transition-colors hover:bg-muted/40">
-                {table.columns.map((column) => (
-                  <td key={column.key} className="px-3 py-2 align-top">
-                    {row[column.key] ?? "—"}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
   );
 }
 

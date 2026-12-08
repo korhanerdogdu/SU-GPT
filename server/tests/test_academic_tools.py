@@ -117,3 +117,52 @@ def test_single_course_mandatory_or_elective_is_not_a_whatif():
     question = "For my admit term, is CS 306 mandatory or elective?"
     assert academic_tools.parse_tool_call(question) is None
     assert not academic_tools.looks_like_whatif(question)
+
+
+def test_whatif_view_numbers_come_from_the_tool_output():
+    """The chat's before/after table is built from numbers, never re-derived from text."""
+    result = at.run_tool(at.parse_tool_call("CS 300 alırsam kredim ne olur?"), "CS", "202301", list(DONE))
+    _, _, structured, _ = at.render(result, "tr")
+    view = structured["view"]
+    assert view["type"] == "whatif"
+    total = view["rows"][0]
+    assert total["total"] is True
+    assert (total["before"], total["after"], total["required"], total["remaining_after"]) == (
+        result.before["total_completed"], result.after["total_completed"],
+        result.before["total_required"], result.after["total_remaining"],
+    )
+    by_key = {row["key"]: row for row in view["rows"]}
+    req = by_key["required_courses"]
+    assert req["before"] == result.before["categories"]["required_courses"]["completed"]
+    assert req["after"] == result.after["categories"]["required_courses"]["completed"]
+    assert req["delta"] == req["after"] - req["before"] == 3
+    # Every number in the one-sentence result is a number the tool computed.
+    numbers, codes = at.tool_facts(result)
+    import re
+    assert set(re.findall(r"\d+", view["headline"].replace("CS 300", ""))) <= numbers
+    assert view["courses"][0]["su_credits"] == 3
+    assert view["counted_su"] == {"Bölüm zorunlu dersleri": 3}
+    assert view["assumption"].startswith("Varsayım")
+
+
+def test_compare_view_has_one_column_per_course():
+    result = at.run_tool(at.parse_tool_call("ENS 208 mi yoksa MATH 306 mı mezuniyetime daha çok katkı sağlar?"),
+                         "CS", "202301", list(DONE))
+    _, _, structured, _ = at.render(result, "tr")
+    view = structured["view"]
+    assert view["type"] == "compare"
+    assert [c["code"] for c in view["courses"]] == ["ENS 208", "MATH 306"]
+    for course in view["courses"]:
+        gain = at.contribution(result.before, next(i for i in result.per_course if i["code"] == course["code"])["after"])
+        assert course["gap_closed_su"] == gain["su"]
+
+
+def test_unknown_credit_values_stay_unknown():
+    assert at._num(None) is None and at._num("x") is None
+    assert at._num(3.0) == 3 and at._num(2.5) == 2.5 and at._num(0) == 0
+
+
+def test_curriculum_context_names_the_term_and_links_the_official_page():
+    context = at.curriculum_context("CS", "202301", "tr")
+    assert context["label"] == "CS · 2023-2024 Güz müfredatı"
+    assert context["url"] is None or context["url"].startswith("https://www.sabanciuniv.edu/")

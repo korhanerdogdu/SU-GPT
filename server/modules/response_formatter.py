@@ -184,7 +184,7 @@ def graduation_plan_answer(audit: dict[str, Any], *, next_term: bool, language: 
 def _category_label(value: str, language: str) -> str:
     labels = {
         "university_courses": ("Üniversite dersleri", "University courses"),
-        "required_courses": ("Zorunlu dersler", "Required courses"),
+        "required_courses": ("Bölüm zorunlu dersleri", "Required courses"),
         "core_electives": ("Çekirdek seçmeliler", "Core electives"),
         "area_electives": ("Alan seçmelileri", "Area electives"),
         "free_electives": ("Serbest seçmeliler", "Free electives"),
@@ -306,6 +306,11 @@ def audit_structured_content(audit: dict[str, Any] | None, *, language: str = "t
         },
         "tables": tables,
         "missing_required_courses": audit.get("missing_required_courses") or [],
+        # Alternative-course rules ("MATH 201 or MATH 212"): one requirement, any option satisfies it.
+        "missing_required_groups": [
+            {"label": group.get("label"), "options": group.get("options") or [], "still_needed": group.get("still_needed") or []}
+            for group in audit.get("missing_required_groups") or []
+        ],
         "warnings": audit.get("warnings") or [],
     }
 
