@@ -1,0 +1,435 @@
+{
+  "verified_at": "2026-12-08",
+  "files_checked": 44,
+  "files_changed": 44,
+  "changes": [
+    {
+      "file": "CS/202201",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202201",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202201",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202301",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202301",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202301",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202401",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202401",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202401",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202501",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202501&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "CS/202501",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202501&P_PROGRAM=BSCS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "DSA/202201",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSDSA&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "DSA/202301",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSDSA&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "DSA/202401",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSDSA&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "DSA/202401",
+      "change": "choice_rule_superseded",
+      "rule_id": "course_choice_DSA210_or_CS210",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSDSA&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "DSA/202401",
+      "change": "required_course_superseded",
+      "course_id": "CS 210",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSDSA&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202201",
+      "change": "choice_extras_excluded",
+      "rule_id": "math212_or_math201_math202",
+      "courses": [
+        "MATH 212",
+        "MATH 201",
+        "MATH 202"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202201",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202201",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202201",
+      "change": "required_min_su",
+      "before": 35,
+      "after": 33,
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202301",
+      "change": "choice_extras_excluded",
+      "rule_id": "math212_or_math201_math202",
+      "courses": [
+        "MATH 212",
+        "MATH 201",
+        "MATH 202"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202301",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202301",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202301",
+      "change": "required_min_su",
+      "before": 35,
+      "after": 33,
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202401",
+      "change": "choice_extras_excluded",
+      "rule_id": "math212_or_math201_math202",
+      "courses": [
+        "MATH 212",
+        "MATH 201",
+        "MATH 202"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202401",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202401",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202401",
+      "change": "required_min_su",
+      "before": 35,
+      "after": 33,
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202501",
+      "change": "required_course_added",
+      "course_id": "EE 321",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202501&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "EE/202501",
+      "change": "choice_rule_added",
+      "rule_id": "cs303_or_ee321_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202501&P_PROGRAM=BSEE&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202201",
+      "change": "choice_extra_to_core",
+      "rule_id": "programming_course_choice",
+      "courses": [
+        "CS 201",
+        "DSA 201"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202201",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202301",
+      "change": "choice_extra_to_core",
+      "rule_id": "programming_course_choice",
+      "courses": [
+        "CS 201",
+        "DSA 201"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202301",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202401",
+      "change": "choice_extras_excluded",
+      "rule_id": "math201_math212_choice",
+      "courses": [
+        "MATH 201",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202401",
+      "change": "choice_rule_superseded",
+      "rule_id": "programming_course_choice",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "IE/202401",
+      "change": "required_course_superseded",
+      "course_id": "CS 201",
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSMS&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "MAT/202201",
+      "change": "choice_extras_excluded",
+      "rule_id": "course_choice_MATH202_or_MATH212",
+      "courses": [
+        "MATH 202",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSMAT&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "MAT/202301",
+      "change": "choice_extras_excluded",
+      "rule_id": "course_choice_MATH202_or_MATH212",
+      "courses": [
+        "MATH 202",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSMAT&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "MAT/202401",
+      "change": "choice_extras_excluded",
+      "rule_id": "course_choice_MATH202_or_MATH212",
+      "courses": [
+        "MATH 202",
+        "MATH 212"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSMAT&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202201",
+      "change": "choice_extras_excluded",
+      "rule_id": "math212_or_math201_math202",
+      "courses": [
+        "MATH 212",
+        "MATH 201",
+        "MATH 202"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202201&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202301",
+      "change": "choice_extras_excluded",
+      "rule_id": "math212_or_math201_math202",
+      "courses": [
+        "MATH 212",
+        "MATH 201",
+        "MATH 202"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202301",
+      "change": "required_min_su",
+      "before": 34,
+      "after": 32,
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202301&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202401",
+      "change": "choice_extras_excluded",
+      "rule_id": "math212_or_math201_math202",
+      "courses": [
+        "MATH 212",
+        "MATH 201",
+        "MATH 202"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202401",
+      "change": "required_min_su",
+      "before": 34,
+      "after": 32,
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202401&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202501",
+      "change": "choice_extra_to_core",
+      "rule_id": "course_choice_CS404_or_CS412",
+      "courses": [
+        "CS 404",
+        "CS 412"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202501&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    },
+    {
+      "file": "ME/202501",
+      "change": "choice_extra_to_core",
+      "rule_id": "course_choice_ME403_or_ME425",
+      "courses": [
+        "ME 403",
+        "ME 425"
+      ],
+      "source_url": "https://www.sabanciuniv.edu/en/prospective-students/degree-detail?SU_DEGREE.p_degree_detail?P_TERM=202501&P_PROGRAM=BSME&P_SUBMIT=&P_LANG=EN&P_LEVEL=UG",
+      "verified_at": "2026-12-08"
+    }
+  ]
+}

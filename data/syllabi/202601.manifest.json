@@ -10,22 +10,26 @@
     "https://apps.sabanciuniv.edu/courses/syllabus/view.php",
     "https://sucourse.sabanciuniv.edu/plus/syllabusdownload.php"
   ],
-  "scraped_at": "2026-08-10T12:20:37Z",
+  "scraped_at": "2026-12-08T19:56:30Z",
   "schedule_crn_count": 1276,
   "ledger_record_count": 1276,
   "publication_states": {
-    "not_published_confirmed": 1276
+    "published": 481,
+    "not_published_confirmed": 793,
+    "indeterminate": 2
   },
   "capture_states": {
-    "not_applicable": 1276
+    "complete": 481,
+    "not_applicable": 793,
+    "failed": 2
   },
   "attachment_link_count": 0,
   "attachment_downloaded_count": 0,
   "attachment_parsed_count": 0,
-  "rag_chunk_count": 0,
+  "rag_chunk_count": 566,
   "ledger_file": "202601.jsonl",
-  "ledger_sha256": "62454e2386cdff0839375351606e27a5eec68829a1782c6e5c00f3a468e780ab",
+  "ledger_sha256": "9d6459117ef71d2621e1ad16120cf379907319c4aadf1b8c1a989669f1d2ba02",
   "chunks_file": "202601.chunks.jsonl",
-  "chunks_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "chunks_sha256": "ea7031bd7533adf281a90189681d1c7f79006a54cc17103c0d947ab8ab6bb9fc",
   "schedule_file": "schedule/202601.jsonl"
 }

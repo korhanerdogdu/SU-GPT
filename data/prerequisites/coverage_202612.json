@@ -1,0 +1,591 @@
+{
+ "measured_at": "2026-12-08",
+ "curriculum_term": "202401",
+ "definition": "course has prerequisite data known to the planner (course_planner._prerequisite_data_known): a verified official SUIS catalog record, or a curated rule when no verified record exists",
+ "pools": "required = required rows + choice options; core/area/free = the program's official pools",
+ "catalog_terms": {
+  "primary": "202601",
+  "fallback_for_unlisted_courses": "202502"
+ },
+ "before_official_dataset": {
+  "per_program": {
+   "BIO": {
+    "required": {
+     "known": 4,
+     "total": 11
+    },
+    "core": {
+     "known": 11,
+     "total": 41
+    },
+    "area": {
+     "known": 10,
+     "total": 66
+    },
+    "free": {
+     "known": 19,
+     "total": 516
+    }
+   },
+   "CS": {
+    "required": {
+     "known": 12,
+     "total": 13
+    },
+    "core": {
+     "known": 10,
+     "total": 34
+    },
+    "area": {
+     "known": 10,
+     "total": 77
+    },
+    "free": {
+     "known": 13,
+     "total": 512
+    }
+   },
+   "DSA": {
+    "required": {
+     "known": 8,
+     "total": 12
+    },
+    "core": {
+     "known": 8,
+     "total": 33
+    },
+    "area": {
+     "known": 3,
+     "total": 44
+    },
+    "free": {
+     "known": 25,
+     "total": 548
+    }
+   },
+   "ECON": {
+    "required": {
+     "known": 6,
+     "total": 11
+    },
+    "core": {
+     "known": 0,
+     "total": 8
+    },
+    "area": {
+     "known": 2,
+     "total": 23
+    },
+    "free": {
+     "known": 33,
+     "total": 608
+    }
+   },
+   "EE": {
+    "required": {
+     "known": 11,
+     "total": 15
+    },
+    "core": {
+     "known": 4,
+     "total": 34
+    },
+    "area": {
+     "known": 20,
+     "total": 140
+    },
+    "free": {
+     "known": 9,
+     "total": 446
+    }
+   },
+   "IE": {
+    "required": {
+     "known": 9,
+     "total": 13
+    },
+    "core": {
+     "known": 10,
+     "total": 35
+    },
+    "area": {
+     "known": 13,
+     "total": 103
+    },
+    "free": {
+     "known": 12,
+     "total": 483
+    }
+   },
+   "MAN": {
+    "required": {
+     "known": 0,
+     "total": 6
+    },
+    "core": {
+     "known": 2,
+     "total": 13
+    },
+    "area": {
+     "known": 1,
+     "total": 73
+    },
+    "free": {
+     "known": 39,
+     "total": 517
+    }
+   },
+   "MAT": {
+    "required": {
+     "known": 6,
+     "total": 11
+    },
+    "core": {
+     "known": 8,
+     "total": 46
+    },
+    "area": {
+     "known": 25,
+     "total": 180
+    },
+    "free": {
+     "known": 5,
+     "total": 397
+    }
+   },
+   "ME": {
+    "required": {
+     "known": 8,
+     "total": 14
+    },
+    "core": {
+     "known": 7,
+     "total": 40
+    },
+    "area": {
+     "known": 22,
+     "total": 120
+    },
+    "free": {
+     "known": 7,
+     "total": 460
+    }
+   },
+   "PSIR": {
+    "required": {
+     "known": 0,
+     "total": 9
+    },
+    "core": {
+     "known": 0,
+     "total": 0
+    },
+    "area": {
+     "known": 1,
+     "total": 24
+    },
+    "free": {
+     "known": 41,
+     "total": 564
+    }
+   },
+   "PSY": {
+    "required": {
+     "known": 0,
+     "total": 9
+    },
+    "core": {
+     "known": 0,
+     "total": 14
+    },
+    "area": {
+     "known": 0,
+     "total": 33
+    },
+    "free": {
+     "known": 40,
+     "total": 594
+    }
+   }
+  },
+  "total": {
+   "required": {
+    "known": 64,
+    "total": 124
+   },
+   "core": {
+    "known": 60,
+    "total": 298
+   },
+   "area": {
+    "known": 107,
+    "total": 883
+   },
+   "free": {
+    "known": 243,
+    "total": 5645
+   }
+  }
+ },
+ "after_official_dataset": {
+  "per_program": {
+   "BIO": {
+    "required": {
+     "known": 10,
+     "total": 11
+    },
+    "core": {
+     "known": 37,
+     "total": 41
+    },
+    "area": {
+     "known": 61,
+     "total": 66
+    },
+    "free": {
+     "known": 464,
+     "total": 516
+    }
+   },
+   "CS": {
+    "required": {
+     "known": 13,
+     "total": 13
+    },
+    "core": {
+     "known": 33,
+     "total": 34
+    },
+    "area": {
+     "known": 71,
+     "total": 77
+    },
+    "free": {
+     "known": 456,
+     "total": 512
+    }
+   },
+   "DSA": {
+    "required": {
+     "known": 12,
+     "total": 12
+    },
+    "core": {
+     "known": 31,
+     "total": 33
+    },
+    "area": {
+     "known": 41,
+     "total": 44
+    },
+    "free": {
+     "known": 491,
+     "total": 548
+    }
+   },
+   "ECON": {
+    "required": {
+     "known": 9,
+     "total": 11
+    },
+    "core": {
+     "known": 8,
+     "total": 8
+    },
+    "area": {
+     "known": 22,
+     "total": 23
+    },
+    "free": {
+     "known": 549,
+     "total": 608
+    }
+   },
+   "EE": {
+    "required": {
+     "known": 15,
+     "total": 15
+    },
+    "core": {
+     "known": 33,
+     "total": 34
+    },
+    "area": {
+     "known": 132,
+     "total": 140
+    },
+    "free": {
+     "known": 393,
+     "total": 446
+    }
+   },
+   "IE": {
+    "required": {
+     "known": 13,
+     "total": 13
+    },
+    "core": {
+     "known": 34,
+     "total": 35
+    },
+    "area": {
+     "known": 98,
+     "total": 103
+    },
+    "free": {
+     "known": 427,
+     "total": 483
+    }
+   },
+   "MAN": {
+    "required": {
+     "known": 4,
+     "total": 6
+    },
+    "core": {
+     "known": 13,
+     "total": 13
+    },
+    "area": {
+     "known": 69,
+     "total": 73
+    },
+    "free": {
+     "known": 498,
+     "total": 517
+    }
+   },
+   "MAT": {
+    "required": {
+     "known": 11,
+     "total": 11
+    },
+    "core": {
+     "known": 44,
+     "total": 46
+    },
+    "area": {
+     "known": 172,
+     "total": 180
+    },
+    "free": {
+     "known": 345,
+     "total": 397
+    }
+   },
+   "ME": {
+    "required": {
+     "known": 14,
+     "total": 14
+    },
+    "core": {
+     "known": 39,
+     "total": 40
+    },
+    "area": {
+     "known": 116,
+     "total": 120
+    },
+    "free": {
+     "known": 403,
+     "total": 460
+    }
+   },
+   "PSIR": {
+    "required": {
+     "known": 8,
+     "total": 9
+    },
+    "core": {
+     "known": 0,
+     "total": 0
+    },
+    "area": {
+     "known": 23,
+     "total": 24
+    },
+    "free": {
+     "known": 541,
+     "total": 564
+    }
+   },
+   "PSY": {
+    "required": {
+     "known": 9,
+     "total": 9
+    },
+    "core": {
+     "known": 14,
+     "total": 14
+    },
+    "area": {
+     "known": 33,
+     "total": 33
+    },
+    "free": {
+     "known": 532,
+     "total": 594
+    }
+   }
+  },
+  "total": {
+   "required": {
+    "known": 118,
+    "total": 124
+   },
+   "core": {
+    "known": 286,
+    "total": 298
+   },
+   "area": {
+    "known": 838,
+    "total": 883
+   },
+   "free": {
+    "known": 5099,
+    "total": 5645
+   }
+  }
+ },
+ "remaining_gaps_required_core_area": {
+  "BIO": {
+   "required": {
+    "NS 207": "empty_prerequisite_clause"
+   },
+   "core": {
+    "BIO 304": "empty_prerequisite_clause",
+    "BIO 308": "empty_prerequisite_clause",
+    "BIO 415": "empty_prerequisite_clause",
+    "BIO 445": "course_not_in_catalog_for_term"
+   },
+   "area": {
+    "CS 48007": "course_not_in_catalog_for_term",
+    "ENS 409": "course_not_in_catalog_for_term",
+    "ENS 4803": "course_not_in_catalog_for_term",
+    "NS 213": "course_not_in_catalog_for_term",
+    "NS 222": "course_not_in_catalog_for_term"
+   }
+  },
+  "CS": {
+   "required": {},
+   "core": {
+    "CS 210": "course_not_in_catalog_for_term"
+   },
+   "area": {
+    "CS 48007": "course_not_in_catalog_for_term",
+    "ECON 495": "empty_prerequisite_clause",
+    "ENS 409": "course_not_in_catalog_for_term",
+    "NS 213": "course_not_in_catalog_for_term",
+    "OPIM 405": "course_not_in_catalog_for_term",
+    "OPIM 406": "course_not_in_catalog_for_term"
+   }
+  },
+  "DSA": {
+   "required": {},
+   "core": {
+    "ECON 495": "empty_prerequisite_clause",
+    "ENS 409": "course_not_in_catalog_for_term"
+   },
+   "area": {
+    "ECON 204": "empty_prerequisite_clause",
+    "OPIM 405": "course_not_in_catalog_for_term",
+    "OPIM 406": "course_not_in_catalog_for_term"
+   }
+  },
+  "ECON": {
+   "required": {
+    "ECON 202": "empty_prerequisite_clause",
+    "ECON 204": "empty_prerequisite_clause"
+   },
+   "core": {},
+   "area": {
+    "ECON 495": "empty_prerequisite_clause"
+   }
+  },
+  "EE": {
+   "required": {},
+   "core": {
+    "ENS 409": "course_not_in_catalog_for_term"
+   },
+   "area": {
+    "BIO 304": "empty_prerequisite_clause",
+    "BIO 308": "empty_prerequisite_clause",
+    "BIO 415": "empty_prerequisite_clause",
+    "BIO 445": "course_not_in_catalog_for_term",
+    "CS 48007": "course_not_in_catalog_for_term",
+    "ENS 303": "empty_prerequisite_clause",
+    "ENS 4803": "course_not_in_catalog_for_term",
+    "NS 213": "course_not_in_catalog_for_term"
+   }
+  },
+  "IE": {
+   "required": {},
+   "core": {
+    "ENS 409": "course_not_in_catalog_for_term"
+   },
+   "area": {
+    "CS 48007": "course_not_in_catalog_for_term",
+    "ECON 202": "empty_prerequisite_clause",
+    "ECON 204": "empty_prerequisite_clause",
+    "NS 213": "course_not_in_catalog_for_term",
+    "OPIM 406": "course_not_in_catalog_for_term"
+   }
+  },
+  "MAN": {
+   "required": {
+    "ECON 202": "empty_prerequisite_clause",
+    "ECON 204": "empty_prerequisite_clause"
+   },
+   "core": {},
+   "area": {
+    "FIN 409": "empty_prerequisite_clause",
+    "FIN 411": "course_not_in_catalog_for_term",
+    "MGMT 419": "empty_prerequisite_clause",
+    "OPIM 412": "empty_prerequisite_clause"
+   }
+  },
+  "MAT": {
+   "required": {},
+   "core": {
+    "ENS 409": "course_not_in_catalog_for_term",
+    "NS 207": "empty_prerequisite_clause"
+   },
+   "area": {
+    "BIO 304": "empty_prerequisite_clause",
+    "BIO 415": "empty_prerequisite_clause",
+    "BIO 445": "course_not_in_catalog_for_term",
+    "ENS 303": "empty_prerequisite_clause",
+    "ENS 4803": "course_not_in_catalog_for_term",
+    "MAT 48005": "course_not_in_catalog_for_term",
+    "NS 213": "course_not_in_catalog_for_term",
+    "NS 222": "course_not_in_catalog_for_term"
+   }
+  },
+  "ME": {
+   "required": {},
+   "core": {
+    "ENS 409": "course_not_in_catalog_for_term"
+   },
+   "area": {
+    "BIO 304": "empty_prerequisite_clause",
+    "CS 48007": "course_not_in_catalog_for_term",
+    "MAT 48005": "course_not_in_catalog_for_term",
+    "NS 213": "course_not_in_catalog_for_term"
+   }
+  },
+  "PSIR": {
+   "required": {
+    "ECON 202": "empty_prerequisite_clause"
+   },
+   "core": {},
+   "area": {
+    "CULT 384": "course_not_in_catalog_for_term"
+   }
+  },
+  "PSY": {
+   "required": {},
+   "core": {},
+   "area": {}
+  }
+ }
+}

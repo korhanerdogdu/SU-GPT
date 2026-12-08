@@ -1,0 +1,19 @@
+{
+  "catalog_term": "202601",
+  "catalog_term_label": "Fall 2026-2027",
+  "records": 821,
+  "verified": 621,
+  "unverified": 200,
+  "by_status_reason": {
+    "unverified:course_not_in_catalog_for_term": 173,
+    "unverified:empty_prerequisite_clause": 24,
+    "unverified:unparsed": 3,
+    "verified:credit_threshold_only": 2,
+    "verified:no_prerequisite_section": 217,
+    "verified:parsed": 402
+  },
+  "jsonl_file": "202601.jsonl",
+  "jsonl_sha256": "1fe420e6f0847636b3f41565dd4fa04c7ffdc2b9c41c79fccb6d543756b53ee8",
+  "source": "https://suis.sabanciuniv.edu/prod/bwckctlg.p_disp_course_detail",
+  "builder": "server/scripts/scrape_prerequisites.py"
+}

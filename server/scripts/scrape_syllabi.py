@@ -511,7 +511,11 @@ def crawl_term(args: argparse.Namespace, term: str, output_root: Path, schedule_
                 and row.get("capture_state") == "complete"
             )
             or (
-                row.get("publication_state") == "not_published_confirmed"
+                # --recheck-unpublished re-crawls sections confirmed empty earlier: syllabi of
+                # the running term are published during the term, so "not yet" must be
+                # re-checked rather than frozen. Published+complete rows are kept as they are.
+                not getattr(args, "recheck_unpublished", False)
+                and row.get("publication_state") == "not_published_confirmed"
                 and row.get("capture_state") == "not_applicable"
             )
         )
@@ -633,6 +637,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--delay", type=float, default=0.35, help="Per-request polite delay plus small jitter")
     parser.add_argument("--max-attachment-bytes", type=int, default=ATTACHMENT_MAX_BYTES)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--recheck-unpublished",
+        action="store_true",
+        help="With --resume: re-crawl CRNs previously confirmed as not published (idempotent for published rows)",
+    )
     parser.add_argument("--no-confirm-empty", action="store_true")
     parser.add_argument(
         "--no-fetch-missing-schedules",
@@ -653,11 +662,17 @@ def main() -> None:
     schedule_dir = Path(args.schedule_dir).expanduser().resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     manifests = [crawl_term(args, term.strip(), output_root, schedule_dir) for term in args.terms]
-    latest_term = str(args.terms[0]).strip()
+    # Merge with the terms already in the corpus: crawling one term must not drop the others
+    # from latest.json (the term policy needs every available term).
+    latest_path = output_root / "latest.json"
+    previous = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else {}
+    manifest_files = dict(previous.get("manifests") or {})
+    manifest_files.update({manifest["term"]: f"{manifest['term']}.manifest.json" for manifest in manifests})
+    terms = sorted({*manifest_files, *(str(term).strip() for term in args.terms)}, reverse=True)
     latest = {
-        "terms": [str(term).strip() for term in args.terms],
-        "latest_term": latest_term,
-        "manifests": {manifest["term"]: f"{manifest['term']}.manifest.json" for manifest in manifests},
+        "terms": terms,
+        "latest_term": terms[0],
+        "manifests": {term: manifest_files[term] for term in terms if term in manifest_files},
         "scraped_at": utc_now(),
     }
     _atomic_write(output_root / "latest.json", (json.dumps(latest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
