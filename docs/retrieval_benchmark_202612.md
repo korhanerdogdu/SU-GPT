@@ -7,6 +7,9 @@ entries 1–2 written before any test-split number; sha256 at test time
 manifest) · **Corpus:** `1b27093912e7a481` (38,061 chunks) · **Hardware:** Apple M2, 8 GB,
 CPU + MPS, torch 2.15.0, shared with another agent's work · **Runs:** `outputs/retrieval_v2/`
 
+**Update 2026-12-09:** a v3 benchmark on the current corpus `9c32907f3a8ad633` (two syllabus
+terms) is in section 17; v2 numbers below are on `1b27093912e7a481`.
+
 History: v1 (July, corpus `9918ab2b1f34ebe9`) is reported in
 [`retrieval_benchmark_report.md`](retrieval_benchmark_report.md) and
 [`reranking_benchmark_report.md`](reranking_benchmark_report.md). v1 stays frozen and is used
@@ -520,6 +523,166 @@ gold, so a test re-score on the current corpus would understate the winner by up
 The frozen datasets were not edited. A v3 dataset should key suggested-program gold on
 `(program, plan, course_code | semester)` instead of the chunk digest.
 
+## 17. Retrieval v3 (2026-12-08/09): term-aware syllabi, course-delivery cues, course dedup
+
+Protocol: [`retrieval_v3_preregistration.md`](retrieval_v3_preregistration.md) (written before
+any v3 number; addendum A written after dev, before test). Corpus **`9c32907f3a8ad633`**
+(38,643 chunks: v2 corpus + 202601 syllabi (566 chunks) + verified degree-rule rows). Dense cache
+`outputs/retrieval_cache/e5_small__9c32907f3a8ad633.npy` rebuilt offline (38,040 rows reused).
+Runs: `outputs/retrieval_v3/dev__select`, `outputs/retrieval_v3/test__final`.
+
+### 17.1 Benchmark
+
+`data/benchmark/retrieval_v3_{dev,test}.jsonl` (n = 1,335 / 1,964), builder
+`server/evaluation/build_retrieval_benchmark_v3.py`, seed 20261208. Gold from deterministic
+predicates over corpus rows; syllabus gold is term-aware (newest academic term with the course
+unless the question names a term). Split by gold-chunk component, 40/60 per family; all wording
+new (the builder refuses v2 questions); 1,016 of 1,964 test items use test-only templates. New
+families: `syl_assessment` (how a named course is assessed; gold = its newest-term syllabus; the
+test-only wording avoids assessment vocabulary) and `syl_term` (a named older term; the newer
+term is the hard negative). Scope = production `scope_policy` for every system. k = 1, 5, 6, 10;
+6 = the production context budget. Recall@k = |gold ∩ top k| / min(|gold|, k).
+
+### 17.2 Motivating failure (main session, end to end)
+
+"CS 412 Machine Learning dersinde değerlendirme nasıl yapılıyor, ödev ve sınavların ağırlığı ne
+kadar?" (profile-less `course_detail`): the top 10 were MAN/PSIR/CS requirement-pool rows that
+list CS 412. Cause: no syllabus cue in that wording, so the course code gave the requirement-pool
+record type its boost, and the same pool row exists once per programme and catalog year. Note
+that public syllabi carry learning outcomes and SDGs only; assessment weights are in the
+members-only view, so the right evidence is the course's syllabus page (the answer can then say
+what is and is not published). Regression test: `server/tests/test_retrieval_v3_candidates.py`.
+
+### 17.3 Dev (n = 1,335, scope policy)
+
+| System | Hit@1 [95% CI] | Hit@5 | Hit@10 | Recall@5 | Recall@10 | Hit@6 | ΔHit@5 vs P0 |
+|---|---|---|---|---|---|---|---|
+| `fs_prod+gated_fuse@10` (P0) | 0.706 [0.682, 0.730] | 0.895 [0.879, 0.911] | 0.927 | 0.880 | 0.919 [0.905, 0.934] | 0.904 | P0 |
+| `fs_prod+off` | 0.699 [0.675, 0.724] | 0.889 [0.872, 0.906] | 0.927 | 0.872 | 0.919 [0.905, 0.934] | 0.901 | -0.006 [-0.011, -0.001] |
+| `fs_prod_term+gated_fuse@10` | 0.754 [0.730, 0.776] | 0.900 [0.884, 0.917] | 0.930 | 0.891 | 0.924 [0.911, 0.938] | 0.908 | +0.005 [+0.001, +0.010] |
+| `fs_prod_term_cb2+gated_fuse@10` | 0.763 [0.740, 0.786] | 0.921 [0.906, 0.936] | 0.939 | 0.912 | 0.934 [0.921, 0.947] | 0.926 | +0.025 [+0.017, +0.034] |
+| `fs_prod_term_cue3+gated_fuse@10` | 0.773 [0.751, 0.796] | 0.950 [0.939, 0.961] | 0.986 | 0.933 | 0.980 [0.973, 0.987] | 0.960 | +0.055 [+0.043, +0.067] |
+| `fs_prod_term_dedup2+gated_fuse@10` | 0.757 [0.734, 0.780] | 0.930 [0.916, 0.943] | 0.955 | 0.919 | 0.948 [0.937, 0.959] | 0.941 | +0.034 [+0.025, +0.044] |
+| `fs_prod_term_cue3_dedup2+off` | 0.804 [0.783, 0.826] | 0.965 [0.955, 0.974] | 0.993 | 0.954 | 0.987 [0.981, 0.992] | 0.977 | +0.070 [+0.055, +0.085] |
+| `fs_prod_term_cue3_dedup2+gated_fuse@10` (deployed) | 0.795 [0.772, 0.816] | 0.971 [0.961, 0.979] | 0.993 | 0.961 | 0.987 [0.981, 0.992] | 0.981 | +0.076 [+0.062, +0.091] |
+| `fs_prod_term_cue3_dedup2+fuse@10` (rule's selection) | 0.741 [0.716, 0.763] | 0.977 [0.969, 0.984] | 0.993 | 0.967 | 0.987 [0.981, 0.992] | 0.982 | +0.082 [+0.065, +0.098] |
+| `fs_prod_term_qxnone+gated_fuse@10` | 0.738 [0.714, 0.762] | 0.879 [0.862, 0.897] | 0.916 | 0.869 | 0.910 [0.895, 0.925] | 0.888 | -0.016 [-0.025, -0.007] |
+| `fs_prod_term_k30+gated_fuse@10` | 0.753 [0.729, 0.777] | 0.887 [0.870, 0.903] | 0.915 | 0.877 | 0.908 [0.893, 0.923] | 0.893 | -0.008 [-0.016, -0.001] |
+| `fs_bm25f_term+gated_fuse@10` | 0.785 [0.763, 0.808] | 0.910 [0.895, 0.925] | 0.925 | 0.904 | 0.922 [0.908, 0.936] | 0.913 | +0.015 [+0.004, +0.026] |
+
+Methods, one at a time on top of `fs_prod_term` + gated reranker: course-delivery cues +5.0
+Hit@5, course dedup +3.0, course-code bonus 2.0 +2.1, both cues and dedup +7.1; RRF k = 30 and
+dropping the rewrite are worse (-1.3, -2.1); the term policy alone +0.5 Hit@5, +4.8 Hit@1.
+
+Selection (section 5 rule): `fs_prod_term_cue3_dedup2+fuse@10` (ungated). Addendum A: that
+system loses on dev structured rows (curriculum Hit@1 0.874 → 0.734, minor Hit@5 0.947 → 0.863,
+aggregate Hit@5 0.928 → 0.832), so production deploys the gated sibling
+`fs_prod_term_cue3_dedup2+gated_fuse@10`, decided before the test split was read.
+
+Dev slices, P0 → deployed (Hit@1 / Hit@5 / Recall@10):
+
+| Slice | n | P0 | Deployed |
+|---|---|---|---|
+| academic_term:202502 | 201 | 0.771 / 0.876 / 0.873 | 0.871 / 0.995 / 0.992 |
+| academic_term:202601 | 289 | 0.536 / 0.792 / 0.804 | 0.834 / 0.997 / 0.997 |
+| lang:en | 808 | 0.696 / 0.869 / 0.908 | 0.792 / 0.958 / 0.985 |
+| lang:tr | 527 | 0.721 / 0.935 / 0.937 | 0.799 / 0.991 / 0.989 |
+| qtype:aggregate | 125 | 0.544 / 0.928 / 0.940 | 0.544 / 0.928 / 0.940 |
+| qtype:course_fact | 405 | 0.963 / 1.000 / 1.000 | 0.963 / 1.000 / 1.000 |
+| qtype:plan | 154 | 0.357 / 0.721 / 0.910 | 0.357 / 0.831 / 0.969 |
+| qtype:rule | 63 | 0.714 / 1.000 / 1.000 | 0.714 / 1.000 / 1.000 |
+| qtype:syllabus_assessment | 116 | 0.241 / 0.328 / 0.353 | 0.672 / 1.000 / 1.000 |
+| qtype:syllabus_content | 332 | 0.741 / 0.979 / 0.980 | 0.907 / 0.994 / 0.995 |
+| qtype:syllabus_term | 42 | 0.857 / 1.000 / 0.987 | 0.881 / 1.000 / 0.987 |
+| qtype:syllabus_topic | 98 | 0.755 / 0.969 / 0.955 | 0.888 / 0.980 / 0.972 |
+| source:curriculum | 493 | 0.874 / 0.992 / 0.989 | 0.874 / 0.992 / 0.989 |
+| source:minor | 95 | 0.716 / 0.947 / 0.979 | 0.716 / 0.947 / 0.979 |
+| source:suggested_program | 159 | 0.371 / 0.730 / 0.913 | 0.371 / 0.836 / 0.970 |
+| source:syllabus | 588 | 0.653 / 0.850 / 0.853 | 0.855 / 0.993 / 0.991 |
+
+Dominant remaining dev error (39 misses at Hit@5 for the deployed system): 24 are
+`sp_course_when` ("When does the BIO standard plan schedule BIO 301?") where the same course's
+requirement-pool row in the same programme outranks the suggested-plan row: "plan" without
+"suggested/recommended" is not a plan cue. Next experiment (needs a fresh split): plan cue for
+"<plan> plan schedule/place"; measured on new dev only.
+
+### 17.4 Test (n = 1,964, scored once)
+
+| System | Hit@1 [95% CI] | Hit@5 | Hit@10 | Recall@1 | Recall@5 | Recall@10 | Hit@6 / Recall@6 | MRR@10 | ΔHit@5 / ΔRecall@10 vs P0 (paired 95% CI) |
+|---|---|---|---|---|---|---|---|---|---|
+| `fs_prod+gated_fuse@10` (P0) | 0.651 [0.629, 0.673] | 0.816 [0.798, 0.833] | 0.842 | 0.651 | 0.802 | 0.834 [0.816, 0.849] | 0.825 / 0.814 | 0.723 | P0 |
+| `fs_prod_term_cue3_dedup2+fuse@10` (rule's selection) | 0.687 [0.667, 0.707] | 0.881 [0.866, 0.895] | 0.894 | 0.687 | 0.872 | 0.887 [0.873, 0.900] | 0.889 / 0.881 | 0.771 | +0.065 [+0.052, +0.077] / +0.054 [+0.044, +0.064] |
+| `fs_prod_term_cue3_dedup2+gated_fuse@10` (deployed) | 0.734 [0.714, 0.753] | 0.877 [0.862, 0.891] | 0.894 | 0.734 | 0.868 | 0.887 [0.873, 0.900] | 0.884 / 0.876 | 0.794 | +0.061 [+0.050, +0.072] / +0.054 [+0.044, +0.064] |
+| `fs_prod_term+gated_fuse@10` (term policy only, reported) | 0.712 [0.690, 0.732] | 0.822 [0.803, 0.838] | 0.844 | 0.712 | 0.814 | 0.838 [0.820, 0.853] | 0.829 / 0.823 | 0.759 | +0.006 [+0.003, +0.009] / +0.004 [+0.002, +0.007] |
+
+Test slices (Hit@1 / Hit@5 / Recall@10):
+
+| Slice | n | P0 | Deployed | Rule's selection |
+|---|---|---|---|---|
+| academic_term:202502 | 329 | 0.669 / 0.830 / 0.850 | 0.821 / 0.942 / 0.962 | 0.845 / 0.957 / 0.962 |
+| academic_term:202601 | 375 | 0.504 / 0.725 / 0.741 | 0.725 / 0.907 / 0.917 | 0.771 / 0.904 / 0.917 |
+| all | 1964 | 0.651 / 0.816 / 0.834 | 0.734 / 0.877 / 0.887 | 0.687 / 0.881 / 0.887 |
+| hard_negative | 271 | 0.764 / 0.982 / 0.995 | 0.889 / 0.982 / 0.982 | 0.779 / 0.982 / 0.982 |
+| lang:en | 1145 | 0.647 / 0.808 / 0.826 | 0.731 / 0.869 / 0.883 | 0.655 / 0.872 / 0.883 |
+| lang:tr | 819 | 0.657 / 0.828 / 0.844 | 0.737 / 0.888 / 0.894 | 0.733 / 0.894 / 0.894 |
+| multi_evidence | 378 | 0.550 / 0.757 / 0.736 | 0.733 / 0.852 / 0.838 | 0.754 / 0.865 / 0.838 |
+| qtype:aggregate | 187 | 0.262 / 0.460 / 0.463 | 0.262 / 0.460 / 0.463 | 0.214 / 0.449 / 0.463 |
+| qtype:course_fact | 605 | 0.917 / 0.998 / 1.000 | 0.917 / 0.990 / 0.990 | 0.726 / 0.980 / 0.990 |
+| qtype:plan | 230 | 0.596 / 0.830 / 0.912 | 0.596 / 0.900 / 0.934 | 0.622 / 0.939 / 0.934 |
+| qtype:rule | 97 | 0.289 / 0.433 / 0.464 | 0.289 / 0.433 / 0.464 | 0.320 / 0.464 / 0.464 |
+| qtype:syllabus_assessment | 184 | 0.239 / 0.315 / 0.337 | 0.473 / 0.842 / 0.870 | 0.538 / 0.842 / 0.870 |
+| qtype:syllabus_content | 456 | 0.735 / 0.934 / 0.949 | 0.868 / 0.945 / 0.957 | 0.897 / 0.954 / 0.957 |
+| qtype:syllabus_term | 64 | 0.469 / 0.953 / 0.981 | 0.922 / 1.000 / 1.000 | 0.922 / 1.000 / 1.000 |
+| qtype:syllabus_topic | 141 | 0.716 / 0.957 / 0.944 | 0.922 / 0.979 / 0.972 | 0.922 / 0.979 / 0.972 |
+| single_evidence | 1586 | 0.675 / 0.830 / 0.857 | 0.734 / 0.883 / 0.899 | 0.672 / 0.885 / 0.899 |
+| source:curriculum | 739 | 0.713 / 0.823 / 0.821 | 0.713 / 0.816 / 0.813 | 0.593 / 0.816 / 0.813 |
+| source:minor | 143 | 0.713 / 0.832 / 0.874 | 0.713 / 0.832 / 0.874 | 0.483 / 0.797 / 0.874 |
+| source:suggested_program | 237 | 0.591 / 0.827 / 0.906 | 0.591 / 0.895 / 0.928 | 0.616 / 0.932 / 0.928 |
+| source:syllabus | 845 | 0.604 / 0.805 / 0.818 | 0.795 / 0.933 / 0.944 | 0.825 / 0.937 / 0.944 |
+| template_heldout | 1016 | 0.604 / 0.762 / 0.768 | 0.670 / 0.795 / 0.804 | 0.616 / 0.794 / 0.804 |
+| template_shared | 948 | 0.701 / 0.874 / 0.904 | 0.802 / 0.964 / 0.977 | 0.764 / 0.974 / 0.977 |
+
+**Target not met.** Deployed stack, test: Hit@5 **0.877** [0.862, 0.891] (target 0.90, gap
+0.023) and Recall@10 **0.887** [0.873, 0.900] (gap 0.013); +0.061 Hit@5 [+0.050, +0.072] and
++0.054 Recall@10 [+0.044, +0.064] over P0, Hit@1 0.734 vs 0.651. The rule's ungated selection is
+tied on Hit@5 (0.881) and loses Hit@1 (0.687) and curriculum / minor Hit@1 (0.593 and 0.483 vs
+0.713), which confirms addendum A. Syllabus questions are where the work landed: syllabus Hit@5
+0.805 -> 0.933, newest-term (202601) syllabus 0.725 -> 0.907, explicit-term questions Hit@1
+0.469 -> 0.922, assessment questions 0.315 -> 0.842 (all 29 remaining assessment misses are on the
+test-only wording that avoids the cue words). Curriculum and minor slices are unchanged within 0.01.
+
+**Dominant error (242 test misses at Hit@5): record granularity on held-out wording.** 140 misses
+(58%) are aggregate or rule questions phrased without the aggregate vocabulary ("How many SU of
+required courses must a ... student finish?", "Anything I should know about how free electives
+works for ...", the minor "What would it take to finish ...") where requirement-pool course rows
+outrank the category / rule / profile row; the aggregate and rule question types score Hit@5
+0.460 and 0.433 on test against 0.928 and 1.000 on dev (shared wording). Next: 29 assessment
+misses on the cue-free wording ("notum nasıl hesaplanıyor", "my grade ... computed") and 14
+`sp_course_when` misses (plan without "suggested"). Held-out templates 0.795 vs shared 0.964
+Hit@5: the cue vocabularies are fitted to the phrasings we wrote, which is exactly what the
+held-out templates exist to expose. The fix is the deferred learned granularity router (or a
+wider, domain-written aggregate vocabulary) selected on a fresh v4 dev split, not on this test.
+
+### 17.5 Production setting (v3)
+
+`ADVISU_SYLLABUS_TERM_POLICY=true`, `ADVISU_LAB_RECORD_POLICY=source_aware_v3`,
+`ADVISU_LAB_COURSE_DEDUP=2` (code defaults; a test pins them), reranker unchanged
+(`gated_fuse_mmarco_l12`, depth 10; its gate now uses the same extended cue vocabulary). The
+older v2 behaviour is one env change away (`source_aware`, `0`). Syllabus chunks of a
+non-current term reach the generator with a "[Syllabus of <term label> (<code>); not the current
+term's syllabus.]" prefix and `syllabus_term*` metadata.
+
+### 17.6 Limitations
+
+1. Synthetic template questions, one annotator, deterministic gold. The assessment cue list was
+   written after one real failure; the test-only assessment wording avoids its vocabulary, which
+   is the honest check of generalisation.
+2. Two syllabus terms (202502, 202601); 2 CRNs of 202601 remain indeterminate (unverified, not
+   indexed).
+3. v3 test is now read; further selection needs a v4 split.
+4. No latency re-measurement in v3 (the gated reranker and depth are unchanged from v2; the
+   dedup is a list pass).
+
 ## 16. Reproduce
 
 ```bash
@@ -559,3 +722,14 @@ byte for byte. The previous session's crashed bge run (`rerank_dev__dev_ce`, one
 two empty directories were removed; the earlier dev run `rerank_dev__dev_mmarco` (same pools,
 before the gate and int8 existed, no score files kept) is retained for continuity; its numbers
 equal the ungated rows of `rerank_dev__dev_light`.
+
+v3 (2026-12-08/09):
+
+```bash
+H=/path/to/heavy.sh
+.venv/bin/python server/evaluation/build_retrieval_benchmark_v3.py
+$H .venv/bin/python server/evaluation/run_retrieval_v3.py --split dev --tag select
+.venv/bin/python server/evaluation/run_retrieval_v3.py --decide outputs/retrieval_v3/dev__select
+$H .venv/bin/python server/evaluation/run_retrieval_v3.py --split test --tag final --confirm-single-test-run \
+   --systems "P0,fs_prod_term_cue3_dedup2+fuse@10,fs_prod_term_cue3_dedup2+gated_fuse@10,fs_prod_term+gated_fuse@10"
+```

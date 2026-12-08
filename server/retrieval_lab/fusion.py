@@ -169,17 +169,36 @@ _PLAN_CUE_RE = re.compile(
 )
 
 
-def source_cue(query: str) -> str | None:
-    """'syllabus' | 'suggested_program' | None, from explicit vocabulary only."""
+# v3 candidate (2026-12-08): course-delivery vocabulary that only a syllabus answers -- how a
+# course is assessed, its exams/assignments/weights, textbook, weekly topics. Motivated by an
+# end-to-end failure ("CS 412 ... değerlendirme nasıl yapılıyor, ödev ve sınavların ağırlığı"):
+# without a cue the course code alone boosted other programmes' pool rows over the course's own
+# syllabus. Used only when the record policy is ``source_aware_v3`` (selected on v3 dev only).
+_ASSESSMENT_CUE_RE = re.compile(
+    r"\b(assess\w*|grading|graded|grade (?:breakdown|distribution)|weights?|weighting|percentages?|"
+    r"exams?|midterms?|final exams?|quiz\w*|homeworks?|assignments?|projects? weight|textbooks?|"
+    r"reading list|weekly schedule|course content|topics covered|"
+    r"degerlendir\w*|sinav\w*|vize\w*|final sinav\w*|odev\w*|agirlik\w*|not dagilim\w*|"
+    r"yuzde\w*|ders kitab\w*|haftalik konu\w*|ders icerig\w*|konular\w*)\b"
+)
+
+
+def source_cue(query: str, extended: bool = False) -> str | None:
+    """'syllabus' | 'suggested_program' | None, from explicit vocabulary only.
+
+    ``extended`` adds the course-delivery (assessment / exams / textbook) vocabulary.
+    """
     folded = fold(query)
     if _SYLLABUS_CUE_RE.search(folded):
+        return "syllabus"
+    if extended and _ASSESSMENT_CUE_RE.search(folded):
         return "syllabus"
     if _PLAN_CUE_RE.search(folded):
         return "suggested_program"
     return None
 
 
-RECORD_POLICIES = ("source_aware", "legacy")
+RECORD_POLICIES = ("source_aware", "source_aware_v3", "legacy")
 
 
 def infer_record_types(query: str, has_course_code: bool, policy: str = "source_aware") -> list[str]:
@@ -197,7 +216,7 @@ def infer_record_types(query: str, has_course_code: bool, policy: str = "source_
         or any(p in folded for p in _RULE_PHRASES)
         or any(_has_word(folded, w) for w in _RULE_WORDS)
     )
-    cue = source_cue(query) if policy == "source_aware" else None
+    cue = source_cue(query, extended=policy == "source_aware_v3") if policy != "legacy" else None
     if cue == "syllabus":
         # A syllabus question wants syllabus text whether or not it names a course code.
         return list(SYLLABUS_TYPES)
@@ -341,3 +360,28 @@ def apply_metadata_filter(
             continue
         kept.append((cid, score))
     return (kept or list(ranking))[:top]
+
+
+def collapse_course_duplicates(ranking: Sequence[tuple[str, float]], corpus: Corpus, codes: Sequence[str],
+                               keep: int) -> list[tuple[str, float]]:
+    """For a question naming course codes, keep at most ``keep`` requirement-pool rows per named
+    course in place and move the rest (the same course listed by other programmes / catalog years)
+    behind every other candidate. Nothing is removed, so a profile-less question still reaches
+    the course's own syllabus inside the context budget instead of N copies of one pool row.
+    """
+    wanted = {c.replace(" ", "").upper() for c in codes}
+    if not wanted or keep <= 0:
+        return list(ranking)
+    seen: dict[str, int] = {}
+    head: list[tuple[str, float]] = []
+    tail: list[tuple[str, float]] = []
+    for cid, score in ranking:
+        chunk = corpus.by_id.get(cid)
+        course = (chunk.course_id or "").replace(" ", "").upper() if chunk else ""
+        if chunk is not None and course in wanted and chunk.document_type in COURSE_TYPES:
+            seen[course] = seen.get(course, 0) + 1
+            if seen[course] > keep:
+                tail.append((cid, score))
+                continue
+        head.append((cid, score))
+    return head + tail

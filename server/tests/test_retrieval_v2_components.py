@@ -424,12 +424,16 @@ class TestProductionDefaultsMatchTheBenchmarkWinner:
         from run_retrieval_v2 import config_from_name
 
         for var in ("ADVISU_LAB_DENSE", "ADVISU_LAB_DENSE_MODEL", "ADVISU_LAB_RRF_K",
-                    "ADVISU_LAB_SPARSE_WEIGHT", "ADVISU_LAB_DENSE_WEIGHT", "ADVISU_LAB_EXPANSION"):
+                    "ADVISU_LAB_SPARSE_WEIGHT", "ADVISU_LAB_DENSE_WEIGHT", "ADVISU_LAB_EXPANSION",
+                    "ADVISU_SYLLABUS_TERM_POLICY", "ADVISU_LAB_RECORD_POLICY", "ADVISU_LAB_COURSE_DEDUP"):
             monkeypatch.delenv(var, raising=False)
         try:
             fresh = importlib.reload(lab_retriever)
             served = fresh.first_stage_config().with_(name="x")
-            winner = config_from_name("hybrid_e5_small_meta_k10_w11_qxrewrite").with_(name="x")
+            # Plus the v3 deployment (docs/retrieval_v3_preregistration.md, addendum A): the syllabus
+            # academic-term policy (a correctness rule), course-delivery cues and course dedup.
+            winner = config_from_name("hybrid_e5_small_meta_k10_w11_qxrewrite").with_(
+                name="x", syllabus_term_policy=True, record_policy="source_aware_v3", course_dedup=2)
             assert served == winner
         finally:
             monkeypatch.undo()
