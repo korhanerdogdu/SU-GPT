@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Public landing page: one promise, one action. Everything here steers to sign-in; there are no
- * feature tours, statistics or illustrations to read past. The right half is a slot for real
- * campus photos (public/campus/), with a quiet brand panel until they exist.
+ * feature tours, statistics or illustrations to read past. The right half shows real campus
+ * photos from Wikimedia Commons (public/campus/, credited in the photo corner and in
+ * public/campus/ATTRIBUTION.md), over a quiet brand panel while they load.
  */
 export default function LandingPage() {
   const { t } = useLocale();
@@ -62,7 +63,7 @@ export default function LandingPage() {
           <CampusPhoto
             alt={t("landing.photoAlt")}
             eager
-            className="aspect-[4/3] w-full animate-rise-in [animation-delay:120ms] lg:aspect-[4/5] lg:max-h-[min(36rem,70dvh)]"
+            className="aspect-[4/3] w-full animate-rise-in [animation-delay:120ms] lg:aspect-[5/4] lg:max-h-[min(36rem,70dvh)]"
           />
         </div>
       </main>

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import Sidebar from "@/components/chat/Sidebar";
 import AppShell from "@/components/layout/AppShell";
 import UsageMeter from "@/components/chat/UsageMeter";
+import ModelPicker from "@/components/chat/ModelPicker";
 import { IconAlert, IconArrowRight, IconPanel } from "@/components/icons";
 import { Link, useNavigate } from "react-router-dom";
 import ChatMessages, { type Message } from "@/components/chat/ChatMessages";
@@ -161,12 +162,15 @@ export default function ChatPage() {
                 ...msg,
                 content: res.response,
                 sources: res.sources,
+                sourceLinks: res.source_links,
                 summary: res.summary,
                 structuredContent: res.structured_content,
                 exportLinks: res.export_links,
                 intent: res.intent,
                 needsProfile: Boolean(res.profile_required),
                 needsCourseHistory: Boolean(res.course_history_required),
+                modelLabel: res.model_choice && res.model_used !== false ? shortModelLabel(res.model_choice.label) : undefined,
+                retryable: Boolean(res.error && res.retryable),
                 pending: false,
               }
             : msg
@@ -371,7 +375,12 @@ export default function ChatPage() {
           </button>
         </>
       }
-      actions={<UsageMeter usage={usage} />}
+      actions={
+        <>
+          <ModelPicker />
+          <UsageMeter usage={usage} />
+        </>
+      }
       banner={
         !profileReady && !(onboarding && messages.length === 0) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-accent/30 bg-accent-subtle px-4 py-2 md:px-6">
@@ -454,4 +463,9 @@ export default function ChatPage() {
       </div>
     </AppShell>
   );
+}
+
+/** "Llama 3.1 8B Instruct (MLX 3-bit)" -> "Llama 3.1 8B"; "openai/gpt-oss-20b (Groq)" -> "gpt-oss-20b". */
+function shortModelLabel(label: string): string {
+  return label.replace(/\s*\(.*\)\s*$/, "").replace(/^.*\//, "").replace(/\s+Instruct$/i, "");
 }

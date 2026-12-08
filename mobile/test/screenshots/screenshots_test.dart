@@ -102,7 +102,7 @@ void main() {
       await _pump(tester, prefs: signedIn(), dark: dark);
       await tapVisible(tester, find.byKey(const Key('starter-0')));
       await tester.pumpAndSettle();
-      await tapVisible(tester, find.byKey(const Key('sources-toggle')));
+      await tapVisible(tester, find.byKey(const Key('steps-toggle')));
       await tester.pumpAndSettle();
       await _shot(tester, '03_chat_answer_$suffix');
     });

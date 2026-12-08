@@ -17,3 +17,28 @@ describe("plain-language source names", () => {
     expect(termLabel("202501", "tr")).toBe("2025-2026 Güz");
   });
 });
+
+describe("describeSourceLinks", () => {
+  it("links a plain source name to its official page and names the syllabus course", async () => {
+    const { describeSourceLinks } = await import("@/lib/sources");
+    const out = describeSourceLinks(
+      ["raw/202601/10004/new_app.html, page 1", "Deterministic degree audit", "suggested_programs/CS/standard.jsonl"],
+      [
+        { source_id: "raw/202601/10004/new_app.html", url: "https://apps.sabanciuniv.edu/courses/syllabus/view.php?cn=301", course_id: "ACC 301" },
+        { source_id: "suggested_programs/CS/standard.jsonl", url: "https://cs.sabanciuniv.edu/plan.pdf" },
+        { source_id: "evil", url: "https://example.com/x" },
+      ],
+      "tr",
+    );
+    expect(out[0].label.startsWith("ACC 301 · ")).toBe(true);
+    expect(out[0].url).toContain("apps.sabanciuniv.edu");
+    expect(out[1].url).toBeUndefined();
+    expect(out[2].url).toBe("https://cs.sabanciuniv.edu/plan.pdf");
+  });
+
+  it("never links outside sabanciuniv.edu", async () => {
+    const { describeSourceLinks } = await import("@/lib/sources");
+    const out = describeSourceLinks(["x.pdf"], [{ source_id: "x.pdf", url: "https://sabanciuniv.edu.evil.com/a" }], "en");
+    expect(out[0].url).toBeUndefined();
+  });
+});

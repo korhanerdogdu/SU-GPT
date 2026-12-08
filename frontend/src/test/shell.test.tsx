@@ -97,6 +97,25 @@ describe("landing page", () => {
     expect(slot).toHaveAttribute("data-photo", "fallback");
   });
 
+  it("credits the photo on show with its author, licence and Wikimedia Commons, keeping the footer line", () => {
+    const { container } = renderApp(<LandingPage />);
+    expect(screen.queryByRole("link", { name: "Kadı" })).toBeNull();
+    const photo = container.querySelector('img[src="/campus/campus-1.jpg"]')!;
+    expect(photo.closest("picture")!.querySelector('source[type="image/webp"]')).toHaveAttribute(
+      "srcset",
+      "/campus/campus-1-800.webp 800w, /campus/campus-1.webp 1600w",
+    );
+    fireEvent.load(photo);
+    expect(photo.closest("[data-photo]")).toHaveAttribute("data-photo", "shown");
+    expect(screen.getByRole("link", { name: "Kadı" })).toHaveAttribute(
+      "href",
+      "https://commons.wikimedia.org/wiki/File:Sabanc%C4%B1_%C3%9Cniversitesi_Giri%C5%9F.jpg",
+    );
+    expect(screen.getByRole("link", { name: "CC BY-SA 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/4.0/");
+    expect(screen.getByText(/Fotoğraf:/).textContent).toBe("Fotoğraf: Kadı · CC BY-SA 4.0 · Wikimedia Commons");
+    expect(screen.getByText("Sabancı Üniversitesi'nin resmî bir hizmeti değildir.")).toBeInTheDocument();
+  });
+
   it("keeps the technical vocabulary out of English copy too", () => {
     const { container } = renderApp(<LandingPage />, { locale: "en" });
     expect(container.textContent ?? "").not.toMatch(/computed in code|the model|\bAI\b|deterministic|benchmark|term project/i);

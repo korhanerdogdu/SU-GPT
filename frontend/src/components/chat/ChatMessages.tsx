@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
-import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconMinus } from "@/components/icons";
+import { IconArrowRight, IconCheck, IconChevronDown, IconCopy, IconDownload, IconMinus, IconReset } from "@/components/icons";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
@@ -10,7 +10,7 @@ import "katex/dist/katex.min.css";
 import { type StructuredContent, type StructuredTable } from "@/lib/api";
 import { useLocale } from "@/contexts/LocaleContext";
 import { endedUnanswered, stepLabelKey, type ProgressStep } from "@/lib/progress";
-import { describeSources } from "@/lib/sources";
+import { describeSourceLinks, type DescribedSource } from "@/lib/sources";
 import { CourseHistoryCard, ProfileSetupCard } from "./InlineActions";
 import { usePrefersReducedMotion } from "@/hooks/motion";
 
@@ -19,6 +19,8 @@ export interface Message {
   role: "user" | "assistant";
   content: string;
   sources?: string[];
+  /** Official page per cited source, from the server. */
+  sourceLinks?: Array<{ source_id: string; url: string | null; course_id?: string | null }>;
   pending?: boolean;
   summary?: string;
   structuredContent?: StructuredContent | null;
@@ -37,6 +39,10 @@ export interface Message {
   needsProfile?: boolean;
   /** The server needs the course history first: show the transcript card. */
   needsCourseHistory?: boolean;
+  /** Short name of the model that answered (shown under the answer). */
+  modelLabel?: string;
+  /** The chosen model could not answer; asking again may work. */
+  retryable?: boolean;
 }
 
 interface ChatMessagesProps {
@@ -140,7 +146,7 @@ function MessageBubble({
       index === list.length - 1 && shown < steps.length && !step.incomplete ? { ...step, done: false } : step,
     );
   const thinking = Boolean(message.pending && !message.content) || holdAnswer;
-  const sources = describeSources(message.sources ?? [], locale);
+  const sources = describeSourceLinks(message.sources ?? [], message.sourceLinks, locale);
   const activeStep = steps.find((step) => !step.done);
   const unanswered = Boolean(message.stopped || message.failed || endedUnanswered(steps));
   const offerAuditExport =
@@ -210,6 +216,7 @@ function MessageBubble({
                 stopped={Boolean(message.stopped)}
                 failed={Boolean(message.failed)}
                 needsInput={Boolean(message.needsProfile || message.needsCourseHistory)}
+                pending={Boolean(message.pending)}
               />
             )}
             {message.stopped && steps.length === 0 && !message.content && (
@@ -252,10 +259,23 @@ function MessageBubble({
             )}
             {/* Closing summary, written directly with no "Kısa Özet" heading. Export buttons live
                 on each table (top-right), never appended to the message. */}
+            {!message.pending && message.retryable && message.askedQuestion && onAskAgain && (
+              <button
+                type="button"
+                onClick={() => onAskAgain(message.askedQuestion as string)}
+                className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-sm font-semibold text-primary-emphasis transition-colors hover:bg-primary-subtle"
+              >
+                <IconReset className="h-4 w-4" />
+                {t("chat.retry")}
+              </button>
+            )}
             {!message.pending && visibleSummary(message.content, message.summary) && (
               <section className="mt-5 border-t border-border pt-4">
                 <p className="leading-relaxed text-muted-foreground">{visibleSummary(message.content, message.summary)}</p>
               </section>
+            )}
+            {!message.pending && message.modelLabel && !message.failed && (
+              <p className="mt-3 text-caption text-muted-foreground">{t("model.answeredBy", { model: message.modelLabel })}</p>
             )}
           </div>
         )}
@@ -327,16 +347,19 @@ function StepsDisclosure({
   stopped,
   failed,
   needsInput = false,
+  pending = false,
 }: {
   steps: ProgressStep[];
-  sources: string[];
+  sources: DescribedSource[];
   stopped: boolean;
   failed: boolean;
   /** The answer is waiting for the program/term or course history: not a failure. */
   needsInput?: boolean;
+  /** The final payload has not arrived yet, so the outcome is not known: no "couldn't answer". */
+  pending?: boolean;
 }) {
   const { t } = useLocale();
-  const unanswered = stopped || failed || endedUnanswered(steps);
+  const unanswered = stopped || failed || (!pending && endedUnanswered(steps));
   const summary = stopped
     ? t("chat.stopped")
     : needsInput
@@ -373,9 +396,20 @@ function StepsDisclosure({
           <p className="text-caption font-medium text-muted-foreground">{t("chat.sourcesTitle")}</p>
           <ul className="mt-1.5 space-y-1">
             {sources.map((source) => (
-              <li key={source} className="flex gap-2 text-body-sm text-muted-foreground">
+              <li key={`${source.label}|${source.url ?? ""}`} className="flex gap-2 text-body-sm text-muted-foreground">
                 <span aria-hidden="true" className="mt-[0.55em] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
-                {source}
+                {source.url ? (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-muted-foreground/40 underline-offset-2 hover:text-foreground hover:decoration-foreground"
+                  >
+                    {source.label}
+                  </a>
+                ) : (
+                  source.label
+                )}
               </li>
             ))}
           </ul>
@@ -418,7 +452,11 @@ function visibleSummary(content: string, summary?: string) {
 
 function StructuredSections({ content }: { content: StructuredContent }) {
   const { t } = useLocale();
-  const tables = content.tables ?? [];
+  // A table that does not follow the StructuredTable contract (keyed columns + rows) is skipped
+  // rather than crashing the whole conversation view.
+  const tables = (content.tables ?? []).filter(
+    (table) => Array.isArray(table?.columns) && Array.isArray(table?.rows),
+  );
   if (tables.length === 0) return null;
   const crns = content.crns ?? [];
   return (

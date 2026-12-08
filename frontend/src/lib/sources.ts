@@ -111,6 +111,8 @@ export function describeSource(source: string, locale: Locale): string {
 
   let match = /schedule\/(\d{6})/.exec(value);
   if (match) return labels.schedule(termLabel(match[1], locale));
+  match = /^course_syllabus:(\d{6}):/.exec(value);
+  if (match) return labels.syllabi(termLabel(match[1], locale));
   match = /syllabi\/(\d{6})/.exec(value) ?? /raw\/(\d{6})\/\d+\/.*\.html?$/i.exec(value);
   if (match) return labels.syllabi(termLabel(match[1], locale));
   if (lower.includes("syllab")) return labels.syllabiAny;
@@ -137,6 +139,33 @@ export function describeSources(sources: string[], locale: Locale): string[] {
       seen.add(label);
       out.push(label);
     }
+  }
+  return out;
+}
+
+export interface DescribedSource {
+  label: string;
+  url?: string;
+}
+
+/** Plain source names, each linked to its official page when the server resolved one. */
+export function describeSourceLinks(
+  sources: string[],
+  links: Array<{ source_id: string; url: string | null; course_id?: string | null }> | undefined,
+  locale: Locale,
+): DescribedSource[] {
+  const byId = new Map((links ?? []).map((link) => [link.source_id, link]));
+  const seen = new Set<string>();
+  const out: DescribedSource[] = [];
+  for (const source of sources) {
+    const link = byId.get(source.split(",")[0].trim());
+    const base = describeSource(source, locale);
+    const label = link?.course_id ? `${link.course_id} · ${base}` : base;
+    const url = link?.url && /^https:\/\/([a-z0-9-]+\.)*sabanciuniv\.edu(\/|$)/i.test(link.url) ? link.url : undefined;
+    const key = `${label}|${url ?? ""}`;
+    if (!label || seen.has(key)) continue;
+    seen.add(key);
+    out.push(url ? { label, url } : { label });
   }
   return out;
 }

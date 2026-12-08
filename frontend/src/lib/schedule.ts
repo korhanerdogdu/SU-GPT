@@ -24,7 +24,9 @@ export const WEEK_DAYS = [
   { code: "F", short: "Cum", label: "Cuma" },
 ] as const;
 
-export type ScheduleDay = (typeof WEEK_DAYS)[number]["code"];
+/** Saturday is not a grid column; a Saturday meeting is kept, exported and drawn on the lock screen. */
+export const SATURDAY = { code: "S", short: "Cmt", label: "Cumartesi" } as const;
+export type ScheduleDay = (typeof WEEK_DAYS)[number]["code"] | typeof SATURDAY.code;
 export type ScheduleSource = "chatbot" | "manual" | "server";
 export type ScheduleComponentKind = "primary" | "secondary";
 
@@ -127,6 +129,11 @@ const DAY_ALIASES: Record<string, ScheduleDay> = {
   friday: "F",
   cuma: "F",
   cum: "F",
+  s: "S",
+  sat: "S",
+  saturday: "S",
+  cmt: "S",
+  cumartesi: "S",
 };
 
 function stringValue(value: unknown): string {
@@ -135,7 +142,7 @@ function stringValue(value: unknown): string {
 
 function normaliseDay(value: unknown): ScheduleDay | null {
   const raw = stringValue(value);
-  if (raw === "M" || raw === "T" || raw === "W" || raw === "R" || raw === "F") {
+  if (raw === "M" || raw === "T" || raw === "W" || raw === "R" || raw === "F" || raw === "S") {
     return raw;
   }
   return DAY_ALIASES[raw.toLocaleLowerCase("tr-TR")] ?? null;
@@ -380,9 +387,9 @@ export function scheduleToBackendPayload(schedule: ScheduleDocument): Record<str
       tba: item.meetings.length === 0,
       meetings: item.meetings.map((meeting) => ({
         day_codes: [meeting.day],
-        day_names_tr: [WEEK_DAYS.find((day) => day.code === meeting.day)?.label ?? meeting.day],
+        day_names_tr: [[...WEEK_DAYS, SATURDAY].find((day) => day.code === meeting.day)?.label ?? meeting.day],
         day_names_en: [
-          ({ M: "Monday", T: "Tuesday", W: "Wednesday", R: "Thursday", F: "Friday" } as Record<ScheduleDay, string>)[meeting.day],
+          ({ M: "Monday", T: "Tuesday", W: "Wednesday", R: "Thursday", F: "Friday", S: "Saturday" } as Record<ScheduleDay, string>)[meeting.day],
         ],
         start_time: meeting.start,
         end_time: meeting.end,

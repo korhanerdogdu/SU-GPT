@@ -210,7 +210,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
       );
     }
     final programList = programs.entries.toList()
-      ..sort((a, b) => _collate(a.value).compareTo(_collate(b.value)));
+      ..sort((a, b) => collateTr(a.value).compareTo(collateTr(b.value)));
     final terms =
         (_rows ?? const <Curriculum>[])
             .where((row) => row.program == _program)
@@ -227,7 +227,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
     final muted = AdvisuType.bodySm.copyWith(color: colors.foregroundMuted);
 
     Widget choices(List<Widget> options, {required Key key, int columns = 2}) =>
-        _ChoiceGrid(
+        ChoiceGrid(
           key: key,
           indent: indent,
           columns: columns,
@@ -254,7 +254,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
       if (_rows != null && _step == _Step.program)
         choices(key: const ValueKey('program-options'), [
           for (final entry in programList)
-            _Option(
+            ChoiceOption(
               key: Key('program-${entry.key}'),
               badge: entry.key,
               label: entry.value,
@@ -264,7 +264,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
                 _step = _Step.term;
               }),
             ),
-          _Option(
+          ChoiceOption(
             key: const Key('program-unlisted'),
             badge: '?',
             mutedBadge: true,
@@ -317,7 +317,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
       if (_step == _Step.term && !_saving)
         choices(key: ValueKey('term-options-$_saveFailed'), [
           for (final row in terms)
-            _Option(
+            ChoiceOption(
               key: Key('term-${row.term}'),
               label: termDisplayLabel(locale, row.label),
               centered: true,
@@ -337,7 +337,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
         ),
       if (_step == _Step.transcript && _transcript == _Transcript.idle)
         choices(key: const ValueKey('transcript-options'), [
-          _Option(
+          ChoiceOption(
             key: const Key('onboarding-attach'),
             icon: AdvisuIcons.paperclip,
             label: app.t('onboardingAttach'),
@@ -346,7 +346,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
             stacked: true,
             onTap: _attach,
           ),
-          _Option(
+          ChoiceOption(
             key: const Key('onboarding-skip'),
             label: app.t('onboardingSkip'),
             centered: true,
@@ -403,7 +403,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
         ),
         choices(key: const ValueKey('starters'), columns: 1, [
           for (var i = 0; i < 3; i++)
-            _Option(
+            ChoiceOption(
               key: Key('onboarding-starter-$i'),
               icon: _starterIcons[i],
               label: app.t('starter${i + 1}'),
@@ -459,7 +459,7 @@ class _ChatOnboardingState extends State<ChatOnboarding> {
 
 /// Folds Turkish letters onto their base letter so program names sort as a Turkish reader
 /// expects (Ü next to U, not after Z).
-String _collate(String text) {
+String collateTr(String text) {
   const fold = {
     'ç': 'c',
     'ğ': 'g',
@@ -707,10 +707,11 @@ class _UserTurn extends StatelessWidget {
   }
 }
 
-/// Answer options in an even grid. In two columns an odd last option spans the full row
+/// Answer options in an even grid (onboarding and the in-chat cards of inline_actions.dart).
+/// In two columns an odd last option spans the full row
 /// instead of sitting alone (no orphan); options in a row share the tallest height.
-class _ChoiceGrid extends StatelessWidget {
-  const _ChoiceGrid({
+class ChoiceGrid extends StatelessWidget {
+  const ChoiceGrid({
     super.key,
     required this.children,
     required this.indent,
@@ -761,8 +762,8 @@ class _ChoiceGrid extends StatelessWidget {
 
 /// One tappable answer: at least 48 dp tall, a hairline card that tints when emphasised.
 /// [stacked] puts the badge or icon above the label so long names wrap in a narrow column.
-class _Option extends StatelessWidget {
-  const _Option({
+class ChoiceOption extends StatelessWidget {
+  const ChoiceOption({
     super.key,
     required this.label,
     required this.onTap,

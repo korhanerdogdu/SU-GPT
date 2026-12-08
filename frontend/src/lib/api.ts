@@ -1,3 +1,4 @@
+import { getStoredModel } from "@/lib/model-choice";
 import {
   normaliseScheduleDocument,
   scheduleToBackendPayload,
@@ -36,6 +37,12 @@ export interface UsageStatus {
   allowed: boolean;
 }
 
+export interface SourceLink {
+  source_id: string;
+  url: string | null;
+  course_id?: string | null;
+}
+
 export interface AskResponse {
   response: string;
   /** Present whenever the request was metered, so the header can update without a refetch. */
@@ -59,6 +66,16 @@ export interface AskResponse {
   profile_required?: boolean;
   /** The answer needs the student's course history first (transcript or pasted list). */
   course_history_required?: boolean;
+  /** The model that wrote (or was asked to write) this answer. */
+  model_choice?: { id: string; label: string; location: "local" | "hosted" };
+  /** False when the answer was computed in code without calling the chosen assistant. */
+  model_used?: boolean;
+  /** Official page for each cited source the server could resolve (sabanciuniv.edu only). */
+  source_links?: SourceLink[];
+  /** The request ended in an error; `retryable` means asking again may work. */
+  error?: boolean;
+  retryable?: boolean;
+  provider_error_code?: string;
   curriculum_unavailable?: boolean;
   mode?: RetrievalMode;
   top_k?: number;
@@ -341,6 +358,32 @@ export async function updateConversation(
   return parseJsonOrThrow<ConversationSummary>(res);
 }
 
+export interface ModelOption {
+  id: string;
+  label: string;
+  model: string;
+  location: "local" | "hosted";
+  available: boolean;
+  loaded?: boolean;
+  busy?: boolean;
+}
+
+export interface ModelList {
+  default: string;
+  choices: ModelOption[];
+}
+
+/** Models the server allows; the local one reports whether it can be reached right now. */
+export async function getModels(): Promise<ModelList> {
+  const res = await fetch(`${API_URL}/models`);
+  return parseJsonOrThrow<ModelList>(res);
+}
+
+function appendModel(form: FormData) {
+  const chosen = getStoredModel();
+  if (chosen) form.append("model", chosen);
+}
+
 export async function askQuestion(
   question: string,
   options: { mode?: RetrievalMode; topK?: number } = {}
@@ -350,6 +393,7 @@ export async function askQuestion(
   form.append("session_id", getSessionId());
   if (options.mode) form.append("mode", options.mode);
   if (options.topK) form.append("top_k", String(options.topK));
+  appendModel(form);
   const rawAuth = localStorage.getItem("su-gpt-auth");
   if (rawAuth) {
     try {
@@ -409,6 +453,7 @@ export async function askQuestionStream(
   if (options.mode) form.append("mode", options.mode);
   if (options.topK) form.append("top_k", String(options.topK));
   if (options.promptStrategy) form.append("prompt_strategy", options.promptStrategy);
+  appendModel(form);
   const rawAuth = localStorage.getItem("su-gpt-auth");
   if (rawAuth) {
     try {

@@ -136,6 +136,25 @@ describe("answer progress steps", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Yanıt hazırlanamadı");
   });
 
+  it("does not say 'couldn't answer' while the final answer is still streaming", async () => {
+    const messages: Message[] = [
+      {
+        id: "p",
+        role: "assistant",
+        content: "Bunu hesaplayabilmem için hangi dersleri aldığını bilmem gerekiyor",
+        pending: true,
+        steps: [
+          { stage: "understand", done: true },
+          { stage: "credits", done: true, incomplete: true },
+        ],
+      },
+    ];
+    renderApp(<ChatMessages messages={messages} />);
+    // Wait until the paced steps have opened the streamed text, then check the summary line.
+    await screen.findByText(/hangi dersleri aldığını/, {}, { timeout: 3000 });
+    expect(screen.queryByText("Yanıt hazırlanamadı")).toBeNull();
+  });
+
   it("offers the degree-audit Excel download on a graduation-status answer only", () => {
     const onExportAudit = vi.fn();
     const audit: Message = {
@@ -157,6 +176,26 @@ describe("answer progress steps", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "Excel olarak indir" })).toBeNull();
+  });
+
+  it("skips a malformed structured table instead of blanking the conversation", () => {
+    const malformed = {
+      id: "m",
+      role: "assistant",
+      content: "Toplam SU kredin 28 → 31 olur.",
+      intent: "graduation_status",
+      structuredContent: {
+        kind: "academic_tool",
+        tables: [
+          { title: "Bozuk", headers: ["Koşul"], rows: [["Şimdi"]] },
+          { id: "ok", title: "Önce / sonra", columns: [{ key: "c0", label: "Koşul" }], rows: [{ c0: "Şimdi" }] },
+        ],
+      },
+    } as unknown as Message;
+    renderApp(<ChatMessages messages={[malformed]} />);
+    expect(screen.getByText("Toplam SU kredin 28 → 31 olur.")).toBeInTheDocument();
+    expect(screen.getByText("Önce / sonra")).toBeInTheDocument();
+    expect(screen.queryByText("Bozuk")).toBeNull();
   });
 
   it("shows the running step and finished steps while waiting, and announces politely", async () => {

@@ -37,6 +37,10 @@ class FakeBackend {
   /// When set, `/ask/stream` replays this payload instead of [answer] (e.g. a provider failure).
   Map<String, Object>? streamAnswer;
 
+  /// Payloads `/ask/stream` replays one per question, in order, before falling back to
+  /// [streamAnswer] / [answer] (e.g. "profile required" first, then the real answer).
+  final List<Map<String, Object>> streamQueue = [];
+
   /// Rows of `/curricula/` `majors`; null serves the single CS 202201 row.
   List<Map<String, Object>>? majors;
 
@@ -44,7 +48,7 @@ class FakeBackend {
   static final Map<String, Object> answer = {
     'response': '**Mezuniyet durumu:** 69/125 SU tamamlandı.',
     'intent': 'graduation_status',
-    'sources': ['Degree requirements · CS · 202201', 'Course catalog'],
+    'sources': ['degree_requirements/CS/202201.jsonl', 'course_catalog/current.jsonl'],
     'confidence': {'status': 'verified'},
     'structured_content': {
       'kind': 'course_schedule',
@@ -138,7 +142,8 @@ class FakeBackend {
     }
     if (path == '/ask/' || path == '/ask/stream') {
       if (askStatus != 200) return _json({'detail': 'limit'}, askStatus);
-      return path == '/ask/' ? _json(answer) : _ndjson(streamAnswer ?? answer);
+      if (path == '/ask/') return _json(answer);
+      return _ndjson(streamQueue.isNotEmpty ? streamQueue.removeAt(0) : streamAnswer ?? answer);
     }
     if (path.endsWith('/usage')) {
       return _json({

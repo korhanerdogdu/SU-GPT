@@ -8,7 +8,6 @@ import CoursesPage from "@/pages/CoursesPage";
 import CourseReviewPolicyPage from "@/pages/CourseReviewPolicyPage";
 import SchedulePage from "@/pages/SchedulePage";
 import { clearCourseCreditCache } from "@/lib/course-credits";
-import { lockScreenDays } from "@/lib/lockscreen";
 import {
   createScheduleDocument,
   MAX_TERM_SU_CREDITS,
@@ -184,28 +183,6 @@ describe("schedule credits, conflicts and lock-screen image", () => {
     expect(shortRoom("Fac. of Engin. and Nat. Sci. G077")).toBe("FENS G077");
     expect(shortRoom("Fac.of Arts and Social Sci. G018 | Fac.of Arts and Social Sci. 1010")).toBe("FASS G018 / FASS 1010");
     expect(shortRoom("Sabancı Business School G060")).toBe("SBS G060");
-  });
-
-  it("lists each class with time, section and its own room for the lock screen", () => {
-    const days = lockScreenDays(
-      [
-        item("CS 201", {
-          location: "Fac. of Engin. and Nat. Sci. G077 | Fac. of Engin. and Nat. Sci. L045",
-          meetings: [
-            { day: "M", start: "10:40", end: "11:30" },
-            { day: "W", start: "08:40", end: "10:30" },
-          ],
-        }),
-        item("MATH 102", { meetings: [{ day: "M", start: "08:40", end: "10:30", location: "University Center 1093" }] }),
-      ],
-      "tr",
-    );
-    expect(days.map((day) => day.label)).toEqual(["Pazartesi", "Çarşamba"]);
-    expect(days[0].rows.map((row) => [row.start, row.code, row.section, row.room])).toEqual([
-      ["08:40", "MATH 102", "A", "UC 1093"],
-      ["10:40", "CS 201", "A", "FENS G077"],
-    ]);
-    expect(days[1].rows[0].room).toBe("FENS L045");
   });
 
   it("shows 'x/20 SU kredi' instead of the CRN count, a quiet conflict chip, and the lock-screen download", async () => {

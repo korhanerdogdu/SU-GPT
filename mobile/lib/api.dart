@@ -80,6 +80,8 @@ class Answer {
     this.crns = const [],
     this.sources = const [],
     this.kind,
+    this.profileRequired = false,
+    this.courseHistoryRequired = false,
   });
   final String text;
   final String intent;
@@ -87,9 +89,18 @@ class Answer {
   final List<AnswerTable> tables;
   final List<String> crns;
 
-  /// Source labels the server attached to the answer (`sources`), shown as-is.
+  /// Source identifiers the server attached to the answer (`sources`); shown through
+  /// `describeSources` (lib/sources.dart), never verbatim.
   final List<String> sources;
   final String? kind;
+
+  /// The server needs the program and entry term first (`profile_required`): the chat shows
+  /// the program/term picker and asks the question again once it is saved.
+  final bool profileRequired;
+
+  /// The server needs the course history first (`course_history_required`): the chat offers
+  /// the transcript upload (or pasting the courses) and asks again afterwards.
+  final bool courseHistoryRequired;
 
   factory Answer.fromJson(Map<String, dynamic> json) {
     final structured = json['structured_content'];
@@ -99,6 +110,8 @@ class Answer {
       intent: (json['intent'] ?? '') as String,
       verified: confidence is Map && confidence['status'] == 'verified',
       kind: structured is Map ? structured['kind'] as String? : null,
+      profileRequired: json['profile_required'] == true,
+      courseHistoryRequired: json['course_history_required'] == true,
       sources: [
         for (final source in (json['sources'] as List? ?? const []))
           ?_sourceLabel(source),
