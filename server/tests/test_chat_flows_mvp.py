@@ -162,3 +162,16 @@ def test_a_single_course_question_is_not_taken_as_a_pasted_list(monkeypatch):
 
     assert course_paste.parse_pasted_courses("CS 201 ve CS 204 hangisi daha zor?") is None
     assert course_paste.parse_pasted_courses("CS 201'i aldım") is None
+
+
+def test_deterministic_whatif_is_not_credited_to_the_model(monkeypatch):
+    _patch_common_memory(monkeypatch)
+    main_module.resource_controller.reset_for_tests()
+    _profile(monkeypatch, completed=["CS 201", "MATH 101", "NS 101"])
+    body = _ask("CS 300 alırsam mezuniyet kredim nasıl değişir?", session="mvp-whatif")
+    assert body["structured_content"]["kind"] == "academic_tool"
+    table = body["structured_content"]["tables"][0]
+    assert table["columns"] and isinstance(table["rows"][0], dict)
+    # Computed in code: the UI must not say "answered by <model>".
+    assert body["model_used"] is False
+    assert body["model_choice"]["id"]

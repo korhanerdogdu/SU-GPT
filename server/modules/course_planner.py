@@ -34,7 +34,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from modules.config import DEGREE_DATA_DIR
-from modules import degree_audit, pipeline_progress
+from modules import catalog_prerequisites, degree_audit, pipeline_progress
 
 
 # ---------------------------------------------------------------------------------------------
@@ -128,6 +128,12 @@ HUM_MAJOR_WORKS = ["HUM201", "HUM202", "HUM207", "HUM311", "HUM312", "HUM317", "
 # within the same official pool; it can never make an ineligible course eligible.
 POPULAR_LIGHT_ELECTIVES = ["ECON201", "ACC201", "FIN301", "IE303", "OPIM390"]
 
+# PRIMARY SOURCE: the official SUIS catalog dataset (data/prerequisites/<catalog term>.jsonl via
+# modules.catalog_prerequisites). A course with a ``verified`` record there is evaluated from
+# that record (parsed and/or tree, minimum completed SU credits). The hand-curated tables below
+# are the fallback for courses whose catalog record is missing or ``unverified``; they never
+# override a verified official record.
+#
 # Prerequisites for the courses this planner reasons about.  This map is intentionally
 # fail-closed: absence from both this map and ``KNOWN_NO_PREREQUISITES`` means that the
 # prerequisite data is unavailable, never that the course has no prerequisites.
@@ -272,10 +278,32 @@ def _completed_su_total(completed: set[str]) -> int:
     return sum(_su(c, 0) for c in completed)
 
 
+def _official_prerequisite(code: str) -> dict | None:
+    """Verified official catalog record for ``code`` (None when missing or unverified)."""
+    return catalog_prerequisites.verified_record(code)
+
+
+def prerequisite_source(code: str) -> dict:
+    """Where the planner's prerequisite rule for ``code`` comes from (for citations/UI)."""
+    record = _official_prerequisite(code)
+    if record is not None:
+        return {
+            "source": "official_catalog",
+            "catalog_term": record.get("catalog_term"),
+            "expression": record.get("prerequisite_expression"),
+            "min_completed_su_credits": record.get("min_completed_su_credits"),
+            "source_url": record.get("source_url"),
+        }
+    if _prerequisite_data_known(code):
+        return {"source": "curated_table"}
+    return {"source": "unavailable"}
+
+
 def _prerequisite_data_known(code: str) -> bool:
     code = normalize_code(code)
     return (
-        code in KNOWN_NO_PREREQUISITES
+        _official_prerequisite(code) is not None
+        or code in KNOWN_NO_PREREQUISITES
         or code in PREREQS
         or code in ALTERNATIVE_PREREQUISITE_PATHS
         or code in MINIMUM_CREDIT_PREREQS
@@ -284,6 +312,12 @@ def _prerequisite_data_known(code: str) -> bool:
 
 def _prereqs_met(code: str, completed: set[str]) -> bool:
     code = normalize_code(code)
+    record = _official_prerequisite(code)
+    if record is not None:
+        threshold = record.get("min_completed_su_credits")
+        if threshold and _completed_su_total(completed) < int(threshold):
+            return False
+        return catalog_prerequisites.evaluate(record.get("prerequisite_tree"), completed)
     if code in KNOWN_NO_PREREQUISITES:
         return True
     if code in MINIMUM_CREDIT_PREREQS:
@@ -299,6 +333,14 @@ def _missing_prereqs(code: str, completed: set[str]) -> list[str]:
     code = normalize_code(code)
     if not _prerequisite_data_known(code):
         return ["official prerequisite data unavailable"]
+    record = _official_prerequisite(code)
+    if record is not None:
+        missing = catalog_prerequisites.missing_clauses(record.get("prerequisite_tree"), completed)
+        threshold = record.get("min_completed_su_credits")
+        have = _completed_su_total(completed)
+        if threshold and have < int(threshold):
+            missing.append(f"{int(threshold)}+ completed SU credits ({have} so far)")
+        return missing
     if code in MINIMUM_CREDIT_PREREQS:
         threshold = MINIMUM_CREDIT_PREREQS[code]
         have = _completed_su_total(completed)

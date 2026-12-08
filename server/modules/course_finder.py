@@ -384,14 +384,12 @@ def find_category_courses(
     result.remaining = _remaining(category, audit_result, model, extras, completed)
     result.overflow_target = extras["overflow"].get(category)
     if category == "required_courses":
-        missing = [cp.normalize_code(c) for c in audit_result.get("missing_required_courses", [])]
-        result.missing_required = [cp.display_code(c) for c in missing]
-        count = len(missing)
-        for choice in model["choices"]:
-            alternatives = {cp.normalize_code(c) for c in choice["courses"]}
-            open_alternatives = len(alternatives & set(missing))
-            count -= max(0, open_alternatives - int(choice.get("max_count", 1)))
-        result.missing_required_count = count
+        # The audit resolves official choice rules once (single source of truth): one entry per
+        # unmet requirement, so "MATH 201 / MATH 212" is one missing course, never two.
+        result.missing_required = list(audit_result.get("missing_required_courses", []))
+        result.missing_required_count = int(
+            audit_result.get("missing_required_count", len(result.missing_required))
+        )
 
     freshman_done = sum(1 for c in cp.UNIVERSITY_FRESHMAN if c in completed)
     stage = cp._detect_stage(completed, freshman_done, academic_year)

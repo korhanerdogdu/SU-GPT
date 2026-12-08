@@ -31,8 +31,11 @@ from modules import pipeline_progress
 from modules.intent_detector import IntentDecision, get_intent, get_intent_decision
 from modules.llm import answer_without_context_with_telemetry, detect_language, get_llm_chain
 from modules.llm_providers import LLMProviderError, ProviderRateLimitError
+from modules import academic_tools, minor_lookup, model_choice, source_links, suggested_plan, syllabus_facts
 from modules.auth import AuthenticationError, Principal, bearer_token, issue_token, verify_token
 from modules.claim_coverage import (
+    is_degenerate,
+    prune_unsupported,
     SERVER_GROUNDING_DOCUMENT_TYPES as _SERVER_GROUNDING_DOCUMENT_TYPES,
     claim_coverage_supported,
 )
@@ -2716,6 +2719,100 @@ async def put_profile(username: str, payload: AcademicProfilePayload, request: R
     return {"profile": updated}
 
 
+async def _academic_tool_answer(call, *, username: str | None, language: str) -> dict | None:
+    """Run one allowlisted academic tool for the signed-in student, or ask for what is missing."""
+
+    if not username:
+        return None
+    profile = await get_academic_profile(username)
+    program = (profile.get("major") or "").strip().upper()
+    term = profile.get("curriculum_term")
+    if not (program and term):
+        return {
+            "response": _confidence_abstention_message("profile_required", language),
+            "sources": [], "source_chunk_ids": [],
+            "intent": intents.COURSE_REQUIREMENT_LOOKUP,
+            "profile_required": True,
+            "confidence": _confidence_public("profile_required"),
+        }
+    completed = await get_completed_course_codes(username)
+    if not completed and call.name != "category_fit":
+        # A before/after credit answer on an empty record would only restate the course's credits.
+        return _needs_course_history_payload(intents.COURSE_REQUIREMENT_LOOKUP, language)
+    result = await _pipeline_blocking(academic_tools.run_tool, call, program, term, list(completed))
+    body, _summary, structured, evidence = academic_tools.render(result, language)
+    # The rendered text is checked against the tool output like any other answer.
+    del evidence
+    # Validator: every number and course code in the answer must come from the tool's own output.
+    problems = academic_tools.verify_render(body, result) if result.status == "ok" else []
+    if problems:
+        logger.warning("academic tool answer failed verification (tool=%s n=%d)", call.name, len(problems))
+        return None
+    logger.info("academic tool=%s chosen_by=%s status=%s", call.name, call.chosen_by, result.status)
+    return {
+        "response": body,
+        "summary": "",
+        "structured_content": structured,
+        "sources": [
+            "Deterministic degree audit",
+            f"degree_requirements/{program}/{term}.jsonl",
+            "course_catalog/current.jsonl",
+        ],
+        "source_chunk_ids": [],
+        "intent": intents.COURSE_REQUIREMENT_LOOKUP,
+        "tool": {"name": call.name, "chosen_by": call.chosen_by, "status": result.status},
+        "confidence": _confidence_public("verified" if result.status == "ok" else "cannot_verify"),
+    }
+
+
+async def _suggested_plan_answer(query, *, question: str, username: str | None, language: str) -> dict | None:
+    """Rows of the program's official suggested plan for the asked year, semester or course."""
+
+    program = suggested_plan.program_in(question)
+    if not program and username:
+        profile = await get_academic_profile(username)
+        program = (profile.get("major") or "").strip().upper()
+    if not program:
+        return {
+            "response": _confidence_abstention_message("profile_required", language),
+            "sources": [], "source_chunk_ids": [],
+            "intent": intents.STUDY_PLAN,
+            "profile_required": True,
+            "confidence": _confidence_public("profile_required"),
+        }
+    result = suggested_plan.lookup(program, query)
+    logger.info("suggested plan lookup program=%s track=%s status=%s", result.program, result.track, result.status)
+    return {
+        "response": suggested_plan.render(result, language),
+        "summary": "",
+        "sources": [result.corpus_document] if result.corpus_document else [],
+        "source_chunk_ids": [],
+        "intent": intents.STUDY_PLAN,
+        "tool": {"name": "suggested_plan", "chosen_by": "parser", "status": result.status},
+        "confidence": _confidence_public("verified" if result.status == "ok" else "cannot_verify"),
+    }
+
+
+def _local_model_error_key(error: LLMProviderError) -> str:
+    """Plain reason the local model could not answer (codes come from the sanitized adapter)."""
+    code = (error.code or "").lower()
+    status = error.status_code or 0
+    if status == 503 or "busy" in code or "rate" in code:
+        return "errors.local_model_busy"
+    if "timeout" in code:
+        return "errors.local_model_timeout"
+    if status == 400:
+        return "errors.local_model_context"
+    return "errors.local_model_unavailable"
+
+
+@app.get("/models")
+async def list_models(request: Request):
+    """Models the interface may offer. The local server's health is probed with a short timeout."""
+    _ = request
+    return await asyncio.to_thread(model_choice.public_choices)
+
+
 @app.get("/curricula/")
 async def get_curricula():
     """Valid curriculum choices for the frontend selector (roadmap section 20)."""
@@ -2857,6 +2954,7 @@ async def ask_question(
     top_k: int | None = Form(None),
     prompt_strategy: str | None = Form(None),
     expert_mode: str | None = Form(None),
+    model: str | None = Form(None),
 ):
     retrieval_mode = retrieval_modes.normalize_mode(mode or DEFAULT_RETRIEVAL_MODE)
     context_top_k = min(max(int(top_k), 1), RETRIEVAL_CANDIDATE_K) if top_k else RERANK_TOP_K
@@ -2864,6 +2962,15 @@ async def ask_question(
     expert_mode = (expert_mode or DEFAULT_EXPERT_MODE).strip().lower()
     original_question = question
     language = detect_language(original_question)
+    try:
+        chosen_model = model_choice.resolve(model)
+    except ValueError:
+        raise HTTPException(
+            status_code=400, detail=localized_message("errors.unknown_model", language)
+        ) from None
+    # Every provider call below (deep inside the pipeline and its worker threads) uses this
+    # explicit choice; there is no automatic switch to another model.
+    model_choice.set_current(chosen_model)
     course_mutation: dict | None = None
     course_update_content: dict | None = None
     usage_total_tokens = 0
@@ -2878,6 +2985,24 @@ async def ask_question(
         payload.setdefault("top_k", context_top_k)
         payload.setdefault("prompt_strategy", prompt_strategy)
         payload.setdefault("expert_mode", expert_mode)
+        payload.setdefault(
+            "model_choice",
+            {"id": chosen_model.id, "label": chosen_model.label, "location": chosen_model.location},
+        )
+        # Whether the chosen assistant actually wrote or chose part of this answer. Deterministic
+        # answers (audit, what-if tools, lookups) are computed in code and must not be credited
+        # to the model in the UI.
+        payload.setdefault("model_used", bool(provider_attempted))
+        # Plain source names in the UI link to the official page they came from.
+        if "source_links" not in payload:
+            try:
+                payload["source_links"] = [
+                    link for link in source_links.source_links(list(payload.get("sources") or []))
+                    if link.get("url")
+                ]
+            except Exception:  # a missing data file must not fail an answer
+                logger.warning("source link lookup failed", exc_info=True)
+                payload["source_links"] = []
         return payload
 
     if username:
@@ -3244,6 +3369,92 @@ async def ask_question(
             route.document_types,
             route.confidence,
         )
+
+        # "CS 412'de değerlendirme nasıl?" when the official syllabus record has no grading or
+        # textbook section: state the absence instead of letting the model invent one
+        # (modules/syllabus_facts.py). A syllabus that may cover it goes on to retrieval.
+        syllabus_query = syllabus_facts.parse(original_question)
+        syllabus_absence = syllabus_facts.check(syllabus_query) if syllabus_query else None
+        if syllabus_absence is not None:
+            logger.info("syllabus absence course=%s aspect=%s term=%s", syllabus_absence.course, syllabus_absence.aspect, syllabus_absence.term)
+            absence_answer = {
+                "response": syllabus_facts.render(syllabus_absence, language),
+                "summary": "",
+                "sources": list(syllabus_absence.chunk_ids),
+                "source_chunk_ids": list(syllabus_absence.chunk_ids),
+                "intent": intents.COURSE_DETAIL,
+                "tool": {"name": "syllabus_facts", "chosen_by": "parser", "status": "absent"},
+                "confidence": _confidence_public("verified"),
+            }
+            await conversation_memory.append_turn(
+                session_id, username=username, question=original_question,
+                answer=absence_answer["response"], intent=absence_answer["intent"],
+            )
+            return _stamp(absence_answer)
+
+        # Minor requirements and "does CS 412 count toward the X minor?" come straight from the
+        # official minor profile and pools (modules/minor_lookup.py), never from generation.
+        minor_query = minor_lookup.parse(original_question)
+        if minor_query is not None:
+            entry_term = None
+            if username and not minor_query.term:
+                entry_term = (await get_academic_profile(username)).get("curriculum_term")
+            minor_result = minor_lookup.lookup(minor_query, entry_term)
+            logger.info("minor lookup code=%s term=%s status=%s", minor_result.code, minor_result.term, minor_result.status)
+            minor_answer = {
+                "response": minor_lookup.render(minor_result, language),
+                "summary": "",
+                "sources": [minor_result.source_document] if minor_result.source_document else [],
+                "source_chunk_ids": [],
+                "intent": intents.MINOR,
+                "tool": {"name": "minor_lookup", "chosen_by": "parser", "status": minor_result.status},
+                "confidence": _confidence_public("verified" if minor_result.status in {"ok", "unknown"} else "cannot_verify"),
+            }
+            await conversation_memory.append_turn(
+                session_id, username=username, question=original_question,
+                answer=minor_answer["response"], intent=minor_answer["intent"],
+            )
+            return _stamp(minor_answer)
+
+        # "Önerilen ders planında 3. yılda hangi dersler var?" is a lookup in the official
+        # advisory plan, not a next-term recommendation (modules/suggested_plan.py).
+        plan_query = suggested_plan.parse(original_question)
+        if plan_query is not None:
+            plan_answer = await _suggested_plan_answer(
+                plan_query, question=original_question, username=username, language=language
+            )
+            if plan_answer is not None:
+                await conversation_memory.append_turn(
+                    session_id, username=username, question=original_question,
+                    answer=plan_answer["response"], intent=plan_answer["intent"],
+                )
+                return _stamp(plan_answer)
+
+        # Free-form "what if" questions ("CS 300 alırsam kredim ne olur?", "MATH 306 temel bilimi
+        # doldurur mu?", "ENS 208 mi MATH 306 mı?") go to typed, allowlisted academic tools that run
+        # the degree audit on a copy of the record (modules/academic_tools.py). The parser decides
+        # first; only an unresolved what-if shape asks the model to pick a tool.
+        tool_call = academic_tools.parse_tool_call(question)
+        if tool_call is None and username and academic_tools.looks_like_whatif(question):
+            from modules.llm import _build_llm
+
+            def _invoke_tool_choice(prompt: str) -> str:
+                return str(getattr(_build_llm().invoke(prompt), "content", ""))
+
+            provider_attempted = True
+            tool_call = await asyncio.to_thread(
+                academic_tools.choose_tool_with_model, question, _invoke_tool_choice
+            )
+        if tool_call is not None:
+            tool_answer = await _academic_tool_answer(
+                tool_call, username=username, language=language
+            )
+            if tool_answer is not None:
+                await conversation_memory.append_turn(
+                    session_id, username=username, question=original_question,
+                    answer=tool_answer["response"], intent=tool_answer["intent"],
+                )
+                return _stamp(tool_answer)
 
         early_official_answer = _official_lookup_answer(
             question, language, resolved_intent, classifier_confident
@@ -4585,6 +4796,30 @@ async def ask_question(
                 if doc.metadata.get("document_type") in _SERVER_GROUNDING_DOCUMENT_TYPES
             ],
         )
+        pruned_claims = 0
+        # A looping generation cannot be repaired sentence by sentence; it abstains instead.
+        degenerate = is_degenerate(raw_answer)
+        if degenerate:
+            claims_supported = False
+            logger.info("generation rejected as degenerate (repetition)")
+        if not claims_supported and output_validation.safe and not degenerate:
+            # Keep the verified part of an answer instead of refusing it for one invented detail;
+            # the remainder must pass the same claim checks on its own (claim_coverage).
+            pruned = prune_unsupported(
+                raw_answer,
+                [doc.page_content for doc in safe_evidence_docs]
+                + [
+                    doc.page_content
+                    for doc in context_docs
+                    if doc.metadata.get("document_type") in _SERVER_GROUNDING_DOCUMENT_TYPES
+                ],
+            )
+            if pruned is not None:
+                pruned_claims = pruned.removed
+                raw_answer = pruned.text
+                result["response"] = pruned.text
+                claims_supported = True
+                logger.info("grounding pruned %d unsupported sentence(s)", pruned.removed)
         confidence = assess_confidence(
             ConfidenceSignals(
                 intent=intent,
@@ -4617,6 +4852,10 @@ async def ask_question(
                 result = _clean_recommendation_response(result)
                 raw_answer = str(result.get("response") or "")
             cleaned_answer = sanitize_student_answer(raw_answer)
+            if pruned_claims:
+                cleaned_answer = (
+                    f"{cleaned_answer}\n\n_{localized_message('answer.pruned_note', language)}_"
+                )
             rendered_answer, summary = ensure_summary_section(cleaned_answer, language=language)
         else:
             safe_message = (
@@ -4687,12 +4926,17 @@ async def ask_question(
             or e.status_code == 429
             or e.code == "rate_limited"
         )
+        # The error names the provider that failed; only the local model gets the local wording.
+        local_failure = (getattr(e, "provider", "") or "").lower() == "local" and not is_rate_limit
         return _stamp({
             "response": (
                 localized_message("errors.rate_limited", language)
                 if is_rate_limit
+                else localized_message(_local_model_error_key(e), language)
+                if local_failure
                 else _confidence_abstention_message("provider_unavailable", language)
             ),
+            "retryable": bool(local_failure or e.retryable),
             "sources": [],
             "source_chunk_ids": [],
             "intent": intents.RATE_LIMITED if is_rate_limit else intents.ERROR,
@@ -4777,6 +5021,7 @@ async def ask_question_stream(
     top_k: int | None = Form(None),
     prompt_strategy: str | None = Form(None),
     expert_mode: str | None = Form(None),
+    model: str | None = Form(None),
 ):
     """NDJSON response that renders progressively while retaining the stable /ask contract.
 
@@ -4829,6 +5074,7 @@ async def ask_question_stream(
                 top_k=top_k,
                 prompt_strategy=prompt_strategy,
                 expert_mode=expert_mode,
+                model=model,
             )
 
     async def _wait_for_status_or_pipeline() -> None:

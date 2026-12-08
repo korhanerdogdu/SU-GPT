@@ -162,6 +162,13 @@ _HEDGE_PHRASES = (
     "doğrulayamıyorum", "bilgi bulunmuyor", "yer almıyor", "bulunmuyor", "belirtilmemiş",
     "bilgi yok", "verilmemiş", "kaynaklarda yok", "kaynaklarda bu", "erişemiyorum",
     "doğrulanamıyor", "teyit edemiyorum", "mevcut değil", "iletişime geç", "danışmanınıza",
+    # Referrals: they point the student to where a fact can be confirmed and assert nothing.
+    "danışmanına danış", "danışmanından", "danışmanın yardım", "yardım etmesi gerek",
+    "öğretim üyesiyle görüş", "öğretim üyesi ile görüş", "öğretim üyesine danış",
+    "syllabus sayfasından", "syllabus sayfasını", "syllabus sayfasına", "doğrulayabilirsin",
+    "teyit edebilirsin", "bulamadım", "elimde yok",
+    "ask your advisor", "check with your advisor", "the syllabus page", "ask the instructor",
+    "confirm with the instructor", "you can confirm", "i could not find",
 )
 
 # Below this many content tokens a fragment is a heading, label or connective.
@@ -781,6 +788,99 @@ def assess_grounding(
                     reasons.append("unknown_course_code")
                     break
     return GroundingReport(not reasons, tuple(checks), tuple(dict.fromkeys(reasons)))
+
+
+_DEGENERATE_WORD_RE = re.compile(r"\w+", re.UNICODE)
+
+
+def is_degenerate(answer: str, *, truncated: bool = False) -> bool:
+    """A looping or cut-off generation that no sentence-level check can repair.
+
+    A small local model sometimes repeats a phrase until the token limit. Its sentences may each
+    look harmless, so grounding alone does not catch it. Degenerate when the answer was cut at the
+    token limit, when a non-empty line repeats three times, when a prose sentence repeats three
+    times or two sentences repeat twice, or when fewer than 45% of the word 4-grams of a 60+ word
+    answer are distinct.
+    """
+
+    text = answer or ""
+    if truncated:
+        return True
+    lines = [line.strip().lower() for line in text.splitlines() if len(line.strip()) > 12]
+    if lines and max(lines.count(line) for line in set(lines)) >= 3:
+        return True
+    # Prose sentences (table rows excluded: cells legitimately repeat) that come back verbatim:
+    # one sentence three times, or two different sentences twice each.
+    prose = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("|"))
+    sentences = [
+        " ".join(_DEGENERATE_WORD_RE.findall(part.lower()))
+        for part in re.split(r"(?<=[.!?])\s+|\n+", prose)
+    ]
+    counts: dict[str, int] = {}
+    for sentence in sentences:
+        if len(sentence) >= 30:
+            counts[sentence] = counts.get(sentence, 0) + 1
+    repeated = [n for n in counts.values() if n >= 2]
+    if repeated and (max(repeated) >= 3 or len(repeated) >= 2):
+        return True
+    words = [w.lower() for w in _DEGENERATE_WORD_RE.findall(text)]
+    if len(words) >= 60:
+        grams = [tuple(words[i:i + 4]) for i in range(len(words) - 3)]
+        if len(set(grams)) / len(grams) < 0.45:
+            return True
+    return False
+
+
+_PRUNE_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=[\"'(*A-ZÇĞİÖŞÜ0-9])")
+
+
+@dataclass(frozen=True)
+class PrunedAnswer:
+    text: str
+    removed: int
+    kept_checked: int
+    report: GroundingReport
+
+
+def prune_unsupported(answer: str, evidence_texts: list[str]) -> PrunedAnswer | None:
+    """Remove sentences that fail the claim checks; return None when nothing verifiable remains.
+
+    Grounding v2 rejects a whole answer for one unsupported sentence. A small local model often
+    writes a correct, supported core plus one invented detail (a percentage, a name). Dropping
+    exactly the sentences that fail the same hard checks and span-support threshold keeps the
+    verified part. The pruned answer is re-assessed as a whole and must pass on its own and keep
+    at least one checked, supported claim; otherwise the caller abstains as before.
+    """
+
+    evidence = list(evidence_texts or [])
+    if not evidence or not (answer or "").strip():
+        return None
+    kept_lines: list[str] = []
+    removed = 0
+    for line in answer.splitlines():
+        if not line.strip():
+            kept_lines.append(line)
+            continue
+        kept_parts: list[str] = []
+        for part in _PRUNE_SENTENCE_RE.split(line):
+            if not part.strip():
+                continue
+            if assess_grounding(part, evidence).supported:
+                kept_parts.append(part)
+            else:
+                removed += 1
+        if kept_parts:
+            kept_lines.append(" ".join(kept_parts))
+    if not removed:
+        return None
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept_lines)).strip()
+    if not text:
+        return None
+    report = assess_grounding(text, evidence)
+    kept_checked = sum(1 for check in report.claims if check.checkworthy and check.reason is None)
+    if not report.supported or kept_checked < 1:
+        return None
+    return PrunedAnswer(text=text, removed=removed, kept_checked=kept_checked, report=report)
 
 
 def claim_coverage_supported(answer: str, evidence_texts: list[str]) -> bool:

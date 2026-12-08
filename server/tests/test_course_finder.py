@@ -105,8 +105,9 @@ def test_freshman_basic_science_lists_only_prerequisite_free_science_courses():
     blocked = dict(result.blocked)
     assert "MATH 102" in blocked and "MATH 102" not in codes
     assert blocked["MATH 102"] == ["MATH 101"]
-    # Physics/chemistry options without verified prerequisite data are kept apart, never as eligible.
-    assert any(code.startswith(("PHYS", "CHEM")) for code in _codes(result.unverified))
+    # Official SUIS catalog rule (PHYS 113: NS 101 and MATH 101) blocks it for a new student.
+    assert blocked["PHYS 113"] == ["NS 101", "MATH 101"]
+    # Options without verified prerequisite data are kept apart, never listed as eligible.
     assert not set(_codes(result.unverified)) & set(codes)
     assert result.remaining == {"unit": "ects", "required": 60, "completed": 0, "remaining": 60}
 
@@ -153,7 +154,9 @@ def test_choice_alternatives_are_marked_and_deduplicated_once_one_is_done():
     by_code = {c.code: c for c in result.courses}
     assert by_code["MATH 201"].alternatives == ("MATH 212",)
     # MATH 201 / MATH 212 is one requirement: the remaining-course count counts it once.
-    assert result.missing_required_count == len(result.missing_required) - 1
+    assert result.missing_required_count == len(result.missing_required)
+    assert "MATH 201 / MATH 212" in result.missing_required
+    assert "MATH 201" not in result.missing_required and "MATH 212" not in result.missing_required
     done = cf.find_category_courses(PROGRAM, TERM, "required_courses", taken + ["MATH 212"])
     assert "MATH 201" not in _codes(done.courses)
 
@@ -212,7 +215,9 @@ def test_render_english_basic_science_has_category_ects_column():
 
 
 def test_render_empty_result_explains_blocking_prerequisites():
-    result = cf.find_category_courses(PROGRAM, TERM, "required_courses", [])
+    # MATH 201 and MATH 204 have no prerequisite in the official SUIS catalog; with them done,
+    # every remaining required course is blocked by a prerequisite.
+    result = cf.find_category_courses(PROGRAM, TERM, "required_courses", ["MATH 201", "MATH 204"])
     assert result.courses == []
     body, summary, structured = cf.render_category_courses(result, language="tr", interest_label=None)
     assert structured is None

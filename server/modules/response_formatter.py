@@ -254,6 +254,48 @@ def audit_structured_content(audit: dict[str, Any] | None, *, language: str = "t
             }
         )
 
+    faculty = audit.get("faculty_courses") or {}
+    if faculty.get("constraints"):
+        tr = language == "tr"
+        names = {
+            "min_courses": ("Fakülte dersi (toplam)", "Faculty courses (total)"),
+            "min_math_courses": ("MATH kodlu", "MATH-coded"),
+            "min_fens_courses": ("FENS", "FENS"),
+            "min_fass_courses": ("FASS", "FASS"),
+            "min_sbs_courses": ("SBS", "SBS"),
+            "min_distinct_areas": ("Farklı alan", "Distinct areas"),
+        }
+        rows = []
+        for item in faculty["constraints"]:
+            label = names.get(str(item.get("constraint")), (str(item.get("constraint")),) * 2)[0 if tr else 1]
+            done = item.get("completed")
+            rows.append({
+                "constraint": label,
+                "completed": "—" if done is None else done,
+                "required": item.get("required"),
+                "status": (
+                    ("Tamam" if tr else "Met") if item.get("met")
+                    else ("Bilinmiyor" if tr else "Unknown") if item.get("met") is None
+                    else ("Eksik" if tr else "Missing")
+                ),
+                "courses": ", ".join(item.get("courses") or []),
+            })
+        tables.append(
+            {
+                "id": "degree-audit-faculty",
+                "title": "Fakülte Dersleri (ders sayısı)" if tr else "Faculty Courses (course count)",
+                "columns": [
+                    {"key": "constraint", "label": "Koşul" if tr else "Rule"},
+                    {"key": "completed", "label": "Tamamlanan" if tr else "Completed"},
+                    {"key": "required", "label": "Gerekli" if tr else "Required"},
+                    {"key": "status", "label": "Durum" if tr else "Status"},
+                    {"key": "courses", "label": "Sayılan dersler" if tr else "Counted courses"},
+                ],
+                "rows": rows,
+                "exportable": True,
+            }
+        )
+
     return {
         "kind": "degree_audit",
         "status": audit.get("status"),
