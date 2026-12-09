@@ -1,6 +1,5 @@
 import * as XLSX from "xlsx";
 import type { Course, DegreeAudit } from "./api";
-import { formatMeeting, type ScheduleDocument } from "./schedule";
 import { getStoredLocale, translate, type Locale } from "@/localization/resources";
 
 /**
@@ -100,43 +99,4 @@ export function exportAuditXlsx(audit: DegreeAudit, username: string, locale: Lo
   }
 
   XLSX.writeFile(wb, `advisu-mezuniyet-denetimi-${username}-${stamp()}.xlsx`);
-}
-
-/** Weekly schedule → a registration-ready sheet with every selected CRN and meeting. */
-export function exportScheduleXlsx(schedule: ScheduleDocument, username: string, locale: Locale = getStoredLocale()) {
-  const tx = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const header = [
-    tx("common.course"),
-    tx("export.courseName"),
-    tx("export.type"),
-    "CRN",
-    tx("common.section"),
-    tx("export.dayTime"),
-    tx("export.location"),
-    tx("export.instructor"),
-  ];
-  const body = schedule.items.map((item) => [
-    item.courseCode,
-    item.title,
-    item.component,
-    item.crn,
-    item.section,
-    item.meetings.length > 0 ? item.meetings.map((meeting) => formatMeeting(meeting, locale)).join(", ") : "TBA",
-    item.location,
-    item.instructor,
-  ]);
-  const ws = XLSX.utils.aoa_to_sheet([
-    [`${tx("export.term")}: ${schedule.termLabel}`],
-    [],
-    header,
-    ...body,
-  ]);
-  cols(ws, [14, 40, 18, 10, 10, 32, 36, 28]);
-  if (body.length > 0) {
-    const end = XLSX.utils.encode_cell({ r: body.length + 2, c: header.length - 1 });
-    ws["!autofilter"] = { ref: `A3:${end}` };
-  }
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, tx("export.weekSheet"));
-  XLSX.writeFile(wb, `advisu-ders-programi-${username}-${stamp()}.xlsx`);
 }

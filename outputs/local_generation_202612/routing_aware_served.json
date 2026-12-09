@@ -1,0 +1,37 @@
+{
+  "what": "served acceptable when minor-requirement, suggested-plan and syllabus-absence questions are answered by the deterministic lookups (checked by hand against the rows); other items keep the generator result",
+  "dev": {
+    "n": 25,
+    "mean": 0.84,
+    "ci95": [
+      0.68,
+      0.96
+    ],
+    "routed": {
+      "gen003": "syllabus_absence",
+      "gen004": "syllabus_absence",
+      "gen018": "syllabus_absence",
+      "gen035": "minor",
+      "gen036": "minor",
+      "gen037": "minor",
+      "gen_g0825": "minor",
+      "gen_g0828": "minor",
+      "gen_g0847": "minor",
+      "gen_g0861": "minor"
+    }
+  },
+  "test": {
+    "n": 26,
+    "mean": 0.6538461538461539,
+    "ci95": [
+      0.46153846153846156,
+      0.8461538461538461
+    ],
+    "routed": {
+      "gen039": "plan",
+      "gen_g0816": "minor",
+      "gen_g0836": "minor",
+      "gen_q015": "minor"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { getStoredModel } from "@/lib/model-choice";
 import {
   normaliseScheduleDocument,
   scheduleToBackendPayload,
@@ -36,6 +37,12 @@ export interface UsageStatus {
   allowed: boolean;
 }
 
+export interface SourceLink {
+  source_id: string;
+  url: string | null;
+  course_id?: string | null;
+}
+
 export interface AskResponse {
   response: string;
   /** Present whenever the request was metered, so the header can update without a refetch. */
@@ -57,6 +64,18 @@ export interface AskResponse {
   };
   intent?: string;
   profile_required?: boolean;
+  /** The answer needs the student's course history first (transcript or pasted list). */
+  course_history_required?: boolean;
+  /** The model that wrote (or was asked to write) this answer. */
+  model_choice?: { id: string; label: string; location: "local" | "hosted" };
+  /** False when the answer was computed in code without calling the chosen assistant. */
+  model_used?: boolean;
+  /** Official page for each cited source the server could resolve (sabanciuniv.edu only). */
+  source_links?: SourceLink[];
+  /** The request ended in an error; `retryable` means asking again may work. */
+  error?: boolean;
+  retryable?: boolean;
+  provider_error_code?: string;
   curriculum_unavailable?: boolean;
   mode?: RetrievalMode;
   top_k?: number;
@@ -76,8 +95,65 @@ export interface StructuredTable {
   exportable?: boolean;
 }
 
+/** Which curriculum the numbers belong to, with its official page. */
+export interface CurriculumContext {
+  program: string;
+  curriculum_term: string;
+  label: string;
+  url?: string | null;
+}
+
+/** One requirement before and after a hypothetical course (numbers from the degree audit). */
+export interface WhatIfRow {
+  key: string;
+  label: string;
+  unit: "SU" | "ECTS";
+  before: number | null;
+  after: number | null;
+  required: number | null;
+  remaining_after: number | null;
+  delta: number | null;
+  total?: boolean;
+}
+
+export interface WhatIfCourse {
+  code: string;
+  name?: string | null;
+  su_credits: number | null;
+  counted_in?: string | null;
+  counted_in_label?: string | null;
+  basic_science_ects?: number | null;
+  engineering_ects?: number | null;
+  gap_closed_su?: number | null;
+  prerequisites_missing?: string[];
+  prerequisites_text?: string;
+}
+
+export type AcademicView =
+  | {
+      type: "whatif";
+      headline: string;
+      courses: WhatIfCourse[];
+      rows: WhatIfRow[];
+      /** SU credits that land in each requirement, by requirement label. */
+      counted_su?: Record<string, number>;
+      assumption?: string;
+      context?: CurriculumContext;
+    }
+  | {
+      type: "compare";
+      headline: string;
+      courses: WhatIfCourse[];
+      assumption?: string;
+      context?: CurriculumContext;
+    };
+
 export interface StructuredContent {
   kind: string;
+  /** Typed view of an academic tool's output (what-if, comparison). */
+  view?: AcademicView;
+  context?: CurriculumContext;
+  missing_required_groups?: Array<{ label?: string; options?: string[][]; still_needed?: string[] }>;
   status?: string;
   headline?: Record<string, string | number | null>;
   tables?: StructuredTable[];
@@ -220,14 +296,6 @@ export interface GpaResult {
   courses: { code: string; title: string; grade: string; su_credits?: number | null }[];
 }
 
-export interface UploadResponse {
-  message: string;
-  chunks: number;
-  accepted_files: string[];
-  skipped_files: string[];
-  supported_extensions: string[];
-}
-
 async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   if (!res.ok) {
     await res.text().catch(() => "");
@@ -347,6 +415,32 @@ export async function updateConversation(
   return parseJsonOrThrow<ConversationSummary>(res);
 }
 
+export interface ModelOption {
+  id: string;
+  label: string;
+  model: string;
+  location: "local" | "hosted";
+  available: boolean;
+  loaded?: boolean;
+  busy?: boolean;
+}
+
+export interface ModelList {
+  default: string;
+  choices: ModelOption[];
+}
+
+/** Models the server allows; the local one reports whether it can be reached right now. */
+export async function getModels(): Promise<ModelList> {
+  const res = await fetch(`${API_URL}/models`);
+  return parseJsonOrThrow<ModelList>(res);
+}
+
+function appendModel(form: FormData) {
+  const chosen = getStoredModel();
+  if (chosen) form.append("model", chosen);
+}
+
 export async function askQuestion(
   question: string,
   options: { mode?: RetrievalMode; topK?: number } = {}
@@ -356,6 +450,7 @@ export async function askQuestion(
   form.append("session_id", getSessionId());
   if (options.mode) form.append("mode", options.mode);
   if (options.topK) form.append("top_k", String(options.topK));
+  appendModel(form);
   const rawAuth = localStorage.getItem("su-gpt-auth");
   if (rawAuth) {
     try {
@@ -407,6 +502,8 @@ export async function askQuestionStream(
     onStatus?: (stage: ProgressStage, state: ProgressState) => void;
     /** Aborting closes the connection; the server stops preparing the answer (Stop button). */
     signal?: AbortSignal;
+    /** The answer's metadata (structured content, sources) arrives before its text replay. */
+    onMetadata?: (metadata: Omit<AskResponse, "response">) => void;
   } = {},
 ): Promise<AskResponse> {
   const form = new FormData();
@@ -415,6 +512,7 @@ export async function askQuestionStream(
   if (options.mode) form.append("mode", options.mode);
   if (options.topK) form.append("top_k", String(options.topK));
   if (options.promptStrategy) form.append("prompt_strategy", options.promptStrategy);
+  appendModel(form);
   const rawAuth = localStorage.getItem("su-gpt-auth");
   if (rawAuth) {
     try {
@@ -467,7 +565,10 @@ export async function askQuestionStream(
           options.onStatus?.(event.stage, event.state as ProgressState);
         }
       }
-      if (event.type === "metadata" && event.data) metadata = event.data;
+      if (event.type === "metadata" && event.data) {
+        metadata = event.data;
+        options.onMetadata?.(event.data);
+      }
       if (event.type === "token" && event.text) {
         response += event.text;
         onToken(event.text);
@@ -622,23 +723,10 @@ export async function fetchGpa(username: string): Promise<GpaResult> {
   return parseJsonOrThrow<GpaResult>(res);
 }
 
-export async function uploadDocuments(files: File[]): Promise<UploadResponse> {
-  const form = new FormData();
-  for (const f of files) form.append("files", f, f.name);
-  const res = await fetch(`${API_URL}/upload_documents/`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: form,
-  });
-  return parseJsonOrThrow<UploadResponse>(res);
-}
-
 export async function healthCheck(): Promise<{ message: string }> {
   const res = await fetch(`${API_URL}/test`);
   return parseJsonOrThrow(res);
 }
-
-export const SUPPORTED_EXTENSIONS = [".pdf", ".pptx", ".docx", ".md", ".txt"];
 
 export interface ScheduleSectionsResponse {
   term: string;
@@ -685,6 +773,17 @@ export async function fetchScheduleCourseSections(
   return parseJsonOrThrow<ScheduleCourseSectionsResponse>(res);
 }
 
+/** A schedule save was based on a stale revision; `current` is the server's saved state. */
+export class ScheduleConflictError extends Error {
+  readonly current: UserScheduleResponse;
+
+  constructor(current: UserScheduleResponse) {
+    super("schedule revision conflict");
+    this.name = "ScheduleConflictError";
+    this.current = current;
+  }
+}
+
 export async function getUserSchedule(username: string): Promise<UserScheduleResponse> {
   const res = await fetch(`${API_URL}/users/${encodeURIComponent(username)}/schedule`, {
     headers: authHeaders(),
@@ -713,6 +812,19 @@ export async function saveUserSchedule(
     headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
   });
+  if (res.status === 409) {
+    // The saved schedule moved on (for example, the chat rebuilt it). The server returns its
+    // current state so the editor can adopt it instead of retrying a stale revision forever.
+    const conflict = (await res.json().catch(() => null)) as {
+      detail?: { current?: { schedule?: unknown; revision?: number; updated_at?: string | null } };
+    } | null;
+    const current = conflict?.detail?.current;
+    throw new ScheduleConflictError({
+      schedule: normaliseScheduleDocument(current?.schedule),
+      revision: current?.revision ?? 0,
+      updatedAt: current?.updated_at ?? null,
+    });
+  }
   const data = await parseJsonOrThrow<{
     schedule?: unknown;
     revision?: number;

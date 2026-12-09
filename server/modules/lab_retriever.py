@@ -49,15 +49,35 @@ RRF_K = int(os.getenv("ADVISU_LAB_RRF_K", "10"))
 SPARSE_WEIGHT = float(os.getenv("ADVISU_LAB_SPARSE_WEIGHT", "1"))
 DENSE_WEIGHT = float(os.getenv("ADVISU_LAB_DENSE_WEIGHT", "1"))
 QUERY_EXPANSION = os.getenv("ADVISU_LAB_EXPANSION", "rewrite").strip().lower()
+# Syllabus evidence is restricted to one academic term per course: the term the question names,
+# else the newest term that has the course (retrieval_lab.syllabus_terms). Older-term chunks are
+# removed, never merely demoted, so an old syllabus cannot pass as evidence for the current term.
+SYLLABUS_TERM_POLICY = os.getenv("ADVISU_SYLLABUS_TERM_POLICY", "true").strip().lower() == "true"
+# Retrieval v3 (docs/retrieval_v3_preregistration.md, addendum A): "source_aware_v3" adds
+# course-delivery vocabulary (assessment, exams, assignments, textbook) to the syllabus cue of the
+# metadata boost and of the reranker gate; COURSE_DEDUP keeps at most that many requirement-pool
+# rows per course named in the question in place (other programmes' copies move behind). Dev
+# (n=1,335): Hit@5 0.971 vs 0.895 for the v2 stack, no slice below it. Set
+# ADVISU_LAB_RECORD_POLICY=source_aware and ADVISU_LAB_COURSE_DEDUP=0 to serve the v2 behaviour.
+# Retrieval v4 (docs/retrieval_v4_preregistration.md): "structural_v4" routes the record type on
+# what the question names (course, requirement category, programme, minor, plan; corpus-derived
+# lexicons) instead of cue words. The preregistered rule selected it without course dedup and
+# without a second stage: dev (n=1,276) Hit@5 0.976 / Recall@10 0.973 vs 0.869 / 0.877 for the
+# v3 stack, no source slice below it. ADVISU_LAB_RECORD_POLICY=source_aware_v3,
+# ADVISU_LAB_COURSE_DEDUP=2 and ADVISU_RERANK=gated_fuse_mmarco_l12 serve the v3 stack.
+RECORD_POLICY = os.getenv("ADVISU_LAB_RECORD_POLICY", "structural_v4").strip().lower()
+COURSE_DEDUP = int(os.getenv("ADVISU_LAB_COURSE_DEDUP", "0"))
 
-# Second stage. Default = the v2 Rule B winner `gated_fuse_mmarco_l12` at depth 10: the
+# Second stage. Default since retrieval v4: off (the cross-encoder no longer improved Hit@5 on
+# v4 dev once the record type is routed structurally, and it costs ~0.5 GB and ~140 ms).
+# Measured alternative: the v2 Rule B winner `gated_fuse_mmarco_l12` at depth 10: the
 # multilingual mmarco-mMiniLMv2-L12 cross-encoder, RRF-fused with the first-stage order, run only
 # when the question explicitly asks for syllabus or suggested-plan text (fusion.source_cue).
 # Test: Hit@1 0.800 vs 0.788 (+0.012, 95% CI [+0.003, +0.021]), Hit@5 and MRR not lower, no slice
 # loss, rerank p95 140 ms / end-to-end p95 168 ms (docs/retrieval_benchmark_202612.md).
 # ADVISU_RERANK=off disables it; an unknown name or a model that cannot load logs an ERROR and
 # serves the first-stage order. Depth = how many candidates are reordered; the tail is kept.
-RERANK_MODE = os.getenv("ADVISU_RERANK", "gated_fuse_mmarco_l12").strip().lower()
+RERANK_MODE = os.getenv("ADVISU_RERANK", "off").strip().lower()
 RERANK_DEPTH = int(os.getenv("ADVISU_RERANK_DEPTH", "10"))
 _CE_KEYS = ("bge_v2m3", "mmarco_l12", "mmarco_l12_int8")
 # "<ce>" = cross-encoder order; "fuse_<ce>" = RRF of it with the first-stage order;
@@ -85,7 +105,19 @@ def first_stage_config():
         candidate_depth=CANDIDATE_DEPTH,
         metadata_boost=True,
         expansion=expansion,
+        syllabus_term_policy=SYLLABUS_TERM_POLICY,
+        record_policy=_record_policy(),
+        course_dedup=max(0, COURSE_DEDUP),
     )
+
+
+def _record_policy() -> str:
+    from retrieval_lab.fusion import RECORD_POLICIES
+
+    if RECORD_POLICY in RECORD_POLICIES and RECORD_POLICY != "legacy":
+        return RECORD_POLICY
+    logger.error("lab_retriever: unknown ADVISU_LAB_RECORD_POLICY=%r; using 'source_aware'", RECORD_POLICY)
+    return "source_aware"
 
 
 def _build() -> dict[str, Any]:
@@ -249,7 +281,15 @@ def _build_reranker(corpus, lexicon, mode: str = RERANK_MODE):
         inner = builders[key]()
         if fused:
             inner = FusionReranker(inner_mode, [inner, IdentityReranker()])
-        return SourceGatedReranker(mode, inner) if gated else inner
+        policy = _record_policy()
+        extended = policy in ("source_aware_v3", "structural_v4")  # the gate uses the boost's vocabulary
+        route = None
+        if policy == "structural_v4":
+            from retrieval_lab.fusion import structural_lexicon, structural_route
+
+            structural = structural_lexicon(corpus)
+            route = lambda q: structural_route(q, lexicon, structural)  # noqa: E731
+        return SourceGatedReranker(mode, inner, extended_cues=extended, route=route) if gated else inner
     raise ValueError(f"unknown reranker {mode!r}")
 
 
@@ -426,14 +466,47 @@ def _uncovered_filter_values(corpus, where: dict[str, Any] | None) -> dict[str, 
     return uncovered
 
 
+_CURRENT_TERM: dict[str, str | None] = {}
+
+
+def current_academic_term() -> str | None:
+    """The running academic term: the latest official schedule snapshot (data/schedule/latest.json)."""
+    if "term" not in _CURRENT_TERM:
+        term = None
+        try:
+            from retrieval_lab.corpus import DATA_DIR
+
+            latest = DATA_DIR / "schedule" / "latest.json"
+            if latest.exists():
+                term = str(json.loads(latest.read_text(encoding="utf-8")).get("term") or "") or None
+        except Exception as exc:  # labelling only; never blocks retrieval
+            logger.warning("lab_retriever: current term unavailable (%s)", exc)
+        _CURRENT_TERM["term"] = term
+    return _CURRENT_TERM["term"]
+
+
 def _to_document(chunk, score: float, retriever: str) -> Document:
-    """Preserve every metadata field the answer generator and citation layer rely on."""
+    """Preserve every metadata field the answer generator and citation layer rely on.
+
+    Syllabus chunks also carry which academic term they document. A syllabus of an earlier
+    term (the newest one available for that course) is prefixed with that term, so the answer
+    can say "the Spring 2025-2026 syllabus" instead of presenting it as this term's.
+    """
+    from retrieval_lab.syllabus_terms import evidence_label, is_syllabus
+
     meta = dict(chunk.meta)
     meta.setdefault("chunk_id", chunk.chunk_id)
     meta.setdefault("source", chunk.source_document or chunk.meta.get("source", ""))
     meta["_retriever"] = retriever
     meta["_score"] = float(score)
-    return Document(page_content=chunk.text, metadata=meta)
+    text = chunk.text
+    if is_syllabus(meta):
+        current = current_academic_term()
+        meta.update(evidence_label(meta, current))
+        if current and not meta["syllabus_is_current_term"]:
+            text = (f"[Syllabus of {meta['syllabus_term_label']} ({meta['syllabus_term']}); "
+                    f"not the current term's syllabus.] " + text)
+    return Document(page_content=text, metadata=meta)
 
 
 def lab_search(

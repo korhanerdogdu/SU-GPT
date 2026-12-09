@@ -91,6 +91,25 @@ The order is load-bearing. In particular:
 - `server/modules/course_planner.py`: stage-, debt-, and prerequisite-aware recommendations
 - `server/modules/schedule_planner.py`: CRN bundles and conflict-free timetable construction
 - `server/modules/major_advisor.py`: deterministic major-selection flow
+- `server/modules/academic_tools.py`: typed, allowlisted what-if tools (`whatif_add_courses`,
+  `category_fit`, `compare_courses`) that run the degree audit on a copy of the record; a
+  deterministic parser picks first, the model may only choose among them as constrained JSON;
+  `verify_render` checks every number and code in the answer against the tool output; tables use
+  the stable `StructuredTable` contract (keyed `columns`, dict `rows`). Answers computed in code
+  report `model_used: false` and are not credited to the model in the UI
+- `server/modules/suggested_plan.py`: deterministic lookup in the official suggested plans (year,
+  semester, course or fast track), with the plan PDF link and the non-binding note
+- `server/modules/minor_lookup.py`: deterministic minor requirements and pool membership from
+  `data/minors` (term chosen from the question or the entry term); a minor that is not offered is
+  said so with the official list
+- `server/modules/syllabus_facts.py`: states deterministically when the official syllabus of the
+  newest (or asked) term has no assessment/textbook section, instead of letting the model guess
+- `server/modules/source_links.py`: maps cited chunk ids and documents to their official
+  sabanciuniv.edu page; the UI shows plain source names as links
+- `server/modules/course_finder.py`: category listings (basic science, area/free electives) for the
+  student's program and entry term, optionally narrowed by a stated interest
+- `server/modules/course_paste.py`: parses a course list pasted into the chat; saved through the
+  same transcript path as an upload
 - `server/modules/curriculum_registry.py`: official program/term availability
 - `server/modules/retrieval_policy.py`: intent-to-corpus and profile gates
 
@@ -120,7 +139,12 @@ same active profile filter so ablation changes ranking rather than corpus access
 
 ### Providers and prompting
 
-- `server/modules/llm_providers.py`: Groq, Mistral, and OpenRouter-compatible adapters
+- `server/modules/llm_providers.py`: Groq, Mistral, OpenRouter-compatible and `local` adapters
+  (`local` is loopback-only, keyless and never falls back to a hosted provider)
+- `server/modules/model_choice.py`: the per-request model picked in the UI (`GET /models`, `model`
+  form field on `/ask/`); default `local`, Groq offered only when a key is configured
+- `local_llm/`: MLX server for Llama 3.1 8B Instruct (3-bit), launchd service control
+  (`advisuctl.sh`), memory guards (`local_llm/README.md`)
 - `server/modules/llm.py`: frozen application prompt and prompt-strategy directives
 - `server/modules/query_handlers.py`: provider-chain invocation contract
 - `server/modules/config.py`: provider activation and production security policy
@@ -131,7 +155,9 @@ errors, circuit state, and safe usage telemetry. Do not use a vendor SDK directl
 The largest application prompt in `llm.py` is bound by the provider preregistration hash. Internal
 intent identifiers are English, but `get_llm_chain` converts them to the historical prompt label at
 the frozen boundary. Changing the prompt requires a new preregistration and a new development/final
-evaluation protocol; never silently update the recorded hash.
+evaluation protocol; never silently update the recorded hash. The local generator uses the
+separate compact prompt `local_compact_v1` (`docs/local_generation_202612.md`); the frozen prompt
+still serves every hosted provider.
 
 ### Safety and confidence
 
@@ -139,6 +165,8 @@ evaluation protocol; never silently update the recorded hash.
   profanity, and CS-technical exemptions
 - `server/modules/guardrails.py`: prompt injection, secret extraction, encoded input, retrieval
   poisoning, output leakage, and citation authorization
+- `server/modules/context_focus.py`: drops other courses' rows and repeated syllabus bodies before
+  generation; a named course with nothing left abstains (`ADVISU_CONTEXT_FOCUS`, default on)
 - `server/modules/claim_coverage.py`: grounding v2 — claim units, hard checks (course codes,
   value+unit numbers, category minimums, prerequisite direction, instructors) and best-span
   support >= 0.6; evidence = retrieved + server-computed documents, never chat history
@@ -178,9 +206,18 @@ instructor-review ingestion. Aggregates remain suppressed below the configured m
 - `frontend/src/pages/DevPage.tsx`: `/dev` developer guide — pipeline schema and technique audit,
   rendered from `frontend/src/data/pipelineAudit.json` and `pipelineStages.ts`
 - `frontend/src/pages/ChatPage.tsx`: streaming conversation surface and usage refresh
+- `frontend/src/components/chat/AcademicTables.tsx`: the one semantic renderer for academic
+  answers (what-if, comparison, graduation audit, generic tables). Numbers come only from
+  `structured_content.view` / `tables` computed by the server tools, never from the answer text;
+  unknown values render as "—", never 0; each block sits in its own error boundary and long
+  lists collapse behind "Tümünü göster (N)". `tables` stays the contract for Excel, mobile and
+  old payloads; `view` (`whatif` | `compare`) is additive and optional
 - `frontend/src/components/chat/Onboarding.tsx`: deterministic first-run onboarding in the chat
   (program, entry term, transcript) over existing endpoints; no model call
 - `frontend/src/components/chat/UsageMeter.tsx`: provider-backed allowance display
+- `frontend/src/components/chat/InlineActions.tsx`: in-answer program/term picker and transcript
+  upload when the server reports `profile_required` / `course_history_required`; re-asks afterwards
+- `frontend/src/lib/sources.ts`: plain-language source names (wire identifiers stay unchanged)
 - `frontend/src/pages/CoursesPage.tsx`: course history and admin upload
 - `frontend/src/pages/ProfilePage.tsx`: curriculum profile and account (the degree audit is asked in chat)
 - `frontend/src/pages/SchedulePage.tsx`: schedule workspace and export
@@ -223,14 +260,15 @@ conflicting subsystems.
 | Intent naming | Canonical English application identifiers with one legacy artifact boundary |
 | Intent classification | Frozen multilingual-e5-base + LR, temperature-scaled, tau = 0.40 abstention to the keyword guard chain (test macro-F1 0.779) |
 | Follow-up context | Deterministic standalone rewrite in the student's language (no LLM rewrite) |
-| Retrieval first stage | BM25F + multilingual-e5-small, RRF k = 10 (1:1), deterministic query rewrite, source-aware metadata boost; raw (rewritten) question, no intent suffix |
-| Reranking | mmarco-mMiniLMv2-L12 cross-encoder, RRF-fused, depth 10, only on syllabus / suggested-plan cues |
+| Retrieval first stage | BM25F + multilingual-e5-small, RRF k = 10 (1:1), deterministic query rewrite, structural record routing (`structural_v4`: the record type follows what the question names, e.g. a course without requirement context -> its syllabus, a named category -> its summary/rule rows), one syllabus term per course, no course dedup |
+| Reranking | Off since retrieval v4 (no Hit@5 gain once records are routed); the gated mmarco-L12 fusion stays one setting away (`ADVISU_RERANK`) |
 | Prose chunking | Shipped syllabus splitter (~1,400 chars, 180 overlap, course prelude); structured rows never re-chunked |
 | Grounding | `claim_coverage` v2 (structured hard checks + span support 0.6) |
 | Decoding | Temperature 0, max 1024 tokens, provider-default reasoning effort (low effort rejected) |
 | Localization | One typed frontend catalogue and one backend message catalogue |
 | Sign-in | One "continue" step (`POST /auth/continue`): sign in or create an account for an allowed e-mail domain |
-| Model access | Provider-neutral adapter with explicit experimental activation gates |
+| Model access | Provider-neutral adapter with explicit experimental activation gates; local Llama by default, hosted only on explicit choice |
+| Free-form what-if | Allowlisted typed tools over the degree audit (no arbitrary code); suggested-plan lookup |
 | Academic decisions | Deterministic engines with confidence-based abstention |
 
 Rejected parallel implementations must stay removed:
@@ -259,8 +297,16 @@ Rejected parallel implementations must stay removed:
 - `data/benchmark/*`
 
 The retrieval-lab corpus (degree requirements, minors, suggested programmes, syllabus chunks) is
-fingerprinted; the live fingerprint is `5e15f8aa3b53a049` (38,061 chunks, after the 2026 DSA plan
-revision). The retrieval v2 study was scored on `1b27093912e7a481`, which differs only in DSA rows.
+fingerprinted; the live fingerprint is `9c32907f3a8ad633` (38,643 chunks, after the 202601
+syllabus crawl and the December curriculum corrections; retrieval v3 was scored on it). The
+retrieval v2 study was scored on `1b27093912e7a481`.
+
+Official prerequisites: `data/prerequisites/202601.jsonl` (821 courses from the SUIS catalog; 621
+verified, 200 marked unverified and never guessed; `server/modules/catalog_prerequisites.py`).
+The planner uses the official clause first and the hand-written table only as fallback. Syllabus
+retrieval keeps one term per course (the asked term, else the newest) and labels an older-term
+chunk as not the current term's syllabus. `server/modules/source_links.py` resolves a cited
+source to its official sabanciuniv.edu page for the UI.
 
 `degree_requirements` is the binding source for graduation calculations. Suggested-program rows
 have `data_role=suggested_program`, `authority_level=official_advisory`, and a non-binding status;
@@ -293,7 +339,9 @@ Use `.env.example` as the schema. Real `.env` files and credentials remain untra
 
 Important groups:
 
-- Provider: `LLM_PROVIDER`, provider keys/models/base URLs, retries, timeout, token limit;
+- Provider: `LLM_PROVIDER` (default `local`), provider keys/models/base URLs, retries, timeout,
+  token limit; `LOCAL_LLM_MODEL`, `LOCAL_LLM_BASE_URL`, `LOCAL_LLM_TIMEOUT_SECONDS`,
+  `LOCAL_LLM_MAX_TOKENS`, `LOCAL_LLM_LABEL`, `DEFAULT_MODEL_CHOICE`;
   `LLM_REASONING_EFFORT` (Groq only, validated; unset = provider default, the measured choice)
 - Experimental OpenRouter: explicit feature flag, reasoning controls, exact model
 - Authentication: production passwords and token secret; `ACCOUNT_EMAIL_DOMAINS` (comma list of
@@ -332,21 +380,31 @@ Current accepted baseline:
 
 Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
 
-- 652 Python tests passing (2026-12-05)
-- Frontend: 85 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
+- 916 Python tests passing (2026-12-09)
+- Frontend: 130 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
   warning)
-- Flutter: 100 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
+- Flutter: 110 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
 - 52/52 deterministic security v2 cases
 - 42-case layered input benchmark: recall 1.0, F1 1.0, false-refusal rate 0.0
 - Language benchmark: TR 100/100, EN 100/100, mixed 20/20
 - Bounded `/ask/` endpoint benchmark: 12/12
 - Suggested-program AEHR@5: 55/60 (91.67%, target 90%; the earlier 59/60 figure predates the August run recorded in `outputs/retrieval_lab/suggested_programs/latest_summary.json`); suggested-program dimensions: 52/52
+- Retrieval v4 test (2,013 questions, scored once; `docs/retrieval_benchmark_202612.md` section 18):
+  Hit@5 0.978 [0.971, 0.984], Recall@10 0.972 [0.966, 0.979], Hit@1 0.836 (v3 stack 0.835 / 0.851
+  / 0.657); the same system on the v3 test wording 0.979 / 0.973. Target 0.90 met.
+- Retrieval v3 test (1,964 questions, scored once; `docs/retrieval_benchmark_202612.md` section 17):
+  Hit@5 0.877 [0.862, 0.891], Recall@10 0.887 [0.873, 0.900] vs 0.816 / 0.834 for the v2 stack
+- Local generator (`docs/local_generation_202612.md`): test acceptable 0.54 [0.35, 0.73], served
+  0.62, language match 1.00 (n = 26, hand-graded)
 - Frozen metadata-BM25F retrieval regression (v1 test): Recall@10 91.18% (re-measured 2026-12-05)
 - Retrieval v2 test, profile scope (scored once; `docs/retrieval_benchmark_202612.md`): first
   stage Hit@5 0.888, with the gated reranker Hit@1 0.800 / Hit@5 0.893; v2 test may not be used
   to select further methods
 - Intent v2 test (160 utterances, touched once; `docs/intent_benchmark_202612.md`):
   routing-stack macro-F1 0.779 [0.663, 0.832] vs 0.605 for the previous classifier
+- Local generation v2 test (24 generator items, scored once; `docs/local_generation_202612.md`
+  section 9): context focus + official course card, served acceptable 0.708 [0.542, 0.875],
+  faithful 0.583 (full-context baseline 0.500 / 0.458); 0.90 target missed
 - Grounding v2 held-out authored rows (`docs/generation_benchmark_202612.md`): fabrication catch
   14/14, false refusal 4/10 (legacy 3/14, 6/10); judge `faithful` kappa 0.75 on 50 labels
 
@@ -419,17 +477,20 @@ AWS deployment is deferred. Do not add infrastructure, publish services, or acti
 providers without an explicit new request. Current work is optimized for local correctness,
 security, reproducible evaluation, and reversible provider experiments.
 
-Local runtime: `docker compose up mongo` serves MongoDB 7 on `127.0.0.1:27017` for host (`.venv`)
-runs; the compose backend reads `DOCKER_MONGO_URI` (default `mongodb://mongo:27017`), never the
-host `MONGO_URI`. Generator: `openai/gpt-oss-20b` for development, `openai/gpt-oss-120b` as the
-production target (Groq). The API process loads multilingual-e5-small and the mmarco reranker at
+Local runtime: `local_llm/advisuctl.sh install` runs MongoDB 7 (native, `127.0.0.1:27017`), the
+MLX model server (`127.0.0.1:8081`), the API (`127.0.0.1:8000`) and the web build
+(`http://127.0.0.1:5173`) as user launchd agents; `docker compose up mongo` is the alternative
+MongoDB. The compose backend reads `DOCKER_MONGO_URI` (default `mongodb://mongo:27017`), never the
+host `MONGO_URI`. Generator: local Llama 3.1 8B Instruct (MLX 3-bit) for development, tests and
+evaluation; `openai/gpt-oss-120b` (Groq) as the production target, used only when chosen
+explicitly. On an 8 GB host run heavy jobs through `local_llm/heavy.sh` and `memguard.sh`. The API process loads multilingual-e5-small and the mmarco reranker at
 index build (about 0.5 GB each) and multilingual-e5-base for intent v2 lazily (about 1.1 GB); each
 has a logged fallback (`docs/pipeline_architecture.md` section 4).
 
 ## 11. Known technical debt
 
-- FastAPI startup hooks should eventually move to lifespan handlers.
-- Third-party loader and test-client deprecation warnings need dependency migration.
+- `server/requirements.txt` pins scikit-learn to the version the committed intent artifacts were
+  pickled with; upgrading it requires re-serializing them and checking identical predictions.
 - The bounded endpoint security set is not a substitute for an independent penetration test.
 - Live-provider quality and cost claims require the exact preregistered split and configuration.
 - Sign-in has no e-mail ownership verification and no university SSO, no password reset/change,
@@ -437,6 +498,6 @@ has a logged fallback (`docs/pipeline_architecture.md` section 4).
 - Memory footprint: three encoders plus the BM25F index, MongoDB and the dev servers leave little
   headroom on 8 GB hosts (one crash under parallel jobs). Serialize heavy jobs; larger models
   (bge-reranker-v2-m3, bge-m3, e5-base dense) need a bigger host.
-- Retrieval v2 and intent v2 test splits have been read; further method selection needs fresh
-  (v3) splits. Generation Stage B and the confidence-threshold test are BLOCKED by the provider
-  daily token cap.
+- Retrieval v2/v3/v4 and intent v2 test splits have been read; further method selection needs
+  fresh splits. Generation Stage B stopped unjudged (token cap, then halted for MVP work); P0 test
+  generations are scored (acceptable 0.54, visible acceptable 0.73, n = 26).

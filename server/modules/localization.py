@@ -18,6 +18,24 @@ _EN = {
     "auth.password_matches_email": "Your password can't be the same as your e-mail address.",
     "auth.unavailable": "Sign-in is temporarily unavailable. Please try again shortly.",
     "errors.internal": "I couldn't answer that just now. Could you ask again in a moment?",
+    "answer.pruned_note": "I left out a few details I couldn't confirm in the official sources.",
+    "errors.unknown_model": "That choice isn't available here. Pick another one from the menu.",
+    "errors.local_model_busy": (
+        "The assistant on this computer is answering another question or is short on free "
+        "memory. Try again in a moment."
+    ),
+    "errors.local_model_timeout": (
+        "The assistant on this computer took too long to answer. Try again, or ask a shorter "
+        "question."
+    ),
+    "errors.local_model_context": (
+        "This question needs more text than the assistant on this computer can read at once. "
+        "Try asking about one course or one topic at a time."
+    ),
+    "errors.local_model_unavailable": (
+        "I couldn't reach the assistant on this computer. It may still be starting; try again "
+        "in a moment."
+    ),
     "errors.rate_limited": (
         "I'm very busy right now. Could you ask again in a few minutes? Your profile and "
         "course history are just as you left them."
@@ -29,6 +47,15 @@ _EN = {
     "recommendation.ask_interest": (
         "Which area interests you? For example: NLP, Web, Data, Systems, AI, or Security."
     ),
+    "chat.needs_course_history": (
+        "To work this out I need to know which courses you've taken, and your course history is "
+        "empty for now. You can upload your transcript (PDF) below, or paste the courses you've "
+        "taken with their grades right here in the chat, for example: CS 201 A, MATH 101 B+."
+    ),
+    "recommendation.invite_interest": (
+        "If you tell me which area interests you (for example AI, NLP, web, data science or "
+        "security), I can narrow these suggestions down for you."
+    ),
     "recommendation.profile_required": (
         "To recommend a safe current-term plan, I first need your academic profile: major and "
         "curriculum term. Add those details in your profile, then ask again."
@@ -38,8 +65,8 @@ _EN = {
         "your program or entry term I can look again, and your academic advisor can confirm it."
     ),
     "confidence.profile_required": (
-        "To answer this reliably I need your program and entry term. Add them on your profile, "
-        "then ask again."
+        "To answer this reliably I need your program and entry term. Once you pick them, I'll "
+        "answer right away."
     ),
     "confidence.curriculum_unavailable": (
         "I don't have the official curriculum for your program and entry term, so I can't "
@@ -113,6 +140,24 @@ _TR = {
     "auth.password_matches_email": "Şifren e-posta adresinle aynı olamaz.",
     "auth.unavailable": "Giriş şu an geçici olarak kullanılamıyor. Birazdan tekrar dene.",
     "errors.internal": "Bu soruyu şu an yanıtlayamadım. Birazdan tekrar sorar mısın?",
+    "answer.pruned_note": "Resmî kaynaklarda doğrulayamadığım birkaç ayrıntıyı yanıta eklemedim.",
+    "errors.unknown_model": "Bu seçenek burada kullanılamıyor. Menüden başka birini seçebilirsin.",
+    "errors.local_model_busy": (
+        "Bu bilgisayardaki asistan şu an başka bir soruyu yanıtlıyor ya da boş belleği az. "
+        "Birazdan tekrar deneyebilirsin."
+    ),
+    "errors.local_model_timeout": (
+        "Bu bilgisayardaki asistanın yanıtı çok uzun sürdü. Tekrar deneyebilir ya da soruyu "
+        "biraz kısaltabilirsin."
+    ),
+    "errors.local_model_context": (
+        "Bu soru, bilgisayardaki asistanın bir kerede okuyabileceğinden uzun. Tek bir ders ya da "
+        "konu üzerine sorarsan yardımcı olabilirim."
+    ),
+    "errors.local_model_unavailable": (
+        "Bu bilgisayardaki asistana şu an ulaşamadım. Hâlâ açılıyor olabilir; birazdan tekrar "
+        "deneyebilirsin."
+    ),
     "errors.rate_limited": (
         "Şu an çok yoğunum, birkaç dakika sonra tekrar sorar mısın? Profilin ve ders geçmişin "
         "olduğu gibi duruyor."
@@ -124,6 +169,15 @@ _TR = {
     "recommendation.ask_interest": (
         "Hangi alana ilgilisin? Örneğin: NLP, Web, Data, Systems, AI veya Security."
     ),
+    "chat.needs_course_history": (
+        "Bunu hesaplayabilmem için hangi dersleri aldığını bilmem gerekiyor; ders geçmişin şu an "
+        "boş görünüyor. Transkriptini (PDF) aşağıdan yükleyebilir ya da aldığın dersleri notlarıyla "
+        "birlikte buraya yapıştırabilirsin, örneğin: CS 201 A, MATH 101 B+."
+    ),
+    "recommendation.invite_interest": (
+        "Hangi alanla ilgilendiğini söylersen (ör. yapay zekâ, NLP, web, veri bilimi ya da "
+        "güvenlik) önerilerimi buna göre daraltabilirim."
+    ),
     "recommendation.profile_required": (
         "Güvenli bir güncel dönem planı önerebilmem için önce akademik profilindeki bölüm ve "
         "müfredat dönemi bilgilerini tamamla; ardından yeniden sor."
@@ -133,8 +187,8 @@ _TR = {
         "dönemini yazarsan tekrar bakabilirim; akademik danışmanın da bunu doğrulayabilir."
     ),
     "confidence.profile_required": (
-        "Bunu güvenle yanıtlamam için programını ve giriş dönemini bilmem gerekiyor. "
-        "Profiline ekleyip tekrar sorabilirsin."
+        "Bunu doğru yanıtlayabilmem için programını ve giriş dönemini bilmem gerekiyor. "
+        "Seçtiğin anda soruna dönüyorum."
     ),
     "confidence.curriculum_unavailable": (
         "Programının ve giriş döneminin resmî müfredatı bende yok, bu yüzden bunu güvenle "

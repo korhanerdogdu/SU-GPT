@@ -524,10 +524,12 @@
    "server/retrieval_lab/fusion.py",
    "server/modules/lab_retriever.py",
    "outputs/retrieval_v2/rerank_test__final",
-   "docs/retrieval_benchmark_202612.md section 8 (Rule B)"
+   "docs/retrieval_benchmark_202612.md section 8 (Rule B)",
+   "outputs/retrieval_v4/test__final",
+   "docs/retrieval_benchmark_202612.md section 18"
   ],
-  "score": 78,
-  "why": "Default on: mmarco-mMiniLMv2-L12 (multilingual) cross-encoder, RRF-fused with the first-stage order, depth 10, run only when the question carries an explicit syllabus or suggested-plan cue. Test: Hit@1 0.800 vs 0.788 (+0.012 [+0.003, +0.021]), MRR@10 +0.010, no slice loss, rerank p95 140 ms. Unconditional cross-encoding lost 16 points of Hit@1 on dev because it demotes exact structured rows; int8 quantisation was worse and slower. The legacy ms-marco reranker with additive logits was retired. Model warmed at index build; a load failure logs ERROR and serves the first-stage order.",
+  "score": 75,
+  "why": "Off by default since retrieval v4: once structural routing sends each question to the right record type, the gated mmarco-mMiniLMv2-L12 fusion added no Hit@5 on v4 dev (0.974 vs 0.976 off), so the ~0.5 GB model is not loaded; ADVISU_RERANK=gated_fuse_mmarco_l12 restores it. History: v2 test Hit@1 0.800 vs 0.788 (+0.012 [+0.003, +0.021]) gated; unconditional cross-encoding lost 16 points of Hit@1 on dev because it demotes exact structured rows; int8 quantisation was worse and slower.",
   "literature": "Nogueira & Cho 2019 (Passage Re-ranking with BERT); Chen et al. 2024 (BGE-M3 / bge-reranker-v2-m3); Hofstaetter et al. 2021 (distilled cross-encoders)",
   "gaps": [
    "Score bge-reranker-v2-m3 gated and fused on a host with more memory (deferred for 8 GB).",
@@ -535,6 +537,28 @@
    "Re-measure latency on a CPU-only server before relying on 140 ms."
   ],
   "effort": "M"
+ },
+ {
+  "stage": 11,
+  "technique": "Structural record routing (record type from what the question names)",
+  "notesRef": "docs/retrieval_v4_preregistration.md",
+  "notes": "Route each question to the record granularity it asks for (course syllabus, pool row, category summary, programme profile, plan row) using corpus-derived lexicons rather than cue words.",
+  "status": "implemented",
+  "evidence": [
+   "server/retrieval_lab/fusion.py",
+   "server/modules/lab_retriever.py",
+   "server/tests/test_retrieval_v4_structural.py",
+   "outputs/retrieval_v4/test__final",
+   "docs/retrieval_benchmark_202612.md section 18"
+  ],
+  "score": 90,
+  "why": "v4 test (n = 2,013, scored once): Hit@5 0.978 [0.971, 0.984], Recall@10 0.972 [0.966, 0.979], Hit@1 0.836 vs 0.835 / 0.851 / 0.657 for the v3 stack (paired Hit@5 +0.143 [+0.127, +0.159], 299 improved, 11 harmed). Held-out templates 0.971, profile-style questions 0.941. Same system on the older v3 test wording: 0.979 / 0.973, so the gain is not tied to the v4 templates. Weakest: suggested-plan semester questions 0.919 (n = 62).",
+  "literature": "Query intent / vertical selection (Arguello et al. 2009); structured-field retrieval BM25F (Robertson et al. 2004)",
+  "gaps": [
+   "Templates and method share one author; score on logged, consented student questions.",
+   "Learn the router (small classifier) on fresh splits and compare with the lexicon rules."
+  ],
+  "effort": "S"
  },
  {
   "stage": 11,

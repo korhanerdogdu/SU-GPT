@@ -1,0 +1,134 @@
+{
+ "benchmark": "retrieval_v3",
+ "split": "test",
+ "n": 1964,
+ "systems": [
+  "fs_prod+gated_fuse@10",
+  "fs_prod_term_cue3_dedup2+fuse@10",
+  "fs_prod_term_cue3_dedup2+gated_fuse@10",
+  "fs_prod_term+gated_fuse@10"
+ ],
+ "p0": "fs_prod+gated_fuse@10",
+ "dataset_sha256": "e59ec8ef31e8743c312ba3c408b4066319df2cc8ee0e061aa1747ff9a976803c",
+ "benchmark_meta": {
+  "benchmark": "retrieval_v3",
+  "seed": 20261208,
+  "builder": "server/evaluation/build_retrieval_benchmark_v3.py",
+  "builder_sha256": "86d5f46314643586540038725bae73062a6ab1d7a72271a6509b6c5e71eac971",
+  "corpus_fingerprint": "9c32907f3a8ad633",
+  "corpus_chunks": 38643,
+  "syllabus_terms": [
+   "202502",
+   "202601"
+  ],
+  "counts": {
+   "dev": 1335,
+   "test": 1964
+  },
+  "sha256": {
+   "dev": "ee8c6b825988b198bd92058213016a6b3a8c5dd925a5b9a7c8c7593907c9ac2b",
+   "test": "e59ec8ef31e8743c312ba3c408b4066319df2cc8ee0e061aa1747ff9a976803c"
+  },
+  "split_policy": "gold-chunk connected components, stratified by family, 40% dev / 60% test; held-out templates only in test",
+  "ground_truth": "deterministic predicates over authoritative corpus rows; syllabus gold term-aware (newest term unless the question names one); no model output"
+ },
+ "corpus_fingerprint": "9c32907f3a8ad633",
+ "corpus_chunks": 38643,
+ "first_stages": {
+  "fs_prod": {
+   "name": "fs_prod",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "source_aware",
+   "syllabus_term_policy": false,
+   "course_boost": 1.0,
+   "course_dedup": 0
+  },
+  "fs_prod_term": {
+   "name": "fs_prod_term",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "source_aware",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 0
+  },
+  "fs_prod_term_cue3_dedup2": {
+   "name": "fs_prod_term_cue3_dedup2",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "source_aware_v3",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 2
+  }
+ },
+ "rerankers": {
+  "fuse@10": [
+   false,
+   true,
+   10
+  ],
+  "gated_fuse@10": [
+   true,
+   true,
+   10
+  ]
+ },
+ "cross_encoder": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+ "pool_depth": 20,
+ "context_budget": 6,
+ "metrics": [
+  "hit@1",
+  "hit@5",
+  "hit@6",
+  "hit@10",
+  "recall@1",
+  "recall@5",
+  "recall@6",
+  "recall@10",
+  "recall_full@10",
+  "mrr@10"
+ ],
+ "recall_definition": "|gold in top k| / min(|gold|, k); recall_full@10 = / |gold|",
+ "git": {
+  "commit": "41b4689a2379343cb97bb5b462f49828bbfe9fdb",
+  "working_tree_dirty": true
+ },
+ "hardware": {
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.9",
+  "torch": "2.15.0",
+  "torch_threads": 4,
+  "mps_available": true,
+  "retrieval_lab_device": "auto"
+ },
+ "runner_sha256": "dc42be7fba377bc4fa80529340a466de51062211e1e09f404ece63b6c913d119",
+ "preregistration_sha256": "e9c39c7c30dc2ac3e3682783274cde55a52fe262806f475c839d02952c9cd0a1",
+ "artifacts_sha256": {
+  "ce_scores_mmarco_l12.jsonl": "5d11d7e613b29f8c23bf37c52ffd1864b50eb056dacfba545c111345f23133cc",
+  "rankings/fs_prod+gated_fuse@10.jsonl": "14819b2a35ee99a87a0ed45413dc14e403cc17fb28a5206f768af3c63600eefb",
+  "rankings/fs_prod_term+gated_fuse@10.jsonl": "ca1b57945a8865248c6c7bc809318ecc5e80c25a8a53f7e5eef1200f7e42dad6",
+  "rankings/fs_prod_term_cue3_dedup2+fuse@10.jsonl": "5fdf734762cc9613e154e0700736e3af0b6636c67da9b40095a891950a556528",
+  "rankings/fs_prod_term_cue3_dedup2+gated_fuse@10.jsonl": "12c6e841b0b7254f73e4b036a166b089cacb455d4ac52b492a40a26b085e6dd1"
+ }
+}

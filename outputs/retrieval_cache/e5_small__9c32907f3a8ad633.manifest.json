@@ -1,0 +1,20 @@
+{
+  "model_key": "e5_small",
+  "model_name": "intfloat/multilingual-e5-small",
+  "corpus_fingerprint": "9c32907f3a8ad633",
+  "corpus_chunks": 38643,
+  "cache_file": "e5_small__9c32907f3a8ad633.npy",
+  "embedding_dim": 384,
+  "cache_bytes": 59355776,
+  "cache_sha256": "ab9f7fe60b5da5034f911cc13941abe499a03ed1ff5345b4d4a3533d5a04a4cc",
+  "device": "cpu",
+  "torch_threads": 8,
+  "reused_rows": 38040,
+  "encode_seconds": 29.01,
+  "wall_seconds_incl_model_load": 29.22,
+  "already_cached": false,
+  "machine": "arm64",
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "torch": "2.15.0",
+  "built_at_utc": "2026-12-08T20:07:26Z"
+}

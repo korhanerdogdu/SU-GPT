@@ -89,8 +89,6 @@ export default function ProfilePage() {
     }
   }
 
-  const roleLabel = user?.role === "admin" ? t("common.admin") : t("common.student");
-
   return (
     <AppShell title={t("profile.title")}>
       <div className="brand-wash min-h-full">
@@ -151,15 +149,11 @@ export default function ProfilePage() {
 
             {/* ── Account */}
             <section className="surface p-5 sm:p-6" aria-labelledby="profile-account">
-              <SectionHeader icon={IconUser} title={t("profile.account")} hint={t("profile.accountHint")} titleId="profile-account" />
+              <SectionHeader icon={IconUser} title={t("profile.account")} titleId="profile-account" />
               <dl className="mt-6 space-y-4 text-sm">
                 <div>
                   <dt className="text-caption font-medium text-muted-foreground">{t("profile.email")}</dt>
                   <dd className="mt-1 break-all font-medium text-foreground">{user?.username ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-caption font-medium text-muted-foreground">{t("profile.accountType")}</dt>
-                  <dd className="mt-1 font-medium text-foreground">{roleLabel}</dd>
                 </div>
               </dl>
               <div className="mt-6 border-t border-border pt-5">

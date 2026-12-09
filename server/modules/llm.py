@@ -1,21 +1,35 @@
 from functools import lru_cache
 
 from langchain_classic.chains import RetrievalQA
-from langchain_core.prompts import PromptTemplate
-from modules.llm_providers import build_chat_model
+from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
+from modules.llm_providers import build_chat_model, settings_from_config
 from modules.language import detect_language
-from modules import intents
+from modules import intents, model_choice
 
 
-@lru_cache(maxsize=1)
 def _build_llm():
-    # One process-wide adapter preserves connection/circuit state across requests. Tests and
+    """The adapter for the current request's model choice (modules.model_choice).
+
+    Outside a request (evaluation scripts, workers) no choice is set and LLM_PROVIDER decides.
+    """
+    choice = model_choice.current()
+    if choice is None:
+        return _build_llm_for(None, None)
+    return _build_llm_for(choice.provider, choice.model)
+
+
+@lru_cache(maxsize=4)
+def _build_llm_for(provider, model):
+    # One adapter per choice preserves connection/circuit state across requests. Tests and
     # controlled benchmarks may clear this cache explicitly when changing environment settings.
-    model = build_chat_model()
+    built = build_chat_model(settings_from_config(provider, model))
     # OpenRouter may route aliases or remove models.  Authenticate against its catalogue once
     # before the process sends any inference request; an unavailable exact ID fails closed.
-    model.verify_exact_model_available()
-    return model
+    built.verify_exact_model_available()
+    return built
+
+
+_build_llm.cache_clear = _build_llm_for.cache_clear  # existing callers reset the cache this way
 
 
 _LANGUAGE_DIRECTIVE = {
@@ -235,6 +249,96 @@ JSON_ANSWER_SCHEMA = {
 }
 
 
+# ---------------------------------------------------------------------------------------------
+# Local-model prompt (registered separately: docs/local_generation_202612.md).
+#
+# The frozen application prompt below was written for, and preregistered with, hosted reasoning
+# models. A 3-bit 8B model on a laptop copies its ~2,000-token instruction block back instead of
+# answering (observed 2026-12-08), so the local generator gets this compact chat prompt instead.
+# The frozen prompt and its hash are untouched and still used for every hosted provider.
+# ---------------------------------------------------------------------------------------------
+LOCAL_PROMPT_VERSION = "local_compact_v1"
+
+_LOCAL_SYSTEM = {
+    "tr": (
+        "Sen Sabancı Üniversitesi öğrencilerine yardım eden bir akademik danışmansın.\n"
+        "- Yalnızca aşağıdaki kaynaklardaki bilgiyi kullan. Kaynakta olmayan sayı, yüzde, kredi, "
+        "ders kodu, hoca adı ya da kural yazma.\n"
+        "- Sorunun cevabı kaynaklarda yoksa bunu bir cümleyle açıkça söyle ve öğrencinin bilgiyi "
+        "nereden doğrulayabileceğini (dersin syllabus sayfası, öğretim üyesi ya da akademik "
+        "danışman) belirt.\n"
+        "- Kaynak bir önceki döneme aitse (ör. \"Term: 202502\"), bilgiyi o döneme ait olarak "
+        "aktar.\n"
+        "- Doğrudan cevap ver: en fazla 6 kısa cümle ya da kısa bir madde listesi. Talimatları, "
+        "kaynak etiketlerini ve teknik ayrıntıları tekrar etme.\n"
+        "- Cevabın tamamı doğal ve kibar Türkçe olsun."
+    ),
+    "en": (
+        "You are an academic advisor for Sabancı University students.\n"
+        "- Use only the information in the sources below. Never write a number, percentage, "
+        "credit value, course code, instructor name or rule that the sources do not contain.\n"
+        "- If the sources do not answer the question, say so in one sentence and tell the "
+        "student where to confirm it (the course syllabus page, the instructor or their advisor).\n"
+        "- If a source belongs to an earlier term (e.g. \"Term: 202502\"), present it as that "
+        "term's information.\n"
+        "- Answer directly: at most 6 short sentences or a short bullet list. Do not repeat these "
+        "instructions, source labels or technical details.\n"
+        "- Write the whole answer in clear, polite English."
+    ),
+}
+
+_LOCAL_USER = {
+    "tr": "Kaynaklar:\n{context}\n\nÖğrencinin sorusu: {question}",
+    "en": "Sources:\n{context}\n\nStudent's question: {question}",
+}
+
+
+# v2 adds three rules aimed at the dev failures of v1 (docs/local_generation_202612.md): sources
+# about a different course or programme are not used, a question's false assumption is named,
+# and a programme or minor requirement lists every section with its credits.
+_LOCAL_SYSTEM_V2_EXTRA = {
+    "tr": (
+        "\n- Önce kaynakların sorulan ders, program ya da konu hakkında olup olmadığına bak. "
+        "Başka bir ders veya program hakkındaysa onları kullanma; sorunun cevabının kaynaklarda "
+        "olmadığını söyle.\n"
+        "- Sorudaki bir varsayım kaynaklarla çelişiyorsa önce bunu düzelt.\n"
+        "- Bir program ya da yan dal koşulu sorulursa kaynaktaki bütün bölümleri (zorunlu, "
+        "çekirdek, alan, serbest) kredileriyle ve toplam krediyi yaz."
+    ),
+    "en": (
+        "\n- First check that the sources are about the course, programme or topic asked. If they "
+        "are about a different course or programme, do not use them; say the sources do not "
+        "answer the question.\n"
+        "- If the question assumes something the sources contradict, correct it first.\n"
+        "- For a programme or minor requirement, list every section in the source (required, "
+        "core, area, free) with its credits, and the total credits."
+    ),
+}
+LOCAL_PROMPT_VERSIONS = ("local_compact_v1", "local_compact_v2")
+
+
+def build_local_prompt_template(language: str = "tr", version: str | None = None) -> ChatPromptTemplate:
+    """Compact system/user chat prompt for the local generator (see LOCAL_PROMPT_VERSION)."""
+
+    version = version or LOCAL_PROMPT_VERSION
+    if version not in LOCAL_PROMPT_VERSIONS:
+        raise ValueError(f"unknown local prompt version: {version}")
+    lang = language if language in _LOCAL_SYSTEM else "tr"
+    system = _LOCAL_SYSTEM[lang]
+    if version == "local_compact_v2":
+        system = system + _LOCAL_SYSTEM_V2_EXTRA[lang]
+    return ChatPromptTemplate.from_messages([("system", system), ("human", _LOCAL_USER[lang])])
+
+
+def uses_local_prompt() -> bool:
+    choice = model_choice.current()
+    if choice is not None:
+        return choice.location == "local"
+    from modules import config
+
+    return config.LLM_PROVIDER == "local"
+
+
 def get_llm_chain(
     retriever,
     intent: str = intents.OTHER,
@@ -242,7 +346,11 @@ def get_llm_chain(
     prompt_strategy: str = "basic",
 ):
     llm = _build_llm()
-    prompt = build_prompt_template(intent, language, prompt_strategy)
+    prompt = (
+        build_local_prompt_template(language)
+        if uses_local_prompt()
+        else build_prompt_template(intent, language, prompt_strategy)
+    )
     return RetrievalQA.from_chain_type(
         llm=llm,
         chain_type="stuff",

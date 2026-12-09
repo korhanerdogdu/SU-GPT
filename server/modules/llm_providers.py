@@ -27,7 +27,10 @@ from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResu
 from pydantic import Field, PrivateAttr
 
 
-SUPPORTED_PROVIDERS = frozenset({"groq", "mistral", "openrouter"})
+SUPPORTED_PROVIDERS = frozenset({"groq", "mistral", "openrouter", "local"})
+# A local model server needs no credential; this placeholder keeps the request shape identical.
+LOCAL_PLACEHOLDER_KEY = "local-no-key"
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
 _REASONING_KEYS = frozenset({"reasoning", "reasoning_details", "thinking", "analysis"})
 _REASONING_BLOCK_RE = re.compile(
     r"<(?P<tag>think|analysis|reasoning)\b[^>]*>.*?(?:</(?P=tag)\s*>|$)\s*",
@@ -113,6 +116,9 @@ class ProviderSettings:
     openrouter_app_title: str = "adviSU"
     openrouter_reasoning_enabled: bool = False
     openrouter_reasoning_effort: str = "medium"
+    # OpenAI-compatible server on this machine (local_llm/mlx_server.py). Loopback only.
+    local_model: str = "llama-3.1-8b-instruct-mlx"
+    local_base_url: str = "http://127.0.0.1:8081/v1"
     timeout_seconds: float = 60.0
     max_retries: int = 2
     retry_base_seconds: float = 0.25
@@ -134,7 +140,8 @@ class ProviderSettings:
             "ProviderSettings("
             f"provider={self.provider!r}, fallback_provider={self.fallback_provider!r}, "
             f"groq_model={self.groq_model!r}, mistral_model={self.mistral_model!r}, "
-            f"openrouter_model={self.openrouter_model!r}, credentials='[REDACTED]')"
+            f"openrouter_model={self.openrouter_model!r}, local_model={self.local_model!r}, "
+            "credentials='[REDACTED]')"
         )
 
     def validated(self) -> "ProviderSettings":
@@ -142,11 +149,13 @@ class ProviderSettings:
         fallback = (self.fallback_provider or "").strip().lower() or None
         if provider not in SUPPORTED_PROVIDERS:
             raise ProviderConfigurationError(
-                f"Unsupported LLM_PROVIDER={provider!r}; expected groq, mistral, or openrouter."
+                f"Unsupported LLM_PROVIDER={provider!r}; expected groq, mistral, openrouter, or local."
             )
         if fallback not in {None, "groq"}:
             raise ProviderConfigurationError("LLM_FALLBACK_PROVIDER must be empty or 'groq'.")
-        if fallback == provider:
+        if fallback == provider or provider == "local":
+            # A local model never falls back to a hosted provider: switching to a paid, remote
+            # model is the student's or operator's explicit choice, never an automatic one.
             fallback = None
         if self.timeout_seconds <= 0:
             raise ProviderConfigurationError("LLM_TIMEOUT_SECONDS must be positive.")
@@ -184,6 +193,8 @@ class ProviderSettings:
                 raise ProviderConfigurationError(
                     f"Provider {name!r} base URL cannot contain credentials, query, or fragment."
                 )
+            if name == "local" and (parsed.hostname or "") not in _LOOPBACK_HOSTS:
+                raise ProviderConfigurationError("The local provider must use a loopback address.")
 
         # Return a normalized copy without mutating the frozen settings object.
         return ProviderSettings(
@@ -194,6 +205,7 @@ class ProviderSettings:
                 "groq_base_url": self.groq_base_url.rstrip("/"),
                 "mistral_base_url": self.mistral_base_url.rstrip("/"),
                 "openrouter_base_url": self.openrouter_base_url.rstrip("/"),
+                "local_base_url": self.local_base_url.rstrip("/"),
             }
         )
 
@@ -211,6 +223,8 @@ class ProviderSettings:
                 self.openrouter_model,
                 self.openrouter_base_url,
             )
+        if name == "local":
+            return ProviderSpec(name, LOCAL_PLACEHOLDER_KEY, self.local_model, self.local_base_url)
         raise ProviderConfigurationError(f"Unsupported provider {name!r}.")
 
     def spec(self, name: str) -> ProviderSpec:
@@ -306,8 +320,12 @@ class _ProviderResponse:
     attempts: int
 
 
-def settings_from_config() -> ProviderSettings:
-    """Build and validate settings without copying secrets into logs or errors."""
+def settings_from_config(provider: str | None = None, model: str | None = None) -> ProviderSettings:
+    """Build and validate settings without copying secrets into logs or errors.
+
+    ``provider``/``model`` select an explicit model choice (modules.model_choice). An explicit
+    choice never carries a fallback: the student gets the model they picked or a clear error.
+    """
     from modules import config
 
     # Startup validation is necessary but not sufficient: evaluation scripts, workers and tests
@@ -315,11 +333,12 @@ def settings_from_config() -> ProviderSettings:
     # production activation gate at the actual construction boundary as well.
     config.validate_provider_activation()
 
+    chosen = (provider or config.LLM_PROVIDER).strip().lower()
     return ProviderSettings(
-        provider=config.LLM_PROVIDER,
-        fallback_provider=config.LLM_FALLBACK_PROVIDER or None,
+        provider=chosen,
+        fallback_provider=None if provider else (config.LLM_FALLBACK_PROVIDER or None),
         groq_api_key=config.GROQ_API_KEY,
-        groq_model=config.GROQ_MODEL_NAME,
+        groq_model=(model if provider == "groq" and model else config.GROQ_MODEL_NAME),
         groq_base_url=config.GROQ_BASE_URL,
         mistral_api_key=config.MISTRAL_API_KEY,
         mistral_model=config.MISTRAL_MODEL_NAME,
@@ -331,13 +350,20 @@ def settings_from_config() -> ProviderSettings:
         openrouter_app_title=config.OPENROUTER_APP_TITLE,
         openrouter_reasoning_enabled=config.OPENROUTER_REASONING_ENABLED,
         openrouter_reasoning_effort=config.OPENROUTER_REASONING_EFFORT,
-        timeout_seconds=config.LLM_TIMEOUT_SECONDS,
+        local_model=(model if provider == "local" and model else config.LOCAL_LLM_MODEL),
+        local_base_url=config.LOCAL_LLM_BASE_URL,
+        # Prefill of a long retrieval prompt on a laptop takes tens of seconds; the hosted
+        # timeout would cut every local answer short.
+        timeout_seconds=(
+            config.LOCAL_LLM_TIMEOUT_SECONDS if chosen == "local" else config.LLM_TIMEOUT_SECONDS
+        ),
         max_retries=config.LLM_MAX_RETRIES,
         retry_base_seconds=config.LLM_RETRY_BASE_SECONDS,
         max_retry_after_seconds=config.LLM_MAX_RETRY_AFTER_SECONDS,
         circuit_failure_threshold=config.LLM_CIRCUIT_FAILURE_THRESHOLD,
         circuit_recovery_seconds=config.LLM_CIRCUIT_RECOVERY_SECONDS,
-        max_tokens=config.LLM_MAX_TOKENS,
+        # A compact local answer needs far fewer tokens; capping it bounds the laptop's time.
+        max_tokens=(config.LOCAL_LLM_MAX_TOKENS if chosen == "local" else config.LLM_MAX_TOKENS),
         temperature=config.LLM_TEMPERATURE,
         reasoning_effort=getattr(config, "LLM_REASONING_EFFORT", None),
     ).validated()
@@ -512,10 +538,9 @@ class ReliableProviderChatModel(BaseChatModel):
                     raise
 
     def _headers(self, spec: ProviderSpec) -> dict[str, str]:
-        headers = {
-            "Authorization": f"Bearer {spec.api_key}",
-            "Content-Type": "application/json",
-        }
+        headers = {"Content-Type": "application/json"}
+        if spec.name != "local":
+            headers["Authorization"] = f"Bearer {spec.api_key}"
         if spec.name == "openrouter":
             if self.settings.openrouter_http_referer:
                 headers["HTTP-Referer"] = self.settings.openrouter_http_referer

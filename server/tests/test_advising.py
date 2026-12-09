@@ -525,12 +525,27 @@ def test_generated_plan_validator_rejects_critical_violations():
 
 
 def test_unknown_prerequisite_data_is_never_interpreted_as_no_prerequisite():
+    # ECON 204's official catalog page has an empty prerequisite clause (unverified record) and no
+    # curated rule exists, so the planner must report the data as unavailable, not as "no prerequisite".
     errors = course_planner.validate_proposed_plan(
-        [{"code": "CS 445", "title": course_planner.official_name("CS 445")}],
-        completed_codes=_FRESHMAN_DONE + ["CS 201", "CS 204", "CS 300"],
+        [{"code": "ECON 204", "title": course_planner.official_name("ECON 204")}],
+        completed_codes=_FRESHMAN_DONE,
         stage="senior_completion",
     )
-    assert "CS445:prerequisite_data_unavailable" in errors
+    assert "ECON204:prerequisite_data_unavailable" in errors
+
+
+def test_official_catalog_rule_replaces_missing_curated_rule():
+    # Official SUIS catalog: CS 445 requires CS 204 and (CS 210 or DSA 210).
+    assert course_planner.prerequisite_source("CS 445")["source"] == "official_catalog"
+    done = _FRESHMAN_DONE + ["CS 201", "CS 204", "CS 300"]
+    errors = course_planner.validate_proposed_plan(
+        [{"code": "CS 445", "title": course_planner.official_name("CS 445")}],
+        completed_codes=done,
+        stage="senior_completion",
+    )
+    assert "CS445:unmet_prerequisite" in errors
+    assert course_planner._prereqs_met("CS 445", {c.replace(" ", "") for c in done + ["DSA 210"]})
 
 
 def test_alternative_prerequisite_path_is_supported():
@@ -602,12 +617,28 @@ def test_popular_light_electives_have_real_prerequisite_data_and_are_preferred()
         target=20, minimum_su_credits=0, exact_course_count=False, max_courses=20,
         balance_by_subject=False, academic_year=4,
     )
-    area_codes = [item.code for item in plan.recommended if item.category == "area"]
-    free_codes = [item.code for item in plan.recommended if item.category == "free"]
-    assert "ECON201" in area_codes
+    # With the official SUIS catalog many real core electives are eligible and fill the slots
+    # first (core -> area -> free). Complete each pool in turn and check that the curated popular
+    # electives lead their own category, never an arbitrary alphabetical accident.
+    def picks(done, category):
+        result = course_planner.build_plan(
+            "CS", "202401", done, [],
+            target=20, minimum_su_credits=0, exact_course_count=False, max_courses=20,
+            balance_by_subject=False, academic_year=4,
+        )
+        return [item.code for item in result.recommended if item.category == category], result
+
+    area_codes, plan = picks(completed, "area")
+    assert area_codes[:1] == ["ECON201"]
+    done = {course_planner.normalize_code(c) for c in completed}
+    assert all(course_planner._prereqs_met(code, done) for code in area_codes)
+    core_done = completed + [item.code for item in plan.recommended if item.category == "core"]
+    area_codes, plan = picks(core_done, "area")
+    assert area_codes[:2] == ["ECON201", "OPIM390"]
     assert "ENS208" in area_codes  # still a legitimate, official option -- just not preferred
-    assert area_codes.index("ECON201") < area_codes.index("ENS208")
-    assert {"ACC201", "FIN301", "IE303"} <= set(free_codes)
+    area_done = core_done + [item.code for item in plan.recommended if item.category in ("core", "area")]
+    free_codes, _ = picks(area_done, "free")
+    assert free_codes[:3] == ["ACC201", "FIN301", "IE303"]
 
 
 def test_plan_dedupes_math_choice_and_names_linear_algebra():
@@ -825,7 +856,10 @@ def test_weekly_timetable_still_respects_elective_preference_when_a_mandatory_co
     )
     assert "ENS491" in timetable.not_offered
     placed_codes = {course_planner.normalize_code(lecture.course_id) for lecture, _ in timetable.placed}
-    assert "OPIM390" in placed_codes
+    # The surrounding optional pick follows build_plan's own order (core -> area -> free). With the
+    # official catalog, real core electives are eligible, so they lead -- not scheduling luck.
+    optional_order = [item.code for item in plan.recommended if item.category != "required"]
+    assert placed_codes == set(optional_order[:5])
 
 
 def test_heavy_weekly_timetable_surfaces_unavoidable_credit_shortfall():

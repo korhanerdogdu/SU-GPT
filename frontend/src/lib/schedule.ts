@@ -24,7 +24,9 @@ export const WEEK_DAYS = [
   { code: "F", short: "Cum", label: "Cuma" },
 ] as const;
 
-export type ScheduleDay = (typeof WEEK_DAYS)[number]["code"];
+/** Saturday is not a grid column; a Saturday meeting is kept, exported and drawn on the lock screen. */
+export const SATURDAY = { code: "S", short: "Cmt", label: "Cumartesi" } as const;
+export type ScheduleDay = (typeof WEEK_DAYS)[number]["code"] | typeof SATURDAY.code;
 export type ScheduleSource = "chatbot" | "manual" | "server";
 export type ScheduleComponentKind = "primary" | "secondary";
 
@@ -32,6 +34,9 @@ export interface ScheduleMeeting {
   day: ScheduleDay;
   start: string;
   end: string;
+  /** The room of this meeting, when the source gave one per meeting (lectures and labs often
+   *  meet in different rooms). Older saved schedules only have `ScheduleItem.location`. */
+  location?: string;
 }
 
 export interface ScheduleItem {
@@ -65,6 +70,7 @@ export interface ScheduleCatalogMeeting {
   end_time?: string | null;
   start?: string | null;
   end?: string | null;
+  location?: string | null;
 }
 
 export interface ScheduleCatalogSection {
@@ -123,6 +129,11 @@ const DAY_ALIASES: Record<string, ScheduleDay> = {
   friday: "F",
   cuma: "F",
   cum: "F",
+  s: "S",
+  sat: "S",
+  saturday: "S",
+  cmt: "S",
+  cumartesi: "S",
 };
 
 function stringValue(value: unknown): string {
@@ -131,7 +142,7 @@ function stringValue(value: unknown): string {
 
 function normaliseDay(value: unknown): ScheduleDay | null {
   const raw = stringValue(value);
-  if (raw === "M" || raw === "T" || raw === "W" || raw === "R" || raw === "F") {
+  if (raw === "M" || raw === "T" || raw === "W" || raw === "R" || raw === "F" || raw === "S") {
     return raw;
   }
   return DAY_ALIASES[raw.toLocaleLowerCase("tr-TR")] ?? null;
@@ -172,7 +183,8 @@ function sanitiseMeeting(meeting: Partial<ScheduleMeeting>): ScheduleMeeting | n
   const start = stringValue(meeting.start);
   const end = stringValue(meeting.end);
   if (!day || !validTime(start) || !validTime(end) || start >= end) return null;
-  return { day, start, end };
+  const location = stringValue(meeting.location);
+  return location ? { day, start, end, location } : { day, start, end };
 }
 
 export function sanitiseScheduleItem(value: Partial<ScheduleItem>): ScheduleItem | null {
@@ -242,6 +254,7 @@ export function normaliseScheduleDocument(value: unknown): ScheduleDocument | nu
                 day,
                 start: meeting.start_time ?? meeting.start,
                 end: meeting.end_time ?? meeting.end,
+                location: meeting.location,
               }));
             })
           : [];
@@ -332,6 +345,7 @@ export function scheduleItemFromCatalog(section: ScheduleCatalogSection): Schedu
         day: normaliseDay(rawDay) ?? undefined,
         start: stringValue(rawMeeting.start_time ?? rawMeeting.start),
         end: stringValue(rawMeeting.end_time ?? rawMeeting.end),
+        location: stringValue(rawMeeting.location),
       });
       if (meeting) meetings.push(meeting);
     }
@@ -373,13 +387,13 @@ export function scheduleToBackendPayload(schedule: ScheduleDocument): Record<str
       tba: item.meetings.length === 0,
       meetings: item.meetings.map((meeting) => ({
         day_codes: [meeting.day],
-        day_names_tr: [WEEK_DAYS.find((day) => day.code === meeting.day)?.label ?? meeting.day],
+        day_names_tr: [[...WEEK_DAYS, SATURDAY].find((day) => day.code === meeting.day)?.label ?? meeting.day],
         day_names_en: [
-          ({ M: "Monday", T: "Tuesday", W: "Wednesday", R: "Thursday", F: "Friday" } as Record<ScheduleDay, string>)[meeting.day],
+          ({ M: "Monday", T: "Tuesday", W: "Wednesday", R: "Thursday", F: "Friday", S: "Saturday" } as Record<ScheduleDay, string>)[meeting.day],
         ],
         start_time: meeting.start,
         end_time: meeting.end,
-        location: item.location,
+        location: meeting.location || item.location,
         instructors: item.instructor,
         status: "scheduled",
       })),
@@ -473,4 +487,62 @@ export function scheduleCrns(items: ScheduleItem[]): string[] {
 export function formatMeeting(meeting: ScheduleMeeting, locale: Locale = getStoredLocale()): string {
   const day = localizedWeekDays(locale).find((candidate) => candidate.code === meeting.day)?.short ?? meeting.day;
   return `${day} ${meeting.start}-${meeting.end}`;
+}
+
+/** The room of one meeting: its own room when known; otherwise, when the section lists one room
+ *  per meeting ("A | B"), the matching one; otherwise the section's room text. */
+export function meetingLocation(item: ScheduleItem, meetingIndex: number): string {
+  const own = item.meetings[meetingIndex]?.location;
+  if (own) return own;
+  const parts = item.location.split("|").map((part) => part.trim()).filter(Boolean);
+  if (parts.length === item.meetings.length && parts[meetingIndex]) return parts[meetingIndex];
+  return [...new Set(parts)].join(" | ");
+}
+
+/** Campus building names as students say them ("FENS G077", "FASS 1099", "SBS G060", "UC 1093"). */
+const BUILDING_SHORT_NAMES: Array<[RegExp, string]> = [
+  [/^Fac\.?\s*of\s*Arts\s*and\s*Social\s*Sci\.?/i, "FASS"],
+  [/^Fac\.?\s*of\s*Engin\.?\s*and\s*Nat\.?\s*Sci\.?/i, "FENS"],
+  [/^Sabanc[ıi]\s*Business\s*School/i, "SBS"],
+  [/^University\s*Cent(?:er|re)/i, "UC"],
+];
+
+export function shortRoom(location: string): string {
+  return [...new Set(
+    location
+      .split("|")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        for (const [pattern, short] of BUILDING_SHORT_NAMES) {
+          if (pattern.test(part)) return part.replace(pattern, short).replace(/\s+/g, " ").trim();
+        }
+        return part;
+      }),
+  )].join(" / ");
+}
+
+/** A term allows at most this many SU credits (the counter turns to a warning above it). */
+export const MAX_TERM_SU_CREDITS = 20;
+
+export interface ScheduleCreditSummary {
+  total: number;
+  /** Course codes in the schedule whose SU credits are not known (not in the course list). */
+  unknown: string[];
+}
+
+/** SU credits of the courses in the schedule, each course counted once however many sections
+ *  (lecture, lab, recitation) it has. `credits` maps a course code to its SU credits. */
+export function scheduleCreditSummary(
+  items: ScheduleItem[],
+  credits: Record<string, number | null | undefined>,
+): ScheduleCreditSummary {
+  let total = 0;
+  const unknown: string[] = [];
+  for (const code of new Set(items.map((item) => item.courseCode).filter(Boolean))) {
+    const value = credits[code];
+    if (typeof value === "number" && Number.isFinite(value)) total += value;
+    else unknown.push(code);
+  }
+  return { total, unknown };
 }

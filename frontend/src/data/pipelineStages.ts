@@ -146,8 +146,8 @@ export const STAGES: StageInfo[] = [
     id: 11, phase: "online",
     title: { tr: "Hibrit arama ve yeniden sıralama", en: "Hybrid retrieval and reranking" },
     plain: {
-      tr: "BM25F ve e5-small sonuçları RRF ile birleşir, kaynak türüne duyarlı bir ağırlık eklenir; cross-encoder yalnızca izlence veya önerilen plan sorularında yeniden sıralar.",
-      en: "BM25F and e5-small results are fused with RRF and a source-aware boost; the cross-encoder reranks only syllabus or suggested-plan questions.",
+      tr: "BM25F ve e5-small sonuçları RRF ile birleşir; soru neyi adlandırıyorsa (ders, kategori, program, plan) o kayıt türü öne alınır. Bu yönlendirmeden sonra cross-encoder fayda sağlamadığı için varsayılan olarak kapalı.",
+      en: "BM25F and e5-small results are fused with RRF; the record type the question names (course, category, programme, plan) is boosted. After this routing the cross-encoder added nothing, so it is off by default.",
     },
     files: ["server/modules/lab_retriever.py", "server/retrieval_lab/pipeline.py", "server/retrieval_lab/fusion.py", "server/retrieval_lab/rerank.py", "server/modules/retrieval_modes.py"],
   },
@@ -222,8 +222,8 @@ export const ROADMAP: RoadmapItem[] = [
     stage: 17, from: 88, to: 95, effort: "M",
     title: { tr: "Yeni test bölmeleri ve ikinci etiketleyici", en: "Fresh test splits and a second annotator" },
     body: {
-      tr: "Arama v2 ve niyet v2 test kümeleri bir kez kullanıldı; yeni yöntem seçimi için v3 bölmeleri, gerçek (izinli) öğrenci soruları ve bağımsız etiketleme gerekli.",
-      en: "The retrieval v2 and intent v2 test sets have been spent; any further selection needs v3 splits, real (consented) student questions and an independent annotator.",
+      tr: "Arama v2, v3, v4 ve niyet v2 test kümeleri bir kez kullanıldı; yeni yöntem seçimi için yeni bölmeler, gerçek (izinli) öğrenci soruları ve bağımsız etiketleme gerekli.",
+      en: "The retrieval v2, v3, v4 and intent v2 test sets have been spent; any further selection needs fresh splits, real (consented) student questions and an independent annotator.",
     },
   },
   {

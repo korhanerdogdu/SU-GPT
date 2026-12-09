@@ -116,7 +116,7 @@ describe("answer progress steps", () => {
     expect(statuses).toEqual(["write:active", "write:incomplete"]);
   });
 
-  it("an unanswered question says so instead of 'prepared in N steps'", () => {
+  it("an unanswered question says so instead of 'prepared in N steps'", async () => {
     const messages: Message[] = [
       {
         id: "a",
@@ -128,12 +128,31 @@ describe("answer progress steps", () => {
         ],
       },
     ];
-    renderApp(<ChatMessages messages={messages} showSources={false} />);
+    renderApp(<ChatMessages messages={messages} />);
     expect(screen.queryByText(/adımda hazırlandı/)).toBeNull();
-    const summary = screen.getByText("Yanıt hazırlanamadı", { selector: "summary" });
+    const summary = await screen.findByText("Yanıt hazırlanamadı", { selector: "summary" }, { timeout: 3000 });
     fireEvent.click(summary);
     expect(within(summary.closest("details")!).getByText("(tamamlanmadı)")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Yanıt hazırlanamadı");
+  });
+
+  it("does not say 'couldn't answer' while the final answer is still streaming", async () => {
+    const messages: Message[] = [
+      {
+        id: "p",
+        role: "assistant",
+        content: "Bunu hesaplayabilmem için hangi dersleri aldığını bilmem gerekiyor",
+        pending: true,
+        steps: [
+          { stage: "understand", done: true },
+          { stage: "credits", done: true, incomplete: true },
+        ],
+      },
+    ];
+    renderApp(<ChatMessages messages={messages} />);
+    // Wait until the paced steps have opened the streamed text, then check the summary line.
+    await screen.findByText(/hangi dersleri aldığını/, {}, { timeout: 3000 });
+    expect(screen.queryByText("Yanıt hazırlanamadı")).toBeNull();
   });
 
   it("offers the degree-audit Excel download on a graduation-status answer only", () => {
@@ -145,21 +164,41 @@ describe("answer progress steps", () => {
       intent: "graduation_status",
       structuredContent: { kind: "degree_audit", tables: [] },
     };
-    const { unmount } = renderApp(<ChatMessages messages={[audit]} showSources={false} onExportAudit={onExportAudit} />);
+    const { unmount } = renderApp(<ChatMessages messages={[audit]} onExportAudit={onExportAudit} />);
     fireEvent.click(screen.getByRole("button", { name: "Excel olarak indir" }));
     expect(onExportAudit).toHaveBeenCalledOnce();
     unmount();
     renderApp(
       <ChatMessages
         messages={[{ ...audit, id: "o", intent: "course_detail" }, { ...audit, id: "s", stopped: true }]}
-        showSources={false}
+
         onExportAudit={onExportAudit}
       />,
     );
     expect(screen.queryByRole("button", { name: "Excel olarak indir" })).toBeNull();
   });
 
-  it("shows the running step and finished steps while waiting, and announces politely", () => {
+  it("skips a malformed structured table instead of blanking the conversation", () => {
+    const malformed = {
+      id: "m",
+      role: "assistant",
+      content: "Toplam SU kredin 28 → 31 olur.",
+      intent: "graduation_status",
+      structuredContent: {
+        kind: "academic_tool",
+        tables: [
+          { title: "Bozuk", headers: ["Koşul"], rows: [["Şimdi"]] },
+          { id: "ok", title: "Önce / sonra", columns: [{ key: "c0", label: "Koşul" }], rows: [{ c0: "Şimdi" }] },
+        ],
+      },
+    } as unknown as Message;
+    renderApp(<ChatMessages messages={[malformed]} />);
+    expect(screen.getByText("Toplam SU kredin 28 → 31 olur.")).toBeInTheDocument();
+    expect(screen.getByText("Önce / sonra")).toBeInTheDocument();
+    expect(screen.queryByText("Bozuk")).toBeNull();
+  });
+
+  it("shows the running step and finished steps while waiting, and announces politely", async () => {
     const messages: Message[] = [
       {
         id: "a",
@@ -172,15 +211,18 @@ describe("answer progress steps", () => {
         ],
       },
     ];
-    renderApp(<ChatMessages messages={messages} showSources={false} />);
+    renderApp(<ChatMessages messages={messages} />);
     const list = screen.getByRole("list", { name: "Yanıtın hazırlanma adımları" });
+    // Steps appear one at a time, even when the server reported both at once.
+    expect(within(list).queryByText("Kredilerini hesaplıyorum")).toBeNull();
+    expect(await within(list).findByText("Kredilerini hesaplıyorum")).toBeInTheDocument();
     expect(within(list).getByText("Sorunu anlıyorum")).toHaveClass("text-muted-foreground");
     expect(within(list).getByText("Kredilerini hesaplıyorum")).toHaveClass("text-shimmer");
     expect(screen.getByRole("status")).toHaveTextContent("Kredilerini hesaplıyorum");
     expect(screen.queryByText("adviSU düşünüyor…")).toBeNull();
   });
 
-  it("collapses the steps into one line once the answer is there", () => {
+  it("reveals every step before the answer opens, then folds them with friendly sources", async () => {
     const messages: Message[] = [
       {
         id: "a",
@@ -191,20 +233,27 @@ describe("answer progress steps", () => {
           { stage: "profile", done: true },
           { stage: "credits", done: true },
         ],
+        sources: ["Deterministic degree audit", "degree_requirements/CS/202301.jsonl"],
       },
     ];
-    renderApp(<ChatMessages messages={messages} showSources={false} />);
-    const summary = screen.getByText("3 adımda hazırlandı");
+    renderApp(<ChatMessages messages={messages} />);
+    // The answer waits until all three steps have been shown.
+    expect(screen.queryByText("120 SU krediden 84'ünü tamamladın.")).toBeNull();
+    const summary = await screen.findByText("3 adımda hazırlandı", {}, { timeout: 3000 });
+    expect(screen.getByText("120 SU krediden 84'ünü tamamladın.")).toBeInTheDocument();
     const details = summary.closest("details")!;
     expect(details).not.toHaveAttribute("open");
     fireEvent.click(summary);
     expect(details).toHaveAttribute("open");
     expect(within(details).getByText("Kredilerini hesaplıyorum")).toBeInTheDocument();
+    expect(within(details).getByText("Ders geçmişin ve bölümünün mezuniyet koşulları")).toBeInTheDocument();
+    expect(within(details).getByText("CS mezuniyet koşulları (2023-2024 girişliler)")).toBeInTheDocument();
+    expect(within(details).queryByText(/jsonl|Deterministic/)).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Yanıt hazır");
   });
 
   it("shows no steps for answers loaded from history", () => {
-    renderApp(<ChatMessages messages={[{ id: "h", role: "assistant", content: "Eski yanıt" }]} showSources={false} />);
+    renderApp(<ChatMessages messages={[{ id: "h", role: "assistant", content: "Eski yanıt" }]} />);
     expect(screen.queryByText(/adımda hazırlandı/)).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -231,9 +280,11 @@ describe("HCI pass: shell, chat, profile, schedule", () => {
     renderApp(<ChatPage />, { role: "student" });
     const toggle = screen.getByRole("button", { name: /Geçmiş/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(document.getElementById("chat-history")).toBeNull();
+    // Closed, the panel stays mounted (so it can slide) but is inert.
+    expect(document.getElementById("chat-history")).toHaveAttribute("inert");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById("chat-history")).not.toHaveAttribute("inert");
     expect(screen.getByRole("heading", { name: "Sohbet geçmişi" })).toBeInTheDocument();
     expect(localStorage.getItem("advisu-history-open")).toBe("true");
     await waitFor(() => expect(fetch).toHaveBeenCalled());

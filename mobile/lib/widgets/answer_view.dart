@@ -4,7 +4,6 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
 import '../api.dart';
 import '../design/icons.dart';
-import '../design/motion.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
 import '../state.dart';
@@ -45,13 +44,14 @@ MarkdownStyleSheet answerStyleSheet(BuildContext context) {
 }
 
 /// Renders the stable answer contract: markdown text, then structured tables as cards (a phone
-/// has no room for a seven-column table), the CRN copy action and the source list.
+/// has no room for a seven-column table) and the CRN copy action. The sources are listed in plain
+/// language inside the chat's steps disclosure (screens/chat.dart), as on the web.
 class AnswerView extends StatelessWidget {
   const AnswerView({super.key, required this.text, this.answer, this.streaming = false});
   final String text;
   final Answer? answer;
 
-  /// While streaming only the text is shown; structure and sources appear once it is complete.
+  /// While streaming only the text is shown; the structure appears once it is complete.
   final bool streaming;
 
   @override
@@ -91,10 +91,6 @@ class AnswerView extends StatelessWidget {
                 }
               },
             ),
-          ],
-          if (answer.sources.isNotEmpty) ...[
-            const SizedBox(height: AdvisuSpace.s4),
-            SourceList(sources: answer.sources),
           ],
         ],
       ],
@@ -158,87 +154,6 @@ class TableRowCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Collapsible list of the sources the server attached. Labels are shown verbatim in the mono
-/// face so they read as references, not prose.
-class SourceList extends StatefulWidget {
-  const SourceList({super.key, required this.sources});
-  final List<String> sources;
-
-  @override
-  State<SourceList> createState() => _SourceListState();
-}
-
-class _SourceListState extends State<SourceList> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final c = context.colors;
-    final motion = Motion.of(context);
-    return Container(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.border))),
-      padding: const EdgeInsets.only(top: AdvisuSpace.s1),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            button: true,
-            expanded: _open,
-            child: InkWell(
-              key: const Key('sources-toggle'),
-              borderRadius: BorderRadius.circular(AdvisuRadius.sm),
-              onTap: () => setState(() => _open = !_open),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: minTapTarget),
-                child: Row(
-                  children: [
-                    AdvisuIcon(AdvisuIcons.file, size: AdvisuIconMetrics.sizeSm, color: c.foregroundMuted),
-                    const SizedBox(width: AdvisuSpace.s2),
-                    Expanded(child: Kicker(app.t('sources', {'count': widget.sources.length}))),
-                    AnimatedRotation(
-                      turns: _open ? 0.5 : 0,
-                      duration: motion.base,
-                      curve: AdvisuMotion.standard,
-                      child: AdvisuIcon(AdvisuIcons.chevronDown, size: AdvisuIconMetrics.sizeMd, color: c.foregroundMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          AnimatedSize(
-            duration: motion.base,
-            curve: AdvisuMotion.standard,
-            alignment: Alignment.topLeft,
-            child: !_open
-                ? const SizedBox(width: double.infinity)
-                : Padding(
-                    padding: const EdgeInsets.only(bottom: AdvisuSpace.s1),
-                    child: Wrap(
-                      spacing: AdvisuSpace.s1 + 2,
-                      runSpacing: AdvisuSpace.s1 + 2,
-                      children: [
-                        for (final source in widget.sources)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: AdvisuSpace.s2, vertical: AdvisuSpace.s1),
-                            decoration: BoxDecoration(
-                              color: c.surfaceSunken,
-                              border: Border.all(color: c.border),
-                              borderRadius: BorderRadius.circular(AdvisuRadius.xs),
-                            ),
-                            child: Text(source, style: AdvisuType.data.copyWith(color: c.foregroundMuted)),
-                          ),
-                      ],
-                    ),
-                  ),
-          ),
-        ],
       ),
     );
   }

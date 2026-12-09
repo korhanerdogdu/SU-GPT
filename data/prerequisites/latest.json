@@ -1,0 +1,13 @@
+{
+  "catalog_term": "202601",
+  "jsonl_file": "202601.jsonl",
+  "manifest_file": "202601.manifest.json",
+  "jsonl_sha256": "1fe420e6f0847636b3f41565dd4fa04c7ffdc2b9c41c79fccb6d543756b53ee8",
+  "fallback_files": [
+    {
+      "catalog_term": "202502",
+      "jsonl_file": "202502.jsonl",
+      "jsonl_sha256": "92d8b3b90806f188e37e28a7c70cc5fe78e08b0ad8a2fcdb237aeefd5969b189"
+    }
+  ]
+}

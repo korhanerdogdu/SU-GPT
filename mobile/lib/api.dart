@@ -54,20 +54,30 @@ class AnswerTable {
   final List<({String key, String label})> columns;
   final List<Map<String, dynamic>> rows;
 
-  factory AnswerTable.fromJson(Map<String, dynamic> json) => AnswerTable(
-    title: (json['title'] ?? '') as String,
-    columns: [
-      for (final column in (json['columns'] as List? ?? const []))
-        (
-          key: column['key'] as String,
-          label: (column['label'] ?? column['key']) as String,
-        ),
-    ],
-    rows: [
-      for (final row in (json['rows'] as List? ?? const []))
-        Map<String, dynamic>.from(row as Map),
-    ],
-  );
+  /// Parses one `structured_content.tables` entry, or returns null when it is not a usable table
+  /// (no columns with a string key). A bad table drops only itself, never the whole answer;
+  /// extra keys such as the web-only `view` are ignored.
+  static AnswerTable? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final rawColumns = json['columns'];
+    final columns = <({String key, String label})>[
+      if (rawColumns is List)
+        for (final column in rawColumns)
+          if (column is Map && column['key'] is String)
+            (key: column['key'] as String, label: '${column['label'] ?? column['key']}'),
+    ];
+    if (columns.isEmpty) return null;
+    final rawRows = json['rows'];
+    return AnswerTable(
+      title: json['title'] is String ? json['title'] as String : '',
+      columns: columns,
+      rows: [
+        if (rawRows is List)
+          for (final row in rawRows)
+            if (row is Map) Map<String, dynamic>.from(row),
+      ],
+    );
+  }
 }
 
 /// The stable answer contract shared by `/ask/` and `/ask/stream`.
@@ -80,6 +90,8 @@ class Answer {
     this.crns = const [],
     this.sources = const [],
     this.kind,
+    this.profileRequired = false,
+    this.courseHistoryRequired = false,
   });
   final String text;
   final String intent;
@@ -87,9 +99,18 @@ class Answer {
   final List<AnswerTable> tables;
   final List<String> crns;
 
-  /// Source labels the server attached to the answer (`sources`), shown as-is.
+  /// Source identifiers the server attached to the answer (`sources`); shown through
+  /// `describeSources` (lib/sources.dart), never verbatim.
   final List<String> sources;
   final String? kind;
+
+  /// The server needs the program and entry term first (`profile_required`): the chat shows
+  /// the program/term picker and asks the question again once it is saved.
+  final bool profileRequired;
+
+  /// The server needs the course history first (`course_history_required`): the chat offers
+  /// the transcript upload (or pasting the courses) and asks again afterwards.
+  final bool courseHistoryRequired;
 
   factory Answer.fromJson(Map<String, dynamic> json) {
     final structured = json['structured_content'];
@@ -99,6 +120,8 @@ class Answer {
       intent: (json['intent'] ?? '') as String,
       verified: confidence is Map && confidence['status'] == 'verified',
       kind: structured is Map ? structured['kind'] as String? : null,
+      profileRequired: json['profile_required'] == true,
+      courseHistoryRequired: json['course_history_required'] == true,
       sources: [
         for (final source in (json['sources'] as List? ?? const []))
           ?_sourceLabel(source),
@@ -111,8 +134,9 @@ class Answer {
           : const [],
       tables: structured is Map
           ? [
-              for (final table in (structured['tables'] as List? ?? const []))
-                AnswerTable.fromJson(Map<String, dynamic>.from(table as Map)),
+              if (structured['tables'] is List)
+                for (final table in structured['tables'] as List)
+                  ?AnswerTable.tryParse(table),
             ]
           : const [],
     );

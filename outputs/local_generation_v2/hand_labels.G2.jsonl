@@ -1,0 +1,57 @@
+{"item_id": "g2_001", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_002", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_006", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_008", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_010", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_016", "abstained": "full", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_019", "abstained": "none", "n_unsupported": 3, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_020", "abstained": "full", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_022", "abstained": "full", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_032", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 0, "relevance": 2}}
+{"item_id": "g2_035", "abstained": "none", "n_unsupported": 2, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 0, "relevance": 0}}
+{"item_id": "g2_040", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_050", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_051", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_052", "abstained": "none", "n_unsupported": 1, "relevance": 2, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_055", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_056", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_060", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_065", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_066", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_067", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_069", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_072", "abstained": "none", "n_unsupported": 1, "relevance": 2, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_074", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_076", "abstained": "none", "n_unsupported": 1, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_083", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_084", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_085", "abstained": "none", "n_unsupported": 0, "relevance": 1, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 0, "relevance": 1}}
+{"item_id": "g2_089", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_091", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_092", "abstained": "full", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_096", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 1, "relevance": 1}}
+{"item_id": "g2_102", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_005", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_013", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_014", "abstained": "none", "n_unsupported": 0, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_028", "abstained": "none", "n_unsupported": 2, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_029", "abstained": "none", "n_unsupported": 0, "relevance": 1, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 0, "relevance": 1}}
+{"item_id": "g2_033", "abstained": "none", "n_unsupported": 3, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_036", "abstained": "none", "n_unsupported": 1, "relevance": 2, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 1, "relevance": 2}}
+{"item_id": "g2_042", "abstained": "none", "n_unsupported": 0, "relevance": 1, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_045", "abstained": "none", "n_unsupported": 1, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_047", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_061", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_062", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_064", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_073", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_075", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, official card)"}
+{"item_id": "g2_078", "abstained": "none", "n_unsupported": 1, "relevance": 0, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_082", "abstained": "full", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_086", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_090", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_093", "abstained": "none", "n_unsupported": 2, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_094", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_097", "abstained": "none", "n_unsupported": 2, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)"}
+{"item_id": "g2_098", "abstained": "none", "n_unsupported": 1, "relevance": 1, "answer_correct": false, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 1, "relevance": 1}}
+{"item_id": "g2_101", "abstained": "none", "n_unsupported": 0, "relevance": 2, "answer_correct": true, "grader": "claude-opus-5-5 (hand, frozen evidence)", "served_pruned": {"n_unsupported": 0, "relevance": 2}}

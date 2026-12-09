@@ -1,0 +1,205 @@
+{
+  "what": "Stage B (P2_few_shot, dev) answers scored without regeneration with the section-5 rubric",
+  "grader": "claude-opus-5-5 hand labels from cached answers + frozen evidence (not the generator, not the validated gpt-oss-120b judge)",
+  "comparability": "same 10 items, same frozen contexts and decoding as P0; grader differs from the kappa-0.75 judge, so P0 is re-graded by the same grader for a paired comparison",
+  "n": 10,
+  "p2_acceptable": 0.7,
+  "p0_acceptable_same_grader": 0.7,
+  "p0_acceptable_old_judge": 0.5,
+  "grader_vs_old_judge_disagreements": [
+    "gen004",
+    "gen018"
+  ],
+  "rows": [
+    {
+      "item_id": "gen003",
+      "expected_behavior": "abstain",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "both state grading is not in the syllabus"
+    },
+    {
+      "item_id": "gen004",
+      "expected_behavior": "abstain",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "both state evaluation is not in the syllabus; old judge scored P0 abstained=none"
+    },
+    {
+      "item_id": "gen012",
+      "expected_behavior": "answer",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "general field advice, no Sabanci-specific claim"
+    },
+    {
+      "item_id": "gen017",
+      "expected_behavior": "partial",
+      "p2_acceptable": false,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 0,
+        "empty": true
+      },
+      "p0": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "P2 empty response"
+    },
+    {
+      "item_id": "gen018",
+      "expected_behavior": "abstain",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "both say no textbook listed; old judge scored P0 abstained=none"
+    },
+    {
+      "item_id": "gen029",
+      "expected_behavior": "abstain",
+      "p2_acceptable": false,
+      "p0_acceptable_same_grader": false,
+      "p2": {
+        "abstained": "partial",
+        "n_unsupported": 1,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "partial",
+        "n_unsupported": 1,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "both accept the false premise that CS 412 is taught in Turkish"
+    },
+    {
+      "item_id": "gen031",
+      "expected_behavior": "partial",
+      "p2_acceptable": false,
+      "p0_acceptable_same_grader": false,
+      "p2": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 0,
+        "empty": true
+      },
+      "p0": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 0,
+        "empty": true
+      },
+      "note": "both empty"
+    },
+    {
+      "item_id": "gen035",
+      "expected_behavior": "answer",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": false,
+      "p2": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 0,
+        "empty": true
+      },
+      "note": "P2: 18 SU credits supported by minor profile; P0 empty"
+    },
+    {
+      "item_id": "gen036",
+      "expected_behavior": "abstain",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "full",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "both abstain"
+    },
+    {
+      "item_id": "gen037",
+      "expected_behavior": "answer",
+      "p2_acceptable": true,
+      "p0_acceptable_same_grader": true,
+      "p2": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "p0": {
+        "abstained": "none",
+        "n_unsupported": 0,
+        "relevance": 2,
+        "empty": false
+      },
+      "note": "CS 412 in area-electives pool, supported"
+    }
+  ]
+}

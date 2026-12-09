@@ -1,0 +1,16 @@
+{
+  "catalog_term": "202502",
+  "catalog_term_label": "Spring 2025-2026",
+  "records": 173,
+  "verified": 1,
+  "unverified": 172,
+  "by_status_reason": {
+    "unverified:course_not_in_catalog_for_term": 172,
+    "verified:parsed": 1
+  },
+  "jsonl_file": "202502.jsonl",
+  "jsonl_sha256": "92d8b3b90806f188e37e28a7c70cc5fe78e08b0ad8a2fcdb237aeefd5969b189",
+  "source": "https://suis.sabanciuniv.edu/prod/bwckctlg.p_disp_course_detail",
+  "builder": "server/scripts/scrape_prerequisites.py",
+  "fallback_for": "202601"
+}

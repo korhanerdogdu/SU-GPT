@@ -131,11 +131,15 @@ void main() {
       expect(find.text('Doğrulandı'), findsOneWidget);
       expect(find.text("CRN'leri kopyala"), findsOneWidget);
       expect(find.textContaining('69/125 SU', findRichText: true), findsOneWidget);
-      expect(find.text('Kaynaklar (2)'), findsOneWidget); // sentence case, no mono eyebrow
-      expect(find.text('Course catalog'), findsNothing);
-      await tapVisible(tester, find.byKey(const Key('sources-toggle')));
+      // Sources sit in the steps disclosure, in plain language, never as file paths.
+      expect(find.text('2 kaynaktan yararlandım'), findsOneWidget);
+      expect(find.text('Sabancı ders kataloğu'), findsNothing);
+      await tapVisible(tester, find.byKey(const Key('steps-toggle')));
       await tester.pumpAndSettle();
-      expect(find.text('Course catalog'), findsOneWidget);
+      expect(find.text('Yararlandığım kaynaklar'), findsOneWidget);
+      expect(find.text('CS mezuniyet koşulları (2022-2023 girişliler)'), findsOneWidget);
+      expect(find.text('Sabancı ders kataloğu'), findsOneWidget);
+      expect(find.textContaining('.jsonl'), findsNothing);
       // The send button is disabled again for an empty composer.
       expect(tester.widget<IconButton>(find.byKey(const Key('send'))).onPressed, isNull);
     });

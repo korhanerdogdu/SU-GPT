@@ -8,9 +8,8 @@ import { LAST_IDENTIFIER_KEY, useAuth } from "@/contexts/AuthContext";
 import { useLocale } from "@/contexts/LocaleContext";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageToggle from "@/components/LanguageToggle";
-import HelpButton from "@/components/HelpButton";
 import Logo, { LogoMark } from "@/components/brand/Logo";
-import Illustration from "@/components/brand/Illustration";
+import CampusPhoto from "@/components/brand/CampusPhoto";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -47,7 +46,7 @@ function readLastIdentifier(): string {
  * or creates the account on a first visit, so there is no separate sign-up page and nothing else
  * is asked here; program, entry term and transcript are collected afterwards in the chat.
  *
- * Left: the promise and the illustrated path. Right: the form. On phones the form comes first.
+ * Left: the promise and a campus photo slot. Right: the form. On phones the form comes first.
  */
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -115,7 +114,6 @@ export default function LoginPage() {
       {/* ── Story panel (second on phones). */}
       <section className="relative order-2 flex min-h-0 flex-1 flex-col overflow-hidden px-6 py-12 sm:px-12 lg:order-1 lg:px-14 lg:py-10 xl:px-20">
         <div aria-hidden="true" className="brand-wash pointer-events-none absolute inset-0" />
-        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(ellipse_70%_60%_at_30%_40%,#000,transparent)]" />
 
         <Link to="/welcome" className="mark-press relative hidden w-fit rounded-xl lg:block" aria-label="adviSU">
           <Logo descriptor markClassName="h-11 w-11" wordClassName="text-[1.75rem]" interactive />
@@ -123,20 +121,16 @@ export default function LoginPage() {
 
         <div className="relative flex w-full flex-1 flex-col justify-center gap-8 lg:gap-10">
           <div className="max-w-xl animate-rise-in">
-            <p className="kicker">{t("login.eyebrow")}</p>
-            <h1 className="mt-3 text-[2.25rem] font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-display-md xl:text-display-lg">
-              {t("login.headlineTop")}
-              <br />
-              <span className="text-primary-emphasis">{t("login.headlineBottom")}</span>
+            <h1 className="text-[2.25rem] font-extrabold leading-[1.04] tracking-[-0.04em] sm:text-display-md xl:text-display-lg">
+              {t("login.headline")}
             </h1>
             <p className="mt-5 max-w-lg text-body-lg text-muted-foreground">{t("login.lede")}</p>
           </div>
-          <Illustration
-            name="hero-path-crop"
-            width={1130}
-            height={900}
+          <CampusPhoto
+            alt={t("landing.photoAlt")}
+            sources={["/campus/campus-1.jpg"]}
             eager
-            className="max-w-[34rem] animate-rise-in p-3 [animation-delay:120ms] sm:p-4 lg:max-h-[46vh] lg:w-auto [&_img]:lg:max-h-[calc(46vh-2rem)] [&_img]:lg:w-auto"
+            className="aspect-[16/10] w-full max-w-[36rem] animate-rise-in [animation-delay:120ms] lg:max-h-[42vh]"
           />
         </div>
       </section>
@@ -154,7 +148,6 @@ export default function LoginPage() {
             <IconArrowLeft className="h-4 w-4" /> {t("login.back")}
           </Link>
           <span className="util-capsule">
-            <HelpButton />
             <LanguageToggle />
             <ThemeToggle />
           </span>
@@ -309,8 +302,6 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Honest attribution: a course project, not a university publication. */}
-          <p className="mt-10 text-center font-ledger text-[0.66rem] text-muted-foreground">{t("login.footer")}</p>
         </div>
       </section>
     </div>

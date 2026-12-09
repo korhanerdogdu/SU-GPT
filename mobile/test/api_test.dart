@@ -342,4 +342,75 @@ void main() {
     expect(upperFor('tr', 'Akademik danışman'), 'AKADEMİK DANIŞMAN');
     expect(upperFor('en', 'Academic advisor'), 'ACADEMIC ADVISOR');
   });
+
+  test('an academic what-if answer keeps its table and ignores the web-only view', () {
+    final answer = Answer.fromJson({
+      'response': 'CS 300 dersini aldığını varsayarsak: toplam SU kredin 28 → 31 olur.',
+      'intent': 'course_requirement_lookup',
+      'model_used': false,
+      'confidence': {'status': 'verified'},
+      'structured_content': {
+        'kind': 'academic_tool',
+        'tool': 'whatif_add_courses',
+        'view': {
+          'type': 'whatif',
+          'headline': 'CS 300 dersini geçersen toplam SU kredin 28 → 31 olur (+3 SU); mezuniyete 94 SU kalır.',
+          'rows': [
+            {'key': 'total', 'label': 'Toplam SU kredisi', 'before': 28, 'after': 31, 'required': 125, 'delta': 3},
+          ],
+          'context': {'label': 'CS · 2023-2024 Güz müfredatı', 'url': null},
+        },
+        'tables': [
+          {
+            'id': 'academic-tool-whatif_add_courses',
+            'title': 'Önce / sonra',
+            'columns': [
+              {'key': 'c0', 'label': 'Koşul'},
+              {'key': 'c1', 'label': 'Şimdi'},
+              {'key': 'c2', 'label': 'Dersi geçersem'},
+              {'key': 'c3', 'label': 'Kalan'},
+            ],
+            'rows': [
+              {'c0': 'Bölüm zorunlu dersleri', 'c1': '6/29 SU', 'c2': '9/29 SU', 'c3': '20 SU'},
+            ],
+          },
+          {'id': 'broken', 'columns': 'not-a-list', 'rows': [1, 2]},
+          {'id': 'no-keys', 'columns': [{'label': 'x'}, 7], 'rows': []},
+          'not-a-table',
+        ],
+      },
+    });
+
+    expect(answer.verified, isTrue);
+    expect(answer.kind, 'academic_tool');
+    expect(answer.tables, hasLength(1));
+    final table = answer.tables.single;
+    expect(table.columns.map((c) => c.label), ['Koşul', 'Şimdi', 'Dersi geçersem', 'Kalan']);
+    expect(table.rows.single['c2'], '9/29 SU');
+  });
+
+  test('a table with a malformed row keeps its valid rows', () {
+    final answer = Answer.fromJson({
+      'response': 'x',
+      'structured_content': {
+        'tables': [
+          {
+            'title': 7,
+            'columns': [
+              {'key': 'a', 'label': 'A'},
+            ],
+            'rows': [
+              {'a': '1'},
+              'oops',
+              null,
+            ],
+          },
+        ],
+      },
+    });
+    expect(answer.tables.single.title, '');
+    expect(answer.tables.single.rows, [
+      {'a': '1'},
+    ]);
+  });
 }

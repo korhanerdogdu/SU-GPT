@@ -14,6 +14,8 @@ Stages, in order:
   3. fusion                 one arm -> its own scores; several arms -> weighted RRF
                             (scores of different retrievers are never added directly)
   4. metadata boost         fusion.apply_metadata_boost on the fused list (soft, bounded)
+  5. syllabus term policy   syllabus_terms.apply_term_policy (optional): one term per course,
+                            the newest one unless the question names a term
 
 With `dense_key=None`, `expansion="none"` and `metadata_boost=True` this reproduces the
 previous `bm25f_meta` path exactly (BM25F scores -> boost); with `dense_key="e5_small"` it
@@ -26,8 +28,16 @@ from typing import Any, Sequence
 
 from .corpus import Corpus
 from .expansion import build_alias_lexicon, variants
-from .fusion import apply_metadata_boost, build_program_lexicon, extract_query_metadata, reciprocal_rank_fusion
+from .fusion import (
+    apply_metadata_boost,
+    build_program_lexicon,
+    collapse_course_duplicates,
+    extract_query_metadata,
+    reciprocal_rank_fusion,
+    structural_lexicon,
+)
 from .sparse import BM25FIndex
+from .syllabus_terms import apply_term_policy
 from .text import tokenize_v2
 
 Ranking = list[tuple[str, float]]
@@ -44,9 +54,19 @@ class FirstStageConfig:
     candidate_depth: int = 200
     metadata_boost: bool = True
     expansion: str = "none"
-    # "source_aware" (default) or "legacy": the record-type policy of the metadata boost.
-    # "legacy" exists only to re-score the previously deployed incumbent.
+    # "source_aware" (default), "source_aware_v3", "structural_v4" or "legacy": the record-type
+    # policy of the metadata boost. "legacy" exists only to re-score the previously deployed
+    # incumbent.
     record_policy: str = "source_aware"
+    # Keep only one academic term of syllabus evidence per course (newest, or the term the
+    # question names). Off by default so every earlier measured configuration is reproduced.
+    syllabus_term_policy: bool = False
+    # Bonus (in RRF-score units of the ranking's span) for a chunk whose course_id equals a course
+    # code named in the question. 1.0 = the measured v2 default; other values are v3 candidates.
+    course_boost: float = 1.0
+    # >0: for a question naming a course code, keep at most this many requirement-pool rows of that
+    # course in place; further copies (other programmes / catalog years) move behind the rest.
+    course_dedup: int = 0
 
     def with_(self, **kw: Any) -> "FirstStageConfig":
         return replace(self, **kw)
@@ -83,8 +103,14 @@ def combine(cfg: FirstStageConfig, arms: Arms, corpus: Corpus, lexicon: dict[str
         ranking = reciprocal_rank_fusion([r for r, _ in lists_nonempty], k=cfg.rrf_k,
                                          weights=[w for _, w in lists_nonempty], top=depth)
     if cfg.metadata_boost and ranking:
-        meta = extract_query_metadata(arms.meta_query, lexicon, record_policy=cfg.record_policy)
-        ranking = apply_metadata_boost(ranking, corpus, meta, top=depth)
+        structural = structural_lexicon(corpus) if cfg.record_policy == "structural_v4" else None
+        meta = extract_query_metadata(arms.meta_query, lexicon, record_policy=cfg.record_policy,
+                                      structural=structural)
+        ranking = apply_metadata_boost(ranking, corpus, meta, top=depth, course_boost=cfg.course_boost)
+        if cfg.course_dedup:
+            ranking = collapse_course_duplicates(ranking, corpus, meta.course_codes, cfg.course_dedup)
+    if cfg.syllabus_term_policy and ranking:
+        ranking = apply_term_policy(ranking, corpus, arms.meta_query)
     return ranking
 
 
@@ -135,6 +161,8 @@ class FirstStage:
             name += f"_qx{self.cfg.expansion}"
         if self.cfg.metadata_boost:
             name += "_meta"
+        if self.cfg.syllabus_term_policy:
+            name += "_termpolicy"
         return name
 
 

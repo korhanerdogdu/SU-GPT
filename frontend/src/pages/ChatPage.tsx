@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { renderableView } from "@/components/chat/AcademicTables";
 import { toast } from "sonner";
 import Sidebar from "@/components/chat/Sidebar";
 import AppShell from "@/components/layout/AppShell";
 import UsageMeter from "@/components/chat/UsageMeter";
+import ModelPicker from "@/components/chat/ModelPicker";
 import { IconAlert, IconArrowRight, IconPanel } from "@/components/icons";
 import { Link, useNavigate } from "react-router-dom";
 import ChatMessages, { type Message } from "@/components/chat/ChatMessages";
@@ -112,13 +114,16 @@ export default function ChatPage() {
     void refreshUsage();
   }, [refreshUsage]);
 
+  /** A question that waited for the course history; asked again once a pasted list is saved. */
+  const awaitingHistory = useRef<string | null>(null);
+
   async function handleSend(text: string) {
     setOnboarding(false);
     const pendingId = makeId();
     setMessages((m) => [
       ...m,
       { id: makeId(), role: "user", content: text },
-      { id: pendingId, role: "assistant", content: "", pending: true, steps: [] },
+      { id: pendingId, role: "assistant", content: "", pending: true, steps: [], askedQuestion: text },
     ]);
     setBusy(true);
     const controller = new AbortController();
@@ -148,6 +153,16 @@ export default function ChatPage() {
               ),
             );
           },
+          // A what-if or comparison is drawn from its numbers as soon as they arrive, so the
+          // text replay never swaps into a table at the end (no jump while reading).
+          onMetadata: (metadata) => {
+            if (!renderableView(metadata.structured_content)) return;
+            setMessages((current) =>
+              current.map((message) =>
+                message.id === pendingId ? { ...message, structuredContent: metadata.structured_content } : message,
+              ),
+            );
+          },
           signal: controller.signal,
         },
       );
@@ -158,15 +173,27 @@ export default function ChatPage() {
                 ...msg,
                 content: res.response,
                 sources: res.sources,
+                sourceLinks: res.source_links,
                 summary: res.summary,
                 structuredContent: res.structured_content,
                 exportLinks: res.export_links,
                 intent: res.intent,
+                needsProfile: Boolean(res.profile_required),
+                needsCourseHistory: Boolean(res.course_history_required),
+                modelLabel: res.model_choice && res.model_used !== false ? shortModelLabel(res.model_choice.label) : undefined,
+                retryable: Boolean(res.error && res.retryable),
                 pending: false,
               }
             : msg
         )
       );
+      if (res.course_history_required) {
+        awaitingHistory.current = text;
+      } else if (res.intent === "course_history_update" && awaitingHistory.current) {
+        const waiting = awaitingHistory.current;
+        awaitingHistory.current = null;
+        window.setTimeout(() => void handleSend(waiting), 900);
+      }
       const responseSchedule = normaliseScheduleDocument(res.schedule);
       const generatedSchedule =
         (responseSchedule?.items.length ? responseSchedule : null) ??
@@ -359,7 +386,12 @@ export default function ChatPage() {
           </button>
         </>
       }
-      actions={<UsageMeter usage={usage} />}
+      actions={
+        <>
+          <ModelPicker />
+          <UsageMeter usage={usage} />
+        </>
+      }
       banner={
         !profileReady && !(onboarding && messages.length === 0) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-accent/30 bg-accent-subtle px-4 py-2 md:px-6">
@@ -422,8 +454,10 @@ export default function ChatPage() {
               <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <ChatMessages
                   messages={messages}
-                  showSources={user?.role === "admin"}
                   onExportAudit={user?.username ? handleExportAudit : undefined}
+                  username={user?.username}
+                  onAskAgain={(question) => void handleSend(question)}
+                  onProfileSaved={() => setProfileReady(true)}
                 />
               </div>
               <ChatInput
@@ -440,4 +474,9 @@ export default function ChatPage() {
       </div>
     </AppShell>
   );
+}
+
+/** "Llama 3.1 8B Instruct (MLX 3-bit)" -> "Llama 3.1 8B"; "openai/gpt-oss-20b (Groq)" -> "gpt-oss-20b". */
+function shortModelLabel(label: string): string {
+  return label.replace(/\s*\(.*\)\s*$/, "").replace(/^.*\//, "").replace(/\s+Instruct$/i, "");
 }

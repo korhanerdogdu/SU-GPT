@@ -164,9 +164,11 @@ Turkish-aware upper-casing.
   The intro, thinking, scroll and press states are implemented.
 - **Tablet layouts:** only sign-in has a two-column layout. Other tabs cap at the prose width; a
   navigation rail at ≥ 1024 px (token `rail` 88) is future work.
-- **Native launch screens and app icon:** the iOS LaunchScreen storyboard, the Android
-  `launch_background` and the launcher icons were not regenerated from `advisu-mark.svg`. The
-  web manifest colours were updated to night/primary.
+- **Native launch screens and app icon:** regenerated on 2026-12-06 from the brand tile
+  (`frontend/public/brand/advisu-icon-1024.png`) by `mobile/tool/gen_icons.py`: opaque full-bleed
+  iOS AppIcon set, Android legacy and adaptive icons (night background, mark inside the 66 dp
+  safe circle), and night launch screens with the centred tile on both platforms. The resource
+  files are validated as XML; they have not been seen on a device or through a native build.
 - **Screen readers:** semantics are unit-tested, but nobody has done a manual VoiceOver/TalkBack
   pass. That needs a human on a device.
 - **iOS signing / device runs:** builds here are unsigned. Running on a physical iPhone needs a

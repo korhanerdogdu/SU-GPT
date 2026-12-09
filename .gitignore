@@ -69,6 +69,8 @@ outputs/retrieval_lab/*/rankings/
 outputs/retrieval_v2/*/rankings/
 outputs/retrieval_v2/*/pools.jsonl
 outputs/retrieval_v2/*/ce_scores_*.jsonl
+outputs/retrieval_v3/*/rankings/
+outputs/retrieval_v3/*/ce_scores_*.jsonl
 outputs/retrieval_v2/*/_dense_cache/
 # Intent/rewrite benchmarks: the LLM response cache holds raw model text (CLAUDE.md §1.7).
 outputs/intent_v2/cache/

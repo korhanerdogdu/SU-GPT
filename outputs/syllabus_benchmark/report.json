@@ -5,50 +5,63 @@
     "202601",
     "202502"
   ],
-  "overall_score": 98.0,
-  "passed": true,
-  "hard_gate_blockers": [],
+  "overall_score": 98.56,
+  "passed": false,
+  "hard_gate_blockers": [
+    "202601: publication evidence failed independent state/identity checks: ['11106', '12662'] (total 2)",
+    "202601: indeterminate CRNs remain: ['11106', '12662'] (total 2)",
+    "202601: failed captures remain: ['11106', '12662'] (total 2)",
+    "202502: missing or SHA-mismatched raw HTML evidence: ['20022', '20023', '20049', '20050', '20061', '20062', '20063', '20065', '20067', '20070'] (total 430)",
+    "202502: publication evidence failed independent state/identity checks: ['20065', '20128', '21586', '22148', '22150', '22721', '23185', '23186', '23266', '23267'] (total 20)"
+  ],
   "term_results": [
     {
       "term": "202601",
-      "score": 98.0,
-      "passed": true,
-      "blockers": [],
+      "score": 99.98,
+      "passed": false,
+      "blockers": [
+        "publication evidence failed independent state/identity checks: ['11106', '12662'] (total 2)",
+        "indeterminate CRNs remain: ['11106', '12662'] (total 2)",
+        "failed captures remain: ['11106', '12662'] (total 2)"
+      ],
       "counts": {
         "schedule_crns": 1276,
         "ledger_records": 1276,
-        "published": 0,
-        "not_published_confirmed": 1276,
-        "indeterminate": 0,
-        "complete": 0,
+        "published": 481,
+        "not_published_confirmed": 793,
+        "indeterminate": 2,
+        "complete": 481,
         "partial": 0,
-        "failed": 0,
+        "failed": 2,
         "attachment_links": 0,
         "attachment_downloads_ok": 0,
         "attachment_integrity_ok": 0,
         "attachment_parses_ok": 0,
-        "rag_chunks": 0
+        "rag_chunks": 566
       },
       "category_scores": {
         "inventory_25": 25.0,
-        "publication_20": 20.0,
+        "publication_20": 19.98,
         "metadata_15": 15.0,
         "attachments_15": 15.0,
         "parse_and_rag_20": 20.0,
-        "reproducibility_5": 3.0
+        "reproducibility_5": 5.0
       },
       "retrieval": {
-        "query_count": 0,
-        "recall_at_5": 0.0,
-        "mrr_at_10": 0.0,
-        "ndcg_at_10": 0.0
+        "query_count": 300,
+        "recall_at_5": 1.0,
+        "mrr_at_10": 1.0,
+        "ndcg_at_10": 1.0
       }
     },
     {
       "term": "202502",
-      "score": 100.0,
-      "passed": true,
-      "blockers": [],
+      "score": 98.56,
+      "passed": false,
+      "blockers": [
+        "missing or SHA-mismatched raw HTML evidence: ['20022', '20023', '20049', '20050', '20061', '20062', '20063', '20065', '20067', '20070'] (total 430)",
+        "publication evidence failed independent state/identity checks: ['20065', '20128', '21586', '22148', '22150', '22721', '23185', '23186', '23266', '23267'] (total 20)"
+      ],
       "counts": {
         "schedule_crns": 1630,
         "ledger_records": 1630,
@@ -66,7 +79,7 @@
       },
       "category_scores": {
         "inventory_25": 25.0,
-        "publication_20": 20.0,
+        "publication_20": 18.56,
         "metadata_15": 15.0,
         "attachments_15": 15.0,
         "parse_and_rag_20": 20.0,

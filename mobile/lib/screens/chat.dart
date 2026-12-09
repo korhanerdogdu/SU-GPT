@@ -10,7 +10,9 @@ import '../design/motion.dart';
 import '../design/theme.dart';
 import '../design/tokens.dart';
 import '../state.dart';
+import '../sources.dart';
 import '../widgets/answer_view.dart';
+import '../widgets/inline_actions.dart';
 import '../widgets/logo.dart';
 import '../widgets/onboarding.dart';
 import '../widgets/ui.dart';
@@ -19,11 +21,20 @@ import '../widgets/usage_meter.dart';
 const spotChatAsset = 'assets/brand/spot-chat.webp';
 
 class _Turn {
-  _Turn({required this.fromUser, required this.text, this.pending = false});
+  _Turn({required this.fromUser, required this.text, this.pending = false, this.question});
   final bool fromUser;
   String text;
   Answer? answer;
   bool pending;
+
+  /// The student's question this reply answers; asked again once a missing piece is added.
+  final String? question;
+
+  /// Confirmation of the in-chat action (profile saved / transcript read), once done.
+  String? inlineDone;
+
+  /// The answer is waiting for the program/term or the course history: not a failure.
+  bool get needsInput => answer != null && (answer!.profileRequired || answer!.courseHistoryRequired);
 
   /// The server's real pipeline progress for a live reply, in the order the work started.
   /// Replies loaded from history have none.
@@ -100,6 +111,10 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
   /// place of the empty state. Sending any question (typed or a starter) ends it.
   bool _onboarding = false;
 
+  /// A question that waited for the course history; asked again once the student pastes their
+  /// courses into the chat (the server answers that with `course_history_update`).
+  String? _awaitingHistory;
+
   /// 0…1 "lift" of the app-bar mark: rises with scroll speed, springs back when scrolling stops.
   late final AnimationController _lift = AnimationController(vsync: this);
 
@@ -175,7 +190,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     final question = raw.trim();
     final session = app.session;
     if (question.isEmpty || _busy || session == null) return;
-    final reply = _Turn(fromUser: false, text: '', pending: true);
+    final reply = _Turn(fromUser: false, text: '', pending: true, question: question);
     setState(() {
       _turns
         ..add(_Turn(fromUser: true, text: question))
@@ -209,6 +224,13 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
       reply
         ..text = answer.text
         ..answer = answer;
+      if (answer.courseHistoryRequired) {
+        _awaitingHistory = question;
+      } else if (answer.intent == 'course_history_update' && _awaitingHistory != null) {
+        final waiting = _awaitingHistory!;
+        _awaitingHistory = null;
+        _askAgainSoon(waiting, const Duration(milliseconds: 900));
+      }
     } on AskCancelled {
       // Keep what already arrived; the running step closes neutrally and the reply reads
       // "Durduruldu". The server settles the allowance once it has stopped the work.
@@ -240,6 +262,15 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
     }
   }
 
+  /// Once the missing piece is saved, the original question is asked again after a short beat,
+  /// so the student sees the confirmation before the new answer starts (as on the web).
+  void _askAgainSoon(String? question, [Duration delay = const Duration(milliseconds: 700)]) {
+    if (question == null) return;
+    Future.delayed(delay, () {
+      if (mounted) _send(question);
+    });
+  }
+
   void _stopAnswer() {
     final stop = _stop;
     if (stop != null && !stop.isCompleted) stop.complete();
@@ -263,6 +294,7 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
 
   void _newChat() => setState(() {
     _turns.clear();
+    _awaitingHistory = null;
     _sessionId = newSessionId();
   });
 
@@ -421,7 +453,16 @@ class _ChatScreenState extends State<ChatScreen> with SingleTickerProviderStateM
         return Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: AdvisuLayout.containerProse),
-            child: turn.fromUser ? _UserBubble(text: turn.text) : _AssistantCard(turn: turn),
+            child: turn.fromUser
+                ? _UserBubble(text: turn.text)
+                : _AssistantCard(
+                    turn: turn,
+                    onInlineDone: (message) {
+                      setState(() => turn.inlineDone = message);
+                      if (turn.answer?.courseHistoryRequired ?? false) _awaitingHistory = null;
+                      _askAgainSoon(turn.question);
+                    },
+                  ),
           ),
         );
       },
@@ -601,8 +642,11 @@ class _UserBubble extends StatelessWidget {
 }
 
 class _AssistantCard extends StatelessWidget {
-  const _AssistantCard({required this.turn});
+  const _AssistantCard({required this.turn, required this.onInlineDone});
   final _Turn turn;
+
+  /// An in-chat action finished (profile saved, transcript read) with this confirmation.
+  final ValueChanged<String> onInlineDone;
 
   @override
   Widget build(BuildContext context) {
@@ -614,8 +658,11 @@ class _AssistantCard extends StatelessWidget {
     // tells the outcome: "prepared in N steps" only for an answer; otherwise "couldn't prepare
     // an answer" or "stopped", with a neutral mark.
     final completedSteps = turn.steps.where((step) => step.done).length;
-    final showSummary =
-        !waiting && completedSteps > 0 && (streaming || turn.answer != null || turn.unanswered);
+    // Sources sit inside the same disclosure, in plain language, once the answer is complete.
+    final sources = turn.pending ? const <String>[] : describeSources(turn.answer?.sources ?? const [], app.locale);
+    final showSummary = !waiting &&
+        ((completedSteps > 0 && (streaming || turn.answer != null || turn.unanswered)) || sources.isNotEmpty);
+    final answer = turn.answer;
     return Padding(
       padding: const EdgeInsets.only(bottom: AdvisuSpace.s5),
       child: SurfaceCard(
@@ -648,7 +695,7 @@ class _AssistantCard extends StatelessWidget {
             else if (waiting)
               _StepList(steps: turn.steps, live: true)
             else ...[
-              if (showSummary) _StepsDisclosure(turn: turn, count: completedSteps),
+              if (showSummary) _StepsDisclosure(turn: turn, count: completedSteps, sources: sources),
               if (turn.stopped && turn.steps.isEmpty && turn.text.isEmpty)
                 Semantics(
                   liveRegion: true,
@@ -666,6 +713,10 @@ class _AssistantCard extends StatelessWidget {
                   hint: streaming ? app.t('writing') : null,
                   child: AnswerView(text: turn.text, answer: turn.answer, streaming: streaming),
                 ),
+              if (!turn.pending && answer != null && answer.profileRequired)
+                ProfileSetupCard(done: turn.inlineDone, onDone: onInlineDone)
+              else if (!turn.pending && answer != null && answer.courseHistoryRequired)
+                CourseHistoryCard(done: turn.inlineDone, onDone: onInlineDone),
             ],
           ],
         ),
@@ -808,11 +859,13 @@ class _PulseDotState extends State<_PulseDot> with SingleTickerProviderStateMixi
 }
 
 /// "Prepared in N steps": one tappable line above the answer that expands to the finished
-/// steps. Lives only on replies of this session (history carries no steps).
+/// steps and the sources used, in plain language (web `StepsDisclosure`). Lives only on replies
+/// of this session (history carries no steps).
 class _StepsDisclosure extends StatefulWidget {
-  const _StepsDisclosure({required this.turn, required this.count});
+  const _StepsDisclosure({required this.turn, required this.count, this.sources = const []});
   final _Turn turn;
   final int count;
+  final List<String> sources;
 
   @override
   State<_StepsDisclosure> createState() => _StepsDisclosureState();
@@ -828,8 +881,12 @@ class _StepsDisclosureState extends State<_StepsDisclosure> {
     final turn = widget.turn;
     final label = turn.stopped
         ? app.t('stopped')
+        : turn.needsInput
+        ? app.t('stepsNeedInput')
         : turn.unanswered
         ? app.t('stepsUnanswered')
+        : widget.count == 0
+        ? app.t('sourcesSummary', {'count': widget.sources.length})
         : widget.count == 1
         ? app.t('stepsSummaryOne')
         : app.t('stepsSummary', {'count': widget.count});
@@ -873,9 +930,57 @@ class _StepsDisclosureState extends State<_StepsDisclosure> {
             curve: AdvisuMotion.standard,
             alignment: Alignment.topLeft,
             child: open
-                ? _StepList(steps: [for (final step in widget.turn.steps) if (step.done) step])
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _StepList(steps: [for (final step in widget.turn.steps) if (step.done) step]),
+                      if (widget.sources.isNotEmpty) _SourceNames(sources: widget.sources),
+                    ],
+                  )
                 : const SizedBox(width: double.infinity),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Sources I used" and one plain-language line per source (lib/sources.dart).
+class _SourceNames extends StatelessWidget {
+  const _SourceNames({required this.sources});
+  final List<String> sources;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final c = context.colors;
+    final style = AdvisuType.bodySm.copyWith(color: c.foregroundMuted);
+    return Padding(
+      key: const Key('answer-sources'),
+      padding: const EdgeInsets.only(top: AdvisuSpace.s3, bottom: AdvisuSpace.s1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(app.t('sourcesTitle'), style: AdvisuType.caption.copyWith(color: c.foregroundMuted, fontWeight: FontWeight.w500)),
+          const SizedBox(height: AdvisuSpace.s1 + 2),
+          for (final source in sources)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AdvisuSpace.s1),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: AdvisuSpace.s2),
+                    child: Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(color: c.foregroundMuted.withValues(alpha: 0.6), shape: BoxShape.circle),
+                    ),
+                  ),
+                  Expanded(child: Text(source, style: style)),
+                ],
+              ),
+            ),
         ],
       ),
     );

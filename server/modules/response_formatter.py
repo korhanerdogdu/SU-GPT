@@ -184,7 +184,7 @@ def graduation_plan_answer(audit: dict[str, Any], *, next_term: bool, language: 
 def _category_label(value: str, language: str) -> str:
     labels = {
         "university_courses": ("Üniversite dersleri", "University courses"),
-        "required_courses": ("Zorunlu dersler", "Required courses"),
+        "required_courses": ("Bölüm zorunlu dersleri", "Required courses"),
         "core_electives": ("Çekirdek seçmeliler", "Core electives"),
         "area_electives": ("Alan seçmelileri", "Area electives"),
         "free_electives": ("Serbest seçmeliler", "Free electives"),
@@ -254,6 +254,48 @@ def audit_structured_content(audit: dict[str, Any] | None, *, language: str = "t
             }
         )
 
+    faculty = audit.get("faculty_courses") or {}
+    if faculty.get("constraints"):
+        tr = language == "tr"
+        names = {
+            "min_courses": ("Fakülte dersi (toplam)", "Faculty courses (total)"),
+            "min_math_courses": ("MATH kodlu", "MATH-coded"),
+            "min_fens_courses": ("FENS", "FENS"),
+            "min_fass_courses": ("FASS", "FASS"),
+            "min_sbs_courses": ("SBS", "SBS"),
+            "min_distinct_areas": ("Farklı alan", "Distinct areas"),
+        }
+        rows = []
+        for item in faculty["constraints"]:
+            label = names.get(str(item.get("constraint")), (str(item.get("constraint")),) * 2)[0 if tr else 1]
+            done = item.get("completed")
+            rows.append({
+                "constraint": label,
+                "completed": "—" if done is None else done,
+                "required": item.get("required"),
+                "status": (
+                    ("Tamam" if tr else "Met") if item.get("met")
+                    else ("Bilinmiyor" if tr else "Unknown") if item.get("met") is None
+                    else ("Eksik" if tr else "Missing")
+                ),
+                "courses": ", ".join(item.get("courses") or []),
+            })
+        tables.append(
+            {
+                "id": "degree-audit-faculty",
+                "title": "Fakülte Dersleri (ders sayısı)" if tr else "Faculty Courses (course count)",
+                "columns": [
+                    {"key": "constraint", "label": "Koşul" if tr else "Rule"},
+                    {"key": "completed", "label": "Tamamlanan" if tr else "Completed"},
+                    {"key": "required", "label": "Gerekli" if tr else "Required"},
+                    {"key": "status", "label": "Durum" if tr else "Status"},
+                    {"key": "courses", "label": "Sayılan dersler" if tr else "Counted courses"},
+                ],
+                "rows": rows,
+                "exportable": True,
+            }
+        )
+
     return {
         "kind": "degree_audit",
         "status": audit.get("status"),
@@ -264,6 +306,11 @@ def audit_structured_content(audit: dict[str, Any] | None, *, language: str = "t
         },
         "tables": tables,
         "missing_required_courses": audit.get("missing_required_courses") or [],
+        # Alternative-course rules ("MATH 201 or MATH 212"): one requirement, any option satisfies it.
+        "missing_required_groups": [
+            {"label": group.get("label"), "options": group.get("options") or [], "still_needed": group.get("still_needed") or []}
+            for group in audit.get("missing_required_groups") or []
+        ],
         "warnings": audit.get("warnings") or [],
     }
 

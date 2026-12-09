@@ -448,12 +448,63 @@
   }
 }
 
-/* Illustrations are drawn on white; in dark mode the frame dims a step so it does not glare. */
-:root[data-theme="dark"] .illustration-frame {
-  background-color: hsl(var(--blue-100));
+/* ── Global switches (lib/transition.ts). View Transitions: the old page fades out while the new
+   one fades in; a language change also rises 4 px so the new words read as "new". Fallback (no
+   View Transitions API): colours ease for a theme change, the page fades back in for a language
+   change. Both are skipped entirely under prefers-reduced-motion (the switch is instant). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-moderate);
+  animation-timing-function: var(--ease-standard);
 }
-:root[data-theme="dark"] .illustration-frame img {
-  /* Dimmed so the white "print" does not glare against the night surfaces. */
-  filter: brightness(0.86) saturate(0.95);
-  mix-blend-mode: multiply;
+:root[data-transition="locale"]::view-transition-old(root) {
+  animation: vt-fade-out var(--dur-fast) var(--ease-accelerate) both;
+}
+:root[data-transition="locale"]::view-transition-new(root) {
+  animation: vt-rise-in var(--dur-moderate) var(--ease-decelerate) both;
+}
+:root[data-transition="theme"] *,
+:root[data-transition="theme"] *::before,
+:root[data-transition="theme"] *::after {
+  transition:
+    background-color var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard),
+    color var(--dur-base) var(--ease-standard),
+    fill var(--dur-base) var(--ease-standard) !important;
+}
+:root[data-transition="locale"] #root {
+  animation: locale-in var(--dur-moderate) var(--ease-decelerate);
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes locale-in {
+  from {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Campus photo slot (components/brand/CampusPhoto.tsx): photos fade in once loaded; until a photo
+   exists the brand panel underneath is what shows. */
+.campus-photo {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-decelerate);
+}
+.campus-photo[data-shown="true"] {
+  opacity: 1;
 }
