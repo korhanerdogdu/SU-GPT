@@ -34,6 +34,7 @@ from .fusion import (
     collapse_course_duplicates,
     extract_query_metadata,
     reciprocal_rank_fusion,
+    structural_lexicon,
 )
 from .sparse import BM25FIndex
 from .syllabus_terms import apply_term_policy
@@ -53,8 +54,9 @@ class FirstStageConfig:
     candidate_depth: int = 200
     metadata_boost: bool = True
     expansion: str = "none"
-    # "source_aware" (default) or "legacy": the record-type policy of the metadata boost.
-    # "legacy" exists only to re-score the previously deployed incumbent.
+    # "source_aware" (default), "source_aware_v3", "structural_v4" or "legacy": the record-type
+    # policy of the metadata boost. "legacy" exists only to re-score the previously deployed
+    # incumbent.
     record_policy: str = "source_aware"
     # Keep only one academic term of syllabus evidence per course (newest, or the term the
     # question names). Off by default so every earlier measured configuration is reproduced.
@@ -101,7 +103,9 @@ def combine(cfg: FirstStageConfig, arms: Arms, corpus: Corpus, lexicon: dict[str
         ranking = reciprocal_rank_fusion([r for r, _ in lists_nonempty], k=cfg.rrf_k,
                                          weights=[w for _, w in lists_nonempty], top=depth)
     if cfg.metadata_boost and ranking:
-        meta = extract_query_metadata(arms.meta_query, lexicon, record_policy=cfg.record_policy)
+        structural = structural_lexicon(corpus) if cfg.record_policy == "structural_v4" else None
+        meta = extract_query_metadata(arms.meta_query, lexicon, record_policy=cfg.record_policy,
+                                      structural=structural)
         ranking = apply_metadata_boost(ranking, corpus, meta, top=depth, course_boost=cfg.course_boost)
         if cfg.course_dedup:
             ranking = collapse_course_duplicates(ranking, corpus, meta.course_codes, cfg.course_dedup)

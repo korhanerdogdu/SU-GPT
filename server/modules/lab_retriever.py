@@ -59,17 +59,25 @@ SYLLABUS_TERM_POLICY = os.getenv("ADVISU_SYLLABUS_TERM_POLICY", "true").strip().
 # rows per course named in the question in place (other programmes' copies move behind). Dev
 # (n=1,335): Hit@5 0.971 vs 0.895 for the v2 stack, no slice below it. Set
 # ADVISU_LAB_RECORD_POLICY=source_aware and ADVISU_LAB_COURSE_DEDUP=0 to serve the v2 behaviour.
-RECORD_POLICY = os.getenv("ADVISU_LAB_RECORD_POLICY", "source_aware_v3").strip().lower()
-COURSE_DEDUP = int(os.getenv("ADVISU_LAB_COURSE_DEDUP", "2"))
+# Retrieval v4 (docs/retrieval_v4_preregistration.md): "structural_v4" routes the record type on
+# what the question names (course, requirement category, programme, minor, plan; corpus-derived
+# lexicons) instead of cue words. The preregistered rule selected it without course dedup and
+# without a second stage: dev (n=1,276) Hit@5 0.976 / Recall@10 0.973 vs 0.869 / 0.877 for the
+# v3 stack, no source slice below it. ADVISU_LAB_RECORD_POLICY=source_aware_v3,
+# ADVISU_LAB_COURSE_DEDUP=2 and ADVISU_RERANK=gated_fuse_mmarco_l12 serve the v3 stack.
+RECORD_POLICY = os.getenv("ADVISU_LAB_RECORD_POLICY", "structural_v4").strip().lower()
+COURSE_DEDUP = int(os.getenv("ADVISU_LAB_COURSE_DEDUP", "0"))
 
-# Second stage. Default = the v2 Rule B winner `gated_fuse_mmarco_l12` at depth 10: the
+# Second stage. Default since retrieval v4: off (the cross-encoder no longer improved Hit@5 on
+# v4 dev once the record type is routed structurally, and it costs ~0.5 GB and ~140 ms).
+# Measured alternative: the v2 Rule B winner `gated_fuse_mmarco_l12` at depth 10: the
 # multilingual mmarco-mMiniLMv2-L12 cross-encoder, RRF-fused with the first-stage order, run only
 # when the question explicitly asks for syllabus or suggested-plan text (fusion.source_cue).
 # Test: Hit@1 0.800 vs 0.788 (+0.012, 95% CI [+0.003, +0.021]), Hit@5 and MRR not lower, no slice
 # loss, rerank p95 140 ms / end-to-end p95 168 ms (docs/retrieval_benchmark_202612.md).
 # ADVISU_RERANK=off disables it; an unknown name or a model that cannot load logs an ERROR and
 # serves the first-stage order. Depth = how many candidates are reordered; the tail is kept.
-RERANK_MODE = os.getenv("ADVISU_RERANK", "gated_fuse_mmarco_l12").strip().lower()
+RERANK_MODE = os.getenv("ADVISU_RERANK", "off").strip().lower()
 RERANK_DEPTH = int(os.getenv("ADVISU_RERANK_DEPTH", "10"))
 _CE_KEYS = ("bge_v2m3", "mmarco_l12", "mmarco_l12_int8")
 # "<ce>" = cross-encoder order; "fuse_<ce>" = RRF of it with the first-stage order;
@@ -273,8 +281,15 @@ def _build_reranker(corpus, lexicon, mode: str = RERANK_MODE):
         inner = builders[key]()
         if fused:
             inner = FusionReranker(inner_mode, [inner, IdentityReranker()])
-        extended = _record_policy() == "source_aware_v3"  # the gate uses the boost's cue vocabulary
-        return SourceGatedReranker(mode, inner, extended_cues=extended) if gated else inner
+        policy = _record_policy()
+        extended = policy in ("source_aware_v3", "structural_v4")  # the gate uses the boost's vocabulary
+        route = None
+        if policy == "structural_v4":
+            from retrieval_lab.fusion import structural_lexicon, structural_route
+
+            structural = structural_lexicon(corpus)
+            route = lambda q: structural_route(q, lexicon, structural)  # noqa: E731
+        return SourceGatedReranker(mode, inner, extended_cues=extended, route=route) if gated else inner
     raise ValueError(f"unknown reranker {mode!r}")
 
 

@@ -26,7 +26,7 @@ from modules.file_lifecycle import (
     cascade_delete_source,
     ingest_exam_upload,
 )
-from modules import intent_detector
+from modules import context_focus, intent_detector
 from modules import pipeline_progress
 from modules.intent_detector import IntentDecision, get_intent, get_intent_decision
 from modules.llm import answer_without_context_with_telemetry, detect_language, get_llm_chain
@@ -954,6 +954,9 @@ def _detect_intent(question: str) -> IntentDecision:
 #: removes lookups that answered a question nobody asked. Kept as a named switch so the benchmark
 #: can replay both arms.
 OFFICIAL_LOOKUP_DEFERS_TO_CONFIDENT_CLASSIFIER = True
+
+#: Generation v2 (docs/generation_v2_preregistration.md): context focus before the generator.
+CONTEXT_FOCUS_ENABLED = os.getenv("ADVISU_CONTEXT_FOCUS", "1") != "0"
 _OFFICIAL_LOOKUP_COMPATIBLE_INTENTS = frozenset({intents.COURSE_DETAIL, intents.OTHER})
 
 
@@ -4660,6 +4663,15 @@ async def ask_question(
                 "confidence": _confidence_public("cannot_verify"),
             })
         context_docs = _format_for_context(outcome.documents)
+        if CONTEXT_FOCUS_ENABLED:
+            # Generation v2 (adopted on dev): drop other courses' rows and repeated syllabus
+            # bodies; a named course with nothing left about it abstains instead of generating.
+            kept, focus_abstain = context_focus.focus(
+                question,
+                [doc.page_content for doc in context_docs],
+                [doc.metadata or {} for doc in context_docs],
+            )
+            context_docs = [] if focus_abstain else [context_docs[i] for i in kept]
         safe_evidence_docs = list(context_docs)
         if not safe_evidence_docs:
             return _stamp({

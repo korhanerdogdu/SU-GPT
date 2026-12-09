@@ -1,0 +1,189 @@
+{
+ "benchmark": "retrieval_v4",
+ "runner_benchmark": "retrieval_v4",
+ "external_check": false,
+ "split": "dev",
+ "n": 1276,
+ "systems": [
+  "fs_v2+off",
+  "fs_v2+gated_fuse@10",
+  "fs_v2+fuse@10",
+  "fs_v3+off",
+  "fs_v3+gated_fuse@10",
+  "fs_v3+fuse@10",
+  "fs_v4+off",
+  "fs_v4+gated_fuse@10",
+  "fs_v4+fuse@10",
+  "fs_v4_nodedup+off",
+  "fs_v4_nodedup+gated_fuse@10",
+  "fs_v4_nodedup+fuse@10",
+  "fs_v4_cb2+off",
+  "fs_v4_cb2+gated_fuse@10",
+  "fs_v4_cb2+fuse@10"
+ ],
+ "p0": "fs_v3+gated_fuse@10",
+ "dataset_sha256": "f718b4cf7f46e7ec4098c4b22a7b99e3a4acab84913e4138e7888e8748c2accf",
+ "benchmark_meta": {
+  "benchmark": "retrieval_v4",
+  "seed": 20261209,
+  "builder": "server/evaluation/build_retrieval_benchmark_v4.py",
+  "builder_sha256": "e162c10382f034bae8d9680061a2bab08f77039326a766a8571cc5089d00b6c6",
+  "corpus_fingerprint": "9c32907f3a8ad633",
+  "corpus_chunks": 38643,
+  "syllabus_terms": [
+   "202502",
+   "202601"
+  ],
+  "counts": {
+   "dev": 1276,
+   "test": 2013
+  },
+  "sha256": {
+   "dev": "f718b4cf7f46e7ec4098c4b22a7b99e3a4acab84913e4138e7888e8748c2accf",
+   "test": "a252853c610d014ce10d7c34a909d830c06ecbf3f2302a53508e42b55f8579a4"
+  },
+  "split_policy": "gold-chunk connected components, stratified by family, 40% dev / 60% test; held-out templates only in test",
+  "ground_truth": "deterministic predicates over authoritative corpus rows (v3 fact builder); syllabus gold term-aware; no model output"
+ },
+ "corpus_fingerprint": "9c32907f3a8ad633",
+ "corpus_chunks": 38643,
+ "first_stages": {
+  "fs_v2": {
+   "name": "fs_v2",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "source_aware",
+   "syllabus_term_policy": false,
+   "course_boost": 1.0,
+   "course_dedup": 0
+  },
+  "fs_v3": {
+   "name": "fs_v3",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "source_aware_v3",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 2
+  },
+  "fs_v4": {
+   "name": "fs_v4",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "structural_v4",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 2
+  },
+  "fs_v4_cb2": {
+   "name": "fs_v4_cb2",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "structural_v4",
+   "syllabus_term_policy": true,
+   "course_boost": 2.0,
+   "course_dedup": 2
+  },
+  "fs_v4_nodedup": {
+   "name": "fs_v4_nodedup",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "structural_v4",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 0
+  }
+ },
+ "rerankers": {
+  "fuse@10": [
+   false,
+   true,
+   10
+  ],
+  "gated_fuse@10": [
+   true,
+   true,
+   10
+  ],
+  "off": null
+ },
+ "cross_encoder": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+ "pool_depth": 20,
+ "context_budget": 6,
+ "metrics": [
+  "hit@1",
+  "hit@5",
+  "hit@6",
+  "hit@10",
+  "recall@1",
+  "recall@5",
+  "recall@6",
+  "recall@10",
+  "recall_full@10",
+  "mrr@10"
+ ],
+ "recall_definition": "|gold in top k| / min(|gold|, k); recall_full@10 = / |gold|",
+ "git": {
+  "commit": "494c56f93b9b30c373a02bcd3b6b75cc59be67d7",
+  "working_tree_dirty": true
+ },
+ "hardware": {
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.9",
+  "torch": "2.15.0",
+  "torch_threads": 4,
+  "mps_available": true,
+  "retrieval_lab_device": "auto"
+ },
+ "runner_sha256": "3d858cff1305a562599150cb8ac32e5a6a6139b2e0cf59c757d924778c296447",
+ "preregistration_sha256": "0c49d113f6265a16c9e1f253b8344d7615991331930def2e7e6c9bbed89ae77b",
+ "artifacts_sha256": {
+  "ce_scores_mmarco_l12.jsonl": "41ffcc115fb8cfc5f349e1b31f4a7c670aa5603e8e15ef408fa26fea2d138ac4",
+  "rankings/fs_v2+fuse@10.jsonl": "3ba2c7973ac946fc797db1bea1c3309b1ab4a123fb96a80ad62f1a3f84b450a8",
+  "rankings/fs_v2+gated_fuse@10.jsonl": "9be0c70454d6c17b13b5848a794f3ce8d5d85dde0ed7b4a7dd25a4341f83dbdf",
+  "rankings/fs_v2+off.jsonl": "63e9a625cae3fefef52e8c5d9c015baeb0ac54e955d2339a915e2421e5e300c8",
+  "rankings/fs_v3+fuse@10.jsonl": "3c67b96b9d38b2532cea5881f1b032be363fc1f24ef7711e24b42a5ee3e5fb1f",
+  "rankings/fs_v3+gated_fuse@10.jsonl": "bdd6160586167582aa54f6d289f21d1e5b84631665a7d0e1434efc4838abde1f",
+  "rankings/fs_v3+off.jsonl": "0bf3ae22be5b1cc9641ce76026d5d85712a5fec0ad271a0f7bf341ca8b6fc272",
+  "rankings/fs_v4+fuse@10.jsonl": "4782208e1607ab16fde3aa03f289d63ee18ec33e0c5a1feec857a5de8ef36ba7",
+  "rankings/fs_v4+gated_fuse@10.jsonl": "2ea3c4b68430a6d7a4ef5d03894ce1f8a59c55418133c53316458275f53a10ca",
+  "rankings/fs_v4+off.jsonl": "386ba7eff91a66b6f834544aee08f1c420935beeac2942f455fe13369fab3563",
+  "rankings/fs_v4_cb2+fuse@10.jsonl": "31ebb548a17d8392031a330e65d6abcd6f267727417fedac4779410f4d0c9e3a",
+  "rankings/fs_v4_cb2+gated_fuse@10.jsonl": "27600aa7491312ec3d8f6442f49bab18f5b36d6a13d0ad9f20825116cfc81842",
+  "rankings/fs_v4_cb2+off.jsonl": "79c5ec4a23067f4b52b31819f517ca18d009cc95d4ae51cacd8b98ad9a04d1c2",
+  "rankings/fs_v4_nodedup+fuse@10.jsonl": "2be4fad1f3a770fe9a3a2dec1e20ec92259ff06e129883029392c2bb51b24103",
+  "rankings/fs_v4_nodedup+gated_fuse@10.jsonl": "cab6552ed782d15b06355210db8644f6eefbad87d6c550040a0c369ea38c45af",
+  "rankings/fs_v4_nodedup+off.jsonl": "4cb83853146453567143c39e6e3f0ec549ec035f9856264b466d24ab2de71320"
+ }
+}

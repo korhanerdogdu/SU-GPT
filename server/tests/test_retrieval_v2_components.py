@@ -321,7 +321,7 @@ class TestHybridRerankRouting:
         out = rm.retrieve("hybrid_meta", vectorstore=None, query="q", top_k=6, candidate_k=20)
         assert calls[-1]["rerank"] == "off" and not out.reranked
 
-    def test_default_second_stage_is_the_rule_b_winner(self, monkeypatch):
+    def test_default_second_stage_is_the_v4_selection(self, monkeypatch):
         import importlib
 
         from modules import lab_retriever
@@ -331,7 +331,8 @@ class TestHybridRerankRouting:
         monkeypatch.delenv("ADVISU_RERANK_DEPTH", raising=False)
         try:
             fresh = importlib.reload(lab_retriever)
-            assert (fresh.RERANK_MODE, fresh.RERANK_DEPTH) == ("gated_fuse_mmarco_l12", 10)
+            # retrieval v4 selected no second stage; hybrid_rerank keeps the measured v2 winner
+            assert (fresh.RERANK_MODE, fresh.RERANK_DEPTH) == ("off", 10)
             assert rm.HYBRID_RERANK_DEFAULT == "gated_fuse_mmarco_l12"
         finally:
             monkeypatch.undo()
@@ -430,10 +431,10 @@ class TestProductionDefaultsMatchTheBenchmarkWinner:
         try:
             fresh = importlib.reload(lab_retriever)
             served = fresh.first_stage_config().with_(name="x")
-            # Plus the v3 deployment (docs/retrieval_v3_preregistration.md, addendum A): the syllabus
-            # academic-term policy (a correctness rule), course-delivery cues and course dedup.
+            # Plus the syllabus academic-term policy (a correctness rule, v3) and the v4 selection
+            # (docs/retrieval_v4_preregistration.md): structural record routing, no course dedup.
             winner = config_from_name("hybrid_e5_small_meta_k10_w11_qxrewrite").with_(
-                name="x", syllabus_term_policy=True, record_policy="source_aware_v3", course_dedup=2)
+                name="x", syllabus_term_policy=True, record_policy="structural_v4", course_dedup=0)
             assert served == winner
         finally:
             monkeypatch.undo()

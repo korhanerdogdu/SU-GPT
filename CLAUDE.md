@@ -165,6 +165,8 @@ still serves every hosted provider.
   profanity, and CS-technical exemptions
 - `server/modules/guardrails.py`: prompt injection, secret extraction, encoded input, retrieval
   poisoning, output leakage, and citation authorization
+- `server/modules/context_focus.py`: drops other courses' rows and repeated syllabus bodies before
+  generation; a named course with nothing left abstains (`ADVISU_CONTEXT_FOCUS`, default on)
 - `server/modules/claim_coverage.py`: grounding v2 — claim units, hard checks (course codes,
   value+unit numbers, category minimums, prerequisite direction, instructors) and best-span
   support >= 0.6; evidence = retrieved + server-computed documents, never chat history
@@ -258,8 +260,8 @@ conflicting subsystems.
 | Intent naming | Canonical English application identifiers with one legacy artifact boundary |
 | Intent classification | Frozen multilingual-e5-base + LR, temperature-scaled, tau = 0.40 abstention to the keyword guard chain (test macro-F1 0.779) |
 | Follow-up context | Deterministic standalone rewrite in the student's language (no LLM rewrite) |
-| Retrieval first stage | BM25F + multilingual-e5-small, RRF k = 10 (1:1), deterministic query rewrite, v3 record policy (assessment/textbook cues route to syllabi, at most 2 pool rows per named course), one syllabus term per course |
-| Reranking | mmarco-mMiniLMv2-L12 cross-encoder, RRF-fused, depth 10, only on syllabus / suggested-plan cues |
+| Retrieval first stage | BM25F + multilingual-e5-small, RRF k = 10 (1:1), deterministic query rewrite, structural record routing (`structural_v4`: the record type follows what the question names, e.g. a course without requirement context -> its syllabus, a named category -> its summary/rule rows), one syllabus term per course, no course dedup |
+| Reranking | Off since retrieval v4 (no Hit@5 gain once records are routed); the gated mmarco-L12 fusion stays one setting away (`ADVISU_RERANK`) |
 | Prose chunking | Shipped syllabus splitter (~1,400 chars, 180 overlap, course prelude); structured rows never re-chunked |
 | Grounding | `claim_coverage` v2 (structured hard checks + span support 0.6) |
 | Decoding | Temperature 0, max 1024 tokens, provider-default reasoning effort (low effort rejected) |
@@ -378,7 +380,7 @@ Current accepted baseline:
 
 Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
 
-- 878 Python tests passing (2026-12-09)
+- 916 Python tests passing (2026-12-09)
 - Frontend: 130 Vitest tests and the TypeScript/Vite production build passing (no large-chunk
   warning)
 - Flutter: 110 tests passing, 14 opt-in screenshot tests skipped (`docs/mobile_design_202612.md`)
@@ -387,6 +389,9 @@ Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
 - Language benchmark: TR 100/100, EN 100/100, mixed 20/20
 - Bounded `/ask/` endpoint benchmark: 12/12
 - Suggested-program AEHR@5: 55/60 (91.67%, target 90%; the earlier 59/60 figure predates the August run recorded in `outputs/retrieval_lab/suggested_programs/latest_summary.json`); suggested-program dimensions: 52/52
+- Retrieval v4 test (2,013 questions, scored once; `docs/retrieval_benchmark_202612.md` section 18):
+  Hit@5 0.978 [0.971, 0.984], Recall@10 0.972 [0.966, 0.979], Hit@1 0.836 (v3 stack 0.835 / 0.851
+  / 0.657); the same system on the v3 test wording 0.979 / 0.973. Target 0.90 met.
 - Retrieval v3 test (1,964 questions, scored once; `docs/retrieval_benchmark_202612.md` section 17):
   Hit@5 0.877 [0.862, 0.891], Recall@10 0.887 [0.873, 0.900] vs 0.816 / 0.834 for the v2 stack
 - Local generator (`docs/local_generation_202612.md`): test acceptable 0.54 [0.35, 0.73], served
@@ -397,6 +402,9 @@ Full scoreboard with CIs and protocols: `docs/evaluation_summary_202612.md`.
   to select further methods
 - Intent v2 test (160 utterances, touched once; `docs/intent_benchmark_202612.md`):
   routing-stack macro-F1 0.779 [0.663, 0.832] vs 0.605 for the previous classifier
+- Local generation v2 test (24 generator items, scored once; `docs/local_generation_202612.md`
+  section 9): context focus + official course card, served acceptable 0.708 [0.542, 0.875],
+  faithful 0.583 (full-context baseline 0.500 / 0.458); 0.90 target missed
 - Grounding v2 held-out authored rows (`docs/generation_benchmark_202612.md`): fabrication catch
   14/14, false refusal 4/10 (legacy 3/14, 6/10); judge `faithful` kappa 0.75 on 50 labels
 
@@ -490,6 +498,6 @@ has a logged fallback (`docs/pipeline_architecture.md` section 4).
 - Memory footprint: three encoders plus the BM25F index, MongoDB and the dev servers leave little
   headroom on 8 GB hosts (one crash under parallel jobs). Serialize heavy jobs; larger models
   (bge-reranker-v2-m3, bge-m3, e5-base dense) need a bigger host.
-- Retrieval v2 and intent v2 test splits have been read; further method selection needs fresh
-  (v3) splits. Generation Stage B stopped unjudged (token cap, then halted for MVP work); P0 test
+- Retrieval v2/v3/v4 and intent v2 test splits have been read; further method selection needs
+  fresh splits. Generation Stage B stopped unjudged (token cap, then halted for MVP work); P0 test
   generations are scored (acceptable 0.54, visible acceptable 0.73, n = 26).

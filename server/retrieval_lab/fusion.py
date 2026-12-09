@@ -78,11 +78,15 @@ class QueryMetadata:
     programs: list[str] = field(default_factory=list)
     is_minor: bool = False
     record_types: list[str] = field(default_factory=list)
+    # Requirement categories named in the question (structural_v4 only), as corpus category keys
+    # or key prefixes ("university_courses" matches "university_courses_mandatory").
+    categories: list[str] = field(default_factory=list)
 
     @property
     def has_any(self) -> bool:
         return bool(
             self.course_codes or self.terms or self.programs or self.is_minor or self.record_types
+            or self.categories
         )
 
 
@@ -198,7 +202,7 @@ def source_cue(query: str, extended: bool = False) -> str | None:
     return None
 
 
-RECORD_POLICIES = ("source_aware", "source_aware_v3", "legacy")
+RECORD_POLICIES = ("source_aware", "source_aware_v3", "structural_v4", "legacy")
 
 
 def infer_record_types(query: str, has_course_code: bool, policy: str = "source_aware") -> list[str]:
@@ -231,6 +235,172 @@ def infer_record_types(query: str, has_course_code: bool, policy: str = "source_
     return []
 
 
+# --- structural record routing (v4 candidate, 2026-12-09) -------------------------------------
+# v3 test, held-out wording: questions about a programme-level aggregate ("how many SU of area
+# electives must I finish", "what would it take to finish the X minor", "anything I should know
+# about free electives") scored Hit@5 0/N, and title-only or grade questions about a course lost
+# to other programmes' pool rows. Both failures had the same cause: the record type was chosen
+# from an open-ended cue list, and the held-out wording used none of its words.
+#
+# structural_v4 routes on what the question NAMES, from corpus-derived lexicons, not on how it
+# is phrased:
+#   * a syllabus / plan cue (unchanged vocabulary) still wins;
+#   * a named suggested plan or track (from the suggested-programme rows) -> plan rows;
+#   * a named course (code, or an unambiguous syllabus title) together with a requirement context
+#     (a programme, catalog year, minor, or a requirement concept such as credits / elective /
+#     "count") -> requirement pool rows; a named course with NO requirement context is a question
+#     about the course itself -> its syllabus;
+#   * no course: a named requirement category -> that category's summary and rule rows (plus a
+#     bonus for the matching category); otherwise a programme / minor / catalog year / requirement
+#     concept -> the programme or minor profile row.
+# The requirement-concept list is the closed vocabulary of the requirement domain (the same
+# notions the curriculum rows are written in), not phrasing fitted to a template.
+
+_REQUIREMENT_CONCEPT_RE = re.compile(
+    r"\b(required|requirements?|electives?|credits?|ects|akts|categor(?:y|ies)|pool|bucket|"
+    r"classif\w*|count(?:s|ed|ing)?|accepted|catalog\w*|curricul\w*|degree|diploma|graduat\w*|"
+    r"major|minor|program(?:me)?s?|"
+    r"zorunlu\w*|secmeli\w*|kredi\w*|kategori\w*|havuz\w*|gereklilik\w*|gereksinim\w*|kosul\w*|"
+    r"sart\w*|katalog\w*|mufredat\w*|bolum\w*|yandal\w*|yan dal\w*|mezun\w*|diploma\w*|"
+    r"sayil\w*|sayiyor\w*|sayar|siniflan\w*|programim\w*)\b"
+)
+
+# Turkish surface forms of the requirement categories (production labels in
+# modules.response_formatter._category_label, folded, plus the bare plural forms students type).
+_CATEGORY_TR = {
+    "university_courses": ("universite dersleri", "universite dersi"),
+    "required_courses": ("bolum zorunlu dersleri", "zorunlu dersler", "zorunlu ders"),
+    "core_electives": ("cekirdek secmeliler", "cekirdek secmeli"),
+    "area_electives": ("alan secmelileri", "alan secmeliler", "alan secmeli"),
+    "free_electives": ("serbest secmeliler", "serbest secmeli"),
+    "faculty_courses": ("fakulte dersleri", "fakulte dersi"),
+    "engineering": ("muhendislik",),
+    "basic_science": ("temel bilim",),
+}
+
+
+@dataclass(frozen=True)
+class StructuralLexicon:
+    categories: tuple[tuple[str, str], ...]   # (folded surface, category key prefix), longest first
+    plans: tuple[str, ...]                    # folded plan / track names
+    titles: tuple[tuple[str, str], ...]       # (folded unique title, course code), longest first
+    programs: tuple[tuple[str, str], ...] = ()  # (folded short programme name, code), longest first
+
+
+_STRUCTURAL_CACHE: dict[int, StructuralLexicon] = {}
+_SEASON_SUBJECTS = {"FALL", "SPRING", "SUMMER", "GUZ", "GÜZ", "BAHAR", "YAZ", "AUTUMN", "WINTER"}
+
+
+def structural_lexicon(corpus: Corpus) -> StructuralLexicon:
+    """Category, plan/track and course-title lexicons, derived from the corpus (cached)."""
+    cached = _STRUCTURAL_CACHE.get(id(corpus))
+    if cached is not None:
+        return cached
+    keys: set[str] = set()
+    plans: set[str] = set()
+    title_codes: dict[str, set[str]] = defaultdict(set)
+    for chunk in corpus.chunks:
+        if chunk.requirement_category:
+            keys.add(chunk.requirement_category)
+        if chunk.meta.get("data_role") == "suggested_program":
+            for value in (chunk.meta.get("track_name"), chunk.meta.get("track")):
+                if value:
+                    plans.add(fold(str(value).replace("_", " ")).strip())
+        if chunk.meta.get("data_role") == "course_syllabus" and chunk.course_title and chunk.course_id:
+            title_codes[fold(chunk.course_title).strip()].add(chunk.course_id)
+    surfaces: dict[str, str] = {}
+    for key in keys:
+        # "university_courses_mandatory" -> prefix "university_courses"; the prefix of a known
+        # Turkish category, else the key itself.
+        prefix = next((p for p in _CATEGORY_TR if key == p or key.startswith(p + "_")), key)
+        words = prefix.replace("_", " ")
+        surfaces[words] = prefix
+        if words.endswith("s"):
+            surfaces[words[:-1]] = prefix          # "area elective"
+        for tr in _CATEGORY_TR.get(prefix, ()):
+            surfaces[tr] = prefix
+    titles = {t: next(iter(c)) for t, c in title_codes.items() if len(c) == 1 and len(t.split()) >= 2}
+    # "Industrial Engineering Undergraduate Program" -> "industrial engineering": students write the
+    # short name, and an unmatched "... Engineering" would otherwise read as the engineering category.
+    short: dict[str, str] = {}
+    for code, name in corpus.program_names.items():
+        folded_name = re.sub(r"\s*\([^)]*\)", "", fold(name or "")).strip()
+        for suffix in (" undergraduate program", " program", " minor program", " minor"):
+            if folded_name.endswith(suffix):
+                folded_name = folded_name[: -len(suffix)].strip()
+        if len(folded_name) >= 4 and not code.endswith("-MINOR"):
+            short[folded_name] = code
+    out = StructuralLexicon(
+        categories=tuple(sorted(surfaces.items(), key=lambda kv: -len(kv[0]))),
+        plans=tuple(sorted((p for p in plans if len(p) >= 4), key=len, reverse=True)),
+        titles=tuple(sorted(titles.items(), key=lambda kv: -len(kv[0]))),
+        programs=tuple(sorted(short.items(), key=lambda kv: -len(kv[0]))),
+    )
+    _STRUCTURAL_CACHE[id(corpus)] = out
+    return out
+
+
+def _contains_phrase(folded: str, phrase: str) -> bool:
+    return bool(re.search(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", folded))
+
+
+def structural_record_types(
+    query: str, *, course_codes: Sequence[str], programs: Sequence[str], terms: Sequence[str],
+    is_minor: bool, program_surfaces: Sequence[str], structural: StructuralLexicon,
+) -> tuple[list[str], list[str], list[str]]:
+    """(record types, categories, resolved course codes) for record_policy="structural_v4"."""
+    cue = source_cue(query, extended=True)
+    if cue == "syllabus":
+        return list(SYLLABUS_TYPES), [], []
+    folded = fold(query)
+    # Programme names ("Industrial Engineering") must not read as a category ("engineering").
+    stripped = folded
+    named_programme = False
+    # A two-letter surface ("is", "me") counts only when typed as a code ("IS", "ME").
+    typed = [s for s in program_surfaces
+             if len(s) >= 3 or re.search(rf"(?<![A-Za-z0-9]){re.escape(s.upper())}(?![A-Za-z0-9])", query)]
+    # A subject prefix ("math" in "MATH 201 ile MATH 203") is a programme only if it also appears
+    # outside the course codes.
+    without_codes = folded
+    for code in course_codes:
+        without_codes = re.sub(rf"(?<![a-z0-9]){re.escape(fold(code))}(?![0-9])", " ", without_codes)
+    subjects = {c.split()[0].lower() for c in course_codes}
+    typed = [s for s in typed if s not in subjects
+             or re.search(rf"(?<![a-z0-9]){re.escape(s)}(?![a-z0-9])", without_codes)]
+    surfaces = typed + [s for s, _ in structural.programs]
+    for surface in sorted(surfaces, key=len, reverse=True):
+        pattern = rf"(?<![a-z0-9]){re.escape(surface)}(?![a-z0-9])"
+        if re.search(pattern, stripped):
+            named_programme = True
+            stripped = re.sub(pattern, " ", stripped)
+    resolved: list[str] = []
+    if not course_codes:
+        for title, code in structural.titles:
+            if _contains_phrase(stripped, title):
+                resolved.append(code)
+                break
+    has_course = bool(course_codes or resolved)
+    names_plan = cue == "suggested_program" or any(_contains_phrase(stripped, p) for p in structural.plans)
+    if names_plan:
+        return list(SUGGESTED_COURSE_TYPES if has_course else SUGGESTED_AGGREGATE_TYPES), [], resolved
+    concept = bool(_REQUIREMENT_CONCEPT_RE.search(stripped))
+    if has_course:
+        # A term alone does not make a course question a requirement question: "CS 300 in Spring
+        # 2025" asks for that term's syllabus.
+        course_context = named_programme or is_minor or concept
+        return (list(COURSE_TYPES) if course_context else list(SYLLABUS_TYPES)), [], resolved
+    context = bool(named_programme or terms or is_minor or concept)
+    categories: list[str] = []
+    for surface, prefix in structural.categories:
+        if prefix not in categories and _contains_phrase(stripped, surface):
+            categories.append(prefix)
+    if categories:
+        return [t for t in AGGREGATE_TYPES if not t.endswith("_profile")], categories, []
+    if context:
+        return ["degree_requirement_profile", "minor_requirement_profile"], [], []
+    return [], [], []
+
+
 def build_program_lexicon(corpus: Corpus) -> dict[str, str]:
     """Surface form -> program code. Includes codes and full program names."""
     lex: dict[str, str] = {}
@@ -245,7 +415,8 @@ def build_program_lexicon(corpus: Corpus) -> dict[str, str]:
 
 
 def extract_query_metadata(query: str, lexicon: dict[str, str],
-                           record_policy: str = "source_aware") -> QueryMetadata:
+                           record_policy: str = "source_aware",
+                           structural: StructuralLexicon | None = None) -> QueryMetadata:
     """Pull only *unambiguous* entities out of the query. Nothing is guessed."""
     folded = fold(query)
     codes = extract_course_codes(query)
@@ -253,6 +424,7 @@ def extract_query_metadata(query: str, lexicon: dict[str, str],
     is_minor = any(h in folded for h in _MINOR_HINTS)
 
     programs: list[str] = []
+    program_surfaces: list[str] = []
     # Longest surface forms first so "computer science" wins over a stray "cs" substring.
     for surface in sorted(lexicon, key=len, reverse=True):
         if len(surface) < 2:
@@ -260,6 +432,7 @@ def extract_query_metadata(query: str, lexicon: dict[str, str],
         # Word-boundary match; short codes must stand alone to avoid matching inside words.
         padded = f" {folded} "
         if f" {surface} " in padded or f" {surface}?" in padded or f" {surface}," in padded:
+            program_surfaces.append(surface)
             code = lexicon[surface]
             if code not in programs:
                 programs.append(code)
@@ -272,6 +445,17 @@ def extract_query_metadata(query: str, lexicon: dict[str, str],
             programs = []
     if is_minor:
         programs = [p for p in programs if p.endswith("-MINOR")] or programs
+    if record_policy == "structural_v4":
+        if structural is None:
+            raise ValueError("record_policy 'structural_v4' needs the corpus structural lexicon")
+        # extract_course_codes also matches "Fall 2023" / "Bahar 2025"; a season is not a course.
+        codes = [c for c in codes if c.split()[0].upper() not in _SEASON_SUBJECTS]
+        types, categories, resolved = structural_record_types(
+            query, course_codes=codes, programs=programs, terms=terms, is_minor=is_minor,
+            program_surfaces=program_surfaces, structural=structural,
+        )
+        return QueryMetadata(course_codes=codes + resolved, terms=terms, programs=programs,
+                             is_minor=is_minor, record_types=types, categories=categories)
     return QueryMetadata(
         course_codes=codes,
         terms=terms,
@@ -291,6 +475,7 @@ def apply_metadata_boost(
     program_boost: float = 0.6,
     role_boost: float = 0.4,
     record_type_boost: float = 1.2,
+    category_boost: float = 0.8,
     top: int = 100,
 ) -> list[tuple[str, float]]:
     """Soft re-scoring: add a bounded bonus per metadata field the chunk agrees with.
@@ -328,6 +513,11 @@ def apply_metadata_boost(
             bonus += role_boost * 0.5
         if meta.record_types and chunk.document_type in meta.record_types:
             bonus += record_type_boost
+        if meta.categories and chunk.requirement_category and any(
+            chunk.requirement_category == c or chunk.requirement_category.startswith(c + "_")
+            for c in meta.categories
+        ):
+            bonus += category_boost
         rescored.append((cid, score + bonus * unit))
     return sorted(rescored, key=lambda kv: (-kv[1], kv[0]))[:top]
 
@@ -385,3 +575,18 @@ def collapse_course_duplicates(ranking: Sequence[tuple[str, float]], corpus: Cor
                 continue
         head.append((cid, score))
     return head + tail
+
+
+def structural_route(query: str, lexicon: dict[str, str], structural: StructuralLexicon) -> str | None:
+    """The source structural_v4 routes a question to: 'syllabus', 'suggested_program' or None.
+
+    Used as the reranker gate for that policy, so the cross-encoder runs exactly on the
+    questions the boost sends to prose sources.
+    """
+    types = extract_query_metadata(query, lexicon, record_policy="structural_v4",
+                                   structural=structural).record_types
+    if types and set(types) <= set(SYLLABUS_TYPES):
+        return "syllabus"
+    if types and set(types) <= set(SUGGESTED_COURSE_TYPES + SUGGESTED_AGGREGATE_TYPES):
+        return "suggested_program"
+    return None

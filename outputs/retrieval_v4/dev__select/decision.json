@@ -1,0 +1,195 @@
+{
+ "selected": "fs_v4_nodedup+off",
+ "eligible": [
+  "fs_v4_nodedup+off",
+  "fs_v4_nodedup+gated_fuse@10",
+  "fs_v4+gated_fuse@10",
+  "fs_v4_cb2+gated_fuse@10",
+  "fs_v4_nodedup+fuse@10",
+  "fs_v4+off",
+  "fs_v4_cb2+off",
+  "fs_v4+fuse@10",
+  "fs_v4_cb2+fuse@10"
+ ],
+ "p0": "fs_v3+gated_fuse@10",
+ "checks": {
+  "fs_v2+off": {
+   "better": false,
+   "no_harm": false,
+   "slice_ok": false,
+   "source_hit5_delta": {
+    "source:curriculum": 0.0,
+    "source:minor": 0.3011,
+    "source:suggested_program": -0.1698,
+    "source:syllabus": -0.1544
+   }
+  },
+  "fs_v2+gated_fuse@10": {
+   "better": false,
+   "no_harm": false,
+   "slice_ok": false,
+   "source_hit5_delta": {
+    "source:curriculum": 0.0,
+    "source:minor": 0.3011,
+    "source:suggested_program": -0.1447,
+    "source:syllabus": -0.1488
+   }
+  },
+  "fs_v2+fuse@10": {
+   "better": false,
+   "no_harm": false,
+   "slice_ok": false,
+   "source_hit5_delta": {
+    "source:curriculum": -0.0183,
+    "source:minor": 0.3118,
+    "source:suggested_program": 0.0377,
+    "source:syllabus": -0.1394
+   }
+  },
+  "fs_v3+off": {
+   "better": false,
+   "no_harm": true,
+   "slice_ok": false,
+   "source_hit5_delta": {
+    "source:curriculum": 0.0,
+    "source:minor": 0.0,
+    "source:suggested_program": -0.0252,
+    "source:syllabus": -0.0019
+   }
+  },
+  "fs_v3+fuse@10": {
+   "better": true,
+   "no_harm": false,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": -0.0061,
+    "source:minor": 0.0215,
+    "source:suggested_program": 0.0566,
+    "source:syllabus": 0.0038
+   }
+  },
+  "fs_v4+off": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1643,
+    "source:minor": 0.2688,
+    "source:suggested_program": 0.0063,
+    "source:syllabus": 0.0038
+   }
+  },
+  "fs_v4+gated_fuse@10": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1643,
+    "source:minor": 0.2688,
+    "source:suggested_program": 0.0314,
+    "source:syllabus": 0.0094
+   }
+  },
+  "fs_v4+fuse@10": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1318,
+    "source:minor": 0.2688,
+    "source:suggested_program": 0.0314,
+    "source:syllabus": 0.0094
+   }
+  },
+  "fs_v4_nodedup+off": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1643,
+    "source:minor": 0.5699,
+    "source:suggested_program": 0.0063,
+    "source:syllabus": 0.0038
+   }
+  },
+  "fs_v4_nodedup+gated_fuse@10": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1643,
+    "source:minor": 0.5699,
+    "source:suggested_program": 0.0314,
+    "source:syllabus": -0.0094
+   }
+  },
+  "fs_v4_nodedup+fuse@10": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1197,
+    "source:minor": 0.5591,
+    "source:suggested_program": 0.0314,
+    "source:syllabus": -0.0094
+   }
+  },
+  "fs_v4_cb2+off": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1643,
+    "source:minor": 0.2688,
+    "source:suggested_program": 0.0063,
+    "source:syllabus": 0.0038
+   }
+  },
+  "fs_v4_cb2+gated_fuse@10": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1643,
+    "source:minor": 0.2688,
+    "source:suggested_program": 0.0314,
+    "source:syllabus": 0.0094
+   }
+  },
+  "fs_v4_cb2+fuse@10": {
+   "better": true,
+   "no_harm": true,
+   "slice_ok": true,
+   "source_hit5_delta": {
+    "source:curriculum": 0.1318,
+    "source:minor": 0.2688,
+    "source:suggested_program": 0.0314,
+    "source:syllabus": 0.0094
+   }
+  }
+ },
+ "selected_dev": {
+  "hit@1": 0.8479623824451411,
+  "hit@5": 0.9764890282131662,
+  "hit@6": 0.9780564263322884,
+  "hit@10": 0.981974921630094,
+  "recall@1": 0.8479623824451411,
+  "recall@5": 0.9653213166144201,
+  "recall@6": 0.9681295715778475,
+  "recall@10": 0.9727163880181122,
+  "recall_full@10": 0.9718091056453125,
+  "mrr@10": 0.9021461536547744
+ },
+ "p0_dev": {
+  "hit@1": 0.7021943573667712,
+  "hit@5": 0.8691222570532915,
+  "hit@6": 0.8746081504702194,
+  "hit@10": 0.8832288401253918,
+  "recall@1": 0.7021943573667712,
+  "recall@5": 0.8585684430512016,
+  "recall@6": 0.8664446185997909,
+  "recall@10": 0.876582636711947,
+  "recall_full@10": 0.8756753543391474,
+  "mrr@10": 0.7670187092600886
+ }
+}

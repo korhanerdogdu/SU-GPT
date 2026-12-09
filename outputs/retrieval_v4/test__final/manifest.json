@@ -1,0 +1,113 @@
+{
+ "benchmark": "retrieval_v4",
+ "runner_benchmark": "retrieval_v4",
+ "external_check": false,
+ "split": "test",
+ "n": 2013,
+ "systems": [
+  "fs_v3+gated_fuse@10",
+  "fs_v4_nodedup+off"
+ ],
+ "p0": "fs_v3+gated_fuse@10",
+ "dataset_sha256": "a252853c610d014ce10d7c34a909d830c06ecbf3f2302a53508e42b55f8579a4",
+ "benchmark_meta": {
+  "benchmark": "retrieval_v4",
+  "seed": 20261209,
+  "builder": "server/evaluation/build_retrieval_benchmark_v4.py",
+  "builder_sha256": "e162c10382f034bae8d9680061a2bab08f77039326a766a8571cc5089d00b6c6",
+  "corpus_fingerprint": "9c32907f3a8ad633",
+  "corpus_chunks": 38643,
+  "syllabus_terms": [
+   "202502",
+   "202601"
+  ],
+  "counts": {
+   "dev": 1276,
+   "test": 2013
+  },
+  "sha256": {
+   "dev": "f718b4cf7f46e7ec4098c4b22a7b99e3a4acab84913e4138e7888e8748c2accf",
+   "test": "a252853c610d014ce10d7c34a909d830c06ecbf3f2302a53508e42b55f8579a4"
+  },
+  "split_policy": "gold-chunk connected components, stratified by family, 40% dev / 60% test; held-out templates only in test",
+  "ground_truth": "deterministic predicates over authoritative corpus rows (v3 fact builder); syllabus gold term-aware; no model output"
+ },
+ "corpus_fingerprint": "9c32907f3a8ad633",
+ "corpus_chunks": 38643,
+ "first_stages": {
+  "fs_v3": {
+   "name": "fs_v3",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "source_aware_v3",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 2
+  },
+  "fs_v4_nodedup": {
+   "name": "fs_v4_nodedup",
+   "sparse": true,
+   "dense_key": "e5_small",
+   "rrf_k": 10,
+   "sparse_weight": 1.0,
+   "dense_weight": 1.0,
+   "candidate_depth": 200,
+   "metadata_boost": true,
+   "expansion": "rewrite",
+   "record_policy": "structural_v4",
+   "syllabus_term_policy": true,
+   "course_boost": 1.0,
+   "course_dedup": 0
+  }
+ },
+ "rerankers": {
+  "off": null,
+  "gated_fuse@10": [
+   true,
+   true,
+   10
+  ]
+ },
+ "cross_encoder": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+ "pool_depth": 20,
+ "context_budget": 6,
+ "metrics": [
+  "hit@1",
+  "hit@5",
+  "hit@6",
+  "hit@10",
+  "recall@1",
+  "recall@5",
+  "recall@6",
+  "recall@10",
+  "recall_full@10",
+  "mrr@10"
+ ],
+ "recall_definition": "|gold in top k| / min(|gold|, k); recall_full@10 = / |gold|",
+ "git": {
+  "commit": "494c56f93b9b30c373a02bcd3b6b75cc59be67d7",
+  "working_tree_dirty": true
+ },
+ "hardware": {
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.9",
+  "torch": "2.15.0",
+  "torch_threads": 4,
+  "mps_available": true,
+  "retrieval_lab_device": "auto"
+ },
+ "runner_sha256": "3d858cff1305a562599150cb8ac32e5a6a6139b2e0cf59c757d924778c296447",
+ "preregistration_sha256": "0c49d113f6265a16c9e1f253b8344d7615991331930def2e7e6c9bbed89ae77b",
+ "artifacts_sha256": {
+  "ce_scores_mmarco_l12.jsonl": "218a4c2add0f0b33ce00d409e19b8afec5f280c995f9f132229cb13f8423fc85",
+  "rankings/fs_v3+gated_fuse@10.jsonl": "c3c56d6a3df96449037ce9d39cf8df16f2ce13f5cc07a776cd76bb21813f9b66",
+  "rankings/fs_v4_nodedup+off.jsonl": "cb373668114e68757af84780eec0642a09d5b2ac56ac3d58d1f3b1bead95041d"
+ }
+}

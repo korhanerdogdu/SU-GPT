@@ -39,7 +39,14 @@ _COURSE_DETAIL_CUE_RE = re.compile(
     r"course\s+outcomes?|öğrenme\s+çıktı|ogrenme\s+cikti|kısa\s+özet|kisa\s+ozet|"
     r"short\s+summary|summary|summari[sz]e|özet|ozet|what\s+is|what\s+are|"
     r"what\s+does\s+.+\s+cover|understand|explain|about|kim\s+veriyor|hangi\s+hoca|"
-    r"instructor|who\s+teaches"
+    r"instructor|who\s+teaches|"
+    # Topic, skill and aim wording (generation v2 dev: these reached the 8B model, which
+    # paraphrased or repeated the same official learning outcomes).
+    r"konular|konuları|konulari|işleniyor|isleniyor|işlenen|islenen|öğreneceğim|ogrenecegim|"
+    r"öğreniliyor|ogreniliyor|öğretiliyor|ogretiliyor|neler\s+öğren|neler\s+ogren|"
+    r"beceri|kazandır|kazandir|amacı|amaci|neyi\s+amaçl|neyi\s+amacl|neler\s+yapılıyor|"
+    r"neler\s+yapiliyor|overview|what\s+will\s+i\s+(?:learn|do)|learn\s+in|skills?|"
+    r"aims?\s+to|meant\s+to\s+teach|topics?\s+(?:of|in|does|covered)"
     r")",
     re.IGNORECASE,
 )
@@ -119,9 +126,29 @@ def extract_course_code(question: str) -> str | None:
     return normalize_course_code("".join(match.groups()))
 
 
+_EXAM_WORDING_RE = re.compile(
+    r"\b(exams?|midterms?|finals?|quiz(?:zes)?|sınav\w*|sinav\w*|vize\w*|final\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def _distinct_course_codes(text: str) -> set[str]:
+    return {
+        f"{m.group(1).upper()} {m.group(2).upper()}" for m in _COURSE_CODE_RE.finditer(text or "")
+    }
+
+
 def is_course_overview_question(question: str) -> bool:
     text = question or ""
     if re.search(r"\bwhat\s+are\s+the\s+details\s+of\b", text, re.IGNORECASE):
+        return False
+    # Two different courses ("MATH 201 ile MATH 204 ...") is a comparison; a one-course card
+    # would answer only half of it.
+    if len(_distinct_course_codes(text)) > 1:
+        return False
+    # Exam wording ("which topics come up in the CS 300 final", "sınavda hangi konular çıkıyor")
+    # asks about assessment, which the card does not cover.
+    if _EXAM_WORDING_RE.search(text):
         return False
     return bool(extract_course_code(text) and _COURSE_DETAIL_CUE_RE.search(text))
 

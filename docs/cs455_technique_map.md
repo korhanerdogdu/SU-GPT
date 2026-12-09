@@ -75,7 +75,7 @@ Evidence abbreviations: **R** = [`retrieval_benchmark_202612.md`](retrieval_benc
 |---|---|---|
 | Prompt design (role, instruction, context, output structure, constraints) | adopted | Frozen application prompt, hash `29bae534...`; changes need a new preregistration. |
 | Chain-of-thought | adopted (hidden) | gpt-oss hidden reasoning; never stored. Effort varied in Stage A: low effort rejected (acceptable -0.09 [-0.25, +0.07], TR -0.44; G §5). |
-| Cross-encoder reranking | adopted, source-gated | test Hit@1 +0.012 [+0.003, +0.021]; unconditional use rejected (dev Hit@1 -0.161) (R §8). v3 (R §17): the ungated variant again loses structured rows (test curriculum Hit@1 0.593 vs 0.713), so the gate stays; the gate now uses the course-delivery cue vocabulary. |
+| Cross-encoder reranking | tested; off by default since v4 | test Hit@1 +0.012 [+0.003, +0.021] gated (R §8); unconditional use rejected (dev Hit@1 -0.161). v4 (R §18): after structural routing the gated fusion adds no Hit@5 on dev (0.974 vs 0.976 off), so it is not loaded; `ADVISU_RERANK` restores it. |
 | Two-stage retrieve-then-rerank | adopted | depth 200 first stage, rerank depth 10, top 6 to the generator. |
 | Chunking (fixed, overlap, structure-aware, title prepending) | tested, rejected (alternatives); shipped kept | Rule C: `fixed_600_o15` test Hit@5 -0.008, Hit@1 -0.040; course prelude worth 5.2 pts dev Hit@5 (R §8). |
 | Query rewriting | adopted (deterministic) | retrieval rewrite (+2.4 Hit@1, R §11; v3 dev: dropping it costs 2.1 pts Hit@5) and follow-up rewrite (I §8). LLM rewrite tested, rejected (stale ids). |
@@ -150,7 +150,8 @@ Evidence abbreviations: **R** = [`retrieval_benchmark_202612.md`](retrieval_benc
 | bge-m3 (dense + sparse + multi-vector) | deferred (memory) | About 2.2 GB; fails the 60-min cache rule here. Next: build on a 16 GB+ host, score on v2 dev, then a v3 test. |
 | bge-reranker-v2-m3 | deferred (memory) | Crashed host context (R prereg entry 2). Next: seeded 150-query dev subset on a larger host, gated and fused like the winner. |
 | Contextual retrieval headers (prepend course/section context to chunks) | adopted (course prelude) | Removing the prelude costs 5.2 pts dev Hit@5 (R §13). Next: add programme/term headers to structured-row embeddings and re-score dense alone. |
-| Learned record-granularity router | deferred (now the dominant error) | Dominant v2 error is granularity (R §12) and again on v3 test: 140 of 242 Hit@5 misses are aggregate/rule questions on held-out wording (Hit@5 0.460 / 0.433 vs dev 0.928 / 1.000; R §17.4). Next: train a small question-to-record-type classifier on v2 train + v3 dev, select on a fresh v4 dev split, test once on v4. |
+| Structural record routing (rule-based, corpus lexicons) | adopted | v4 test Hit@5 0.978 [0.971, 0.984], Recall@10 0.972 vs 0.835 / 0.851; aggregate/rule questions 0.21 -> 0.90, category minimums 0.43 -> 0.97 (R §18). Fixes the dominant v2/v3 error (record granularity). |
+| Learned record-granularity router | deferred | The rule-based router reached the target; a learned router needs fresh splits and logged student questions to show it generalises better. |
 | RAPTOR (recursive summaries) | not applicable | Summaries would be model-generated academic facts (CLAUDE.md §1.2). |
 | GraphRAG over prerequisites | deferred | See unit 9; deterministic graph only. |
 | LLM listwise reranking | deferred | Provider cost per query; earlier pointwise pilot ran about 3.3 s/query. Next: listwise rerank of the top 10 on a 150-query dev sample with a local model; compare Hit@1 with the gated cross-encoder. |

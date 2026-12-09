@@ -1,0 +1,22 @@
+{
+  "benchmark": "retrieval_v4",
+  "seed": 20261209,
+  "builder": "server/evaluation/build_retrieval_benchmark_v4.py",
+  "builder_sha256": "e162c10382f034bae8d9680061a2bab08f77039326a766a8571cc5089d00b6c6",
+  "corpus_fingerprint": "9c32907f3a8ad633",
+  "corpus_chunks": 38643,
+  "syllabus_terms": [
+    "202502",
+    "202601"
+  ],
+  "counts": {
+    "dev": 1276,
+    "test": 2013
+  },
+  "sha256": {
+    "dev": "f718b4cf7f46e7ec4098c4b22a7b99e3a4acab84913e4138e7888e8748c2accf",
+    "test": "a252853c610d014ce10d7c34a909d830c06ecbf3f2302a53508e42b55f8579a4"
+  },
+  "split_policy": "gold-chunk connected components, stratified by family, 40% dev / 60% test; held-out templates only in test",
+  "ground_truth": "deterministic predicates over authoritative corpus rows (v3 fact builder); syllabus gold term-aware; no model output"
+}

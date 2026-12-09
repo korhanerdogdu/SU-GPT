@@ -113,10 +113,10 @@ empty answers, at about 12x the latency. It does not reach the 0.90 targets.
 
 | Target | Value (test) | Gap | Dominant cause |
 |---|---|---|---|
-| Acceptable >= 0.90 | 0.54 raw / 0.62 served | -0.28 to -0.36 | answers built on off-topic context; invented comparisons and workload judgements |
-| Faithfulness >= 0.90 | 0.62 | -0.28 | lexical grounding passes a wrong relation built from supported words (e.g. "two from the FENS pool" where the rule says MATH-coded; a pass-rate question answered with pool rules) |
+| Acceptable >= 0.90 | 0.54 raw / 0.62 served (v1); v2 test 0.708 served (section 9) | -0.19 (v2) | answers built on off-topic context; invented comparisons and workload judgements |
+| Faithfulness >= 0.90 | 0.62 (v1); v2 test 0.583 (section 9) | -0.32 (v2) | lexical grounding passes a wrong relation built from supported words (e.g. "two from the FENS pool" where the rule says MATH-coded; a pass-rate question answered with pool rules) |
 | Turkish language match >= 0.90 | 1.00 (n = 6 test, 9 dev) | met | n is small |
-| Recall@k / Hit@k >= 0.90 | see `evaluation_summary_202612.md` (retrieval v3) | | |
+| Recall@k / Hit@k >= 0.90 | retrieval v4 test Hit@5 0.978, Recall@10 0.972 (`retrieval_benchmark_202612.md` section 18) | met | |
 
 What moves the served number in the product is routing, not the generator: of the 10 test
 failures, the suggested-plan question (`gen039`) is now answered deterministically from the plan
@@ -158,3 +158,57 @@ correct behaviour is to answer, and they are counted as acceptable. Protocol cav
 were written after the test answers had been read, so the routing-aware test figure is not a
 clean held-out measurement; the clean test figures are those of section 6. Artifact:
 `outputs/local_generation_202612/routing_aware_served.json`.
+
+## 9. Generation v2 (2026-12-09): fresh questions, context focus, official course card
+
+Protocol: [`generation_v2_preregistration.md`](generation_v2_preregistration.md) (sections 1-6
+written before any v2 answer; addendum A before any answer; addendum B after dev grading, before
+any test answer). 104 new questions (none repeats v1), contexts frozen through the real `/ask/`
+route under retrieval v4; 57 reach the generator (dev 33, test 24). `expected_behavior` was
+labelled from the frozen context before generation (`data/benchmark/generation_expected_v2.jsonl`,
+bound to the context hash). Model: local Llama 3.1 8B MLX 3-bit, prompt `local_compact_v1`,
+greedy, 512 tokens. Hand grader: Claude Opus 5.5 (not the generator), no hosted judge.
+
+| Arm | Definition |
+|---|---|
+| G0 | full frozen context |
+| G1 | `modules.context_focus` (other courses' rows and repeated syllabus bodies dropped) |
+| G2 | G1 + the official course card (`official_lookup.course_overview`) for topic / skill / aim questions, routed through the real `/ask/` path |
+
+| Split | Arm | n | Served acceptable | Faithful | Answer correct | TR language match | p50 latency |
+|---|---|---|---|---|---|---|---|
+| dev | G0 | 33 | 0.576 [0.394, 0.727] | 0.606 | 0.545 | 1.00 | 19.5 s |
+| dev | G1 | 33 | 0.606 [0.455, 0.758] | 0.636 | 0.606 | 1.00 | 14.7 s |
+| dev | G2 | 33 | 0.727 [0.576, 0.879] | 0.667 | 0.667 | 0.68 | 12.0 s |
+| **test** | G0 | 24 | 0.500 [0.292, 0.708] | 0.458 | 0.458 | 1.00 | 18.3 s |
+| **test** | G1 | 24 | 0.500 [0.292, 0.708] | 0.417 | 0.417 | 1.00 | 16.6 s |
+| **test** | **G2 (selected)** | 24 | **0.708** [0.542, 0.875] | **0.583** [0.375, 0.792] | 0.542 | 0.75 | 13.7 s |
+
+Selection (dev): G1 over G0 by section 5, G2 over G1 by addendum B. Test, scored once: G2 0.708
+served acceptable, 0.583 faithful; **both 0.90 targets are missed** (gaps -0.19 and -0.32). On
+test G1 alone did not beat G0 (0.500 each, faithful 0.417 vs 0.458); its gain on dev did not
+hold, and it ships only as part of G2, where it changes the context of the non-card items.
+
+What the card fixes: correct syllabus answers that the 8B model paraphrased into Turkish and that
+grounding then withheld, plus repetition to the token limit (dev 5 items, test 5 items). Cost:
+the card quotes the official English learning outcomes inside a Turkish frame, so Turkish
+language match falls to 0.68 / 0.75; one card has no parsed outcomes (OPIM 390) and does not
+answer a "skills" question.
+
+Remaining failures of G2 on test (7 of 24): advice and programme questions answered with general
+statements not in the context (CS vs DSA, Management vs Economics, how to apply for a minor,
+when a minor can start), an unsupported specific ("derslik numarası 0"), and a comparison that
+gave ECON 204 the game-theory outcomes of ECON 201. On dev the dominant failure is accepting a
+false premise ("NS 101 is fully theoretical", "SPS 101 is an elective") or asserting a missing
+fact ("CS 307 has no prerequisite"). Neither is reachable without changing the frozen local
+prompt or adding a premise check; that is the next experiment, on fresh questions.
+
+Production: `ADVISU_CONTEXT_FOCUS=1` and the widened course-card trigger are on; a question that
+names two different courses no longer gets a one-course card (it was answering only half of
+"NS 101 ve NS 102 arasındaki fark nedir?"). Artifacts: `outputs/local_generation_v2/`
+(redacted rows, summary, hand labels); raw answers stay in the local cache, outside the repo.
+
+Post-test correction (no measured item affected): the full test suite showed that the bare
+"topics" cue sent "What topics usually come up in past exams for CS 300?" to the course card.
+The cue now needs "topics of / in / covered", and exam wording (exam, midterm, final, quiz,
+sınav, vize) never gets the card. All 18 routed G2 items still route the same way.

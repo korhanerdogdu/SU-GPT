@@ -422,13 +422,19 @@ class SourceGatedReranker(Reranker):
 
     def __init__(self, name: str, inner: Reranker,
                  sources: Sequence[str] = ("syllabus", "suggested_program"),
-                 extended_cues: bool = False) -> None:
+                 extended_cues: bool = False,
+                 route: Callable[[str], str | None] | None = None) -> None:
         self.name = name
         self.inner = inner
         self.sources = tuple(sources)
         self.extended_cues = extended_cues  # same vocabulary as record_policy "source_aware_v3"
+        # Optional router (record_policy "structural_v4"): the source the boost routed the
+        # question to, so the gate and the boost can never disagree.
+        self.route = route
 
     def applies(self, query: str) -> bool:
+        if self.route is not None:
+            return self.route(query) in self.sources
         from .fusion import source_cue
 
         return source_cue(query, extended=self.extended_cues) in self.sources

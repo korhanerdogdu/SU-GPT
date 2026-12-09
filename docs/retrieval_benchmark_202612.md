@@ -683,6 +683,70 @@ term's syllabus.]" prefix and `syllabus_term*` metadata.
 4. No latency re-measurement in v3 (the gated reranker and depth are unchanged from v2; the
    dedup is a list pass).
 
+## 18. Retrieval v4 (2026-12-09): structural record routing
+
+Protocol: [`retrieval_v4_preregistration.md`](retrieval_v4_preregistration.md) (written before
+any v4 number). Same live corpus `9c32907f3a8ad633`. Runs: `outputs/retrieval_v4/dev__select`,
+`outputs/retrieval_v4/test__final`, external check
+`outputs/retrieval_v4/external_retrieval_v3_test__external`.
+
+### 18.1 Benchmark
+
+`data/benchmark/retrieval_v4_{dev,test}.jsonl` (n = 1,276 / 2,013), builder
+`server/evaluation/build_retrieval_benchmark_v4.py`, seed 20261209, the v3 fact builder (same
+deterministic gold), all wording new (refuses v2 and v3 questions), Turkish share 0.5, 979 test
+items on test-only templates, 186 profile-style test items (programme total, category minimum
+and rule questions that name neither programme nor catalog year, scored under the profile
+scope).
+
+### 18.2 Method
+
+`record_policy="structural_v4"` (`retrieval_lab.fusion.structural_record_types`): the record type
+is routed on what the question names, from corpus-derived lexicons, not on cue words. A named
+course with a requirement context (programme, minor, or the closed requirement vocabulary)
+-> pool rows; without one -> its syllabus; a named requirement category -> category summary and
+rule rows plus a 0.8 category bonus; otherwise a programme / minor / catalog year / requirement
+concept -> the profile row; a named plan or track -> plan rows. Seasons are not course codes;
+unique syllabus titles resolve to their code; short programme names are matched so "Industrial
+Engineering" is not the engineering category.
+
+### 18.3 Results
+
+| System | Split | n | Hit@1 | Hit@5 | Recall@10 | MRR@10 |
+|---|---|---|---|---|---|---|
+| P0 = v3 stack + gated reranker | dev | 1,276 | 0.702 | 0.869 | 0.877 | 0.767 |
+| `fs_v4_nodedup+off` (selected) | dev | 1,276 | 0.848 | 0.976 | 0.973 | 0.902 |
+| P0 | **test** | 2,013 | 0.657 [0.636, 0.677] | 0.835 [0.818, 0.850] | 0.851 [0.835, 0.865] | 0.730 |
+| `fs_v4_nodedup+off` | **test** | 2,013 | **0.836** [0.820, 0.852] | **0.978** [0.971, 0.984] | **0.972** [0.966, 0.979] | 0.897 |
+| P0 | v3 test (external) | 1,964 | 0.734 | 0.877 | 0.887 | |
+| `fs_v4_nodedup+off` | v3 test (external) | 1,964 | 0.876 | **0.979** [0.972, 0.985] | **0.973** [0.967, 0.979] | |
+
+Paired test deltas vs P0: Hit@5 +0.143 [+0.127, +0.159] (299 improved, 11 harmed), Recall@10
++0.122 [+0.108, +0.136], Hit@1 +0.179 [+0.159, +0.197]; permutation p < 0.001 for all three.
+The selection rule (dev) also made `fs_v4+gated_fuse@10` (dev Hit@5 0.960) eligible; the
+cross-encoder no longer added Hit@5 once the record type was routed, and course dedup cost
+minor-course rows (dev 0.58 vs 1.00), so neither ships.
+
+Test slices, P0 -> selected (Hit@5): held-out templates 0.784 -> 0.971, profile-style
+0.452 -> 0.941, curriculum 0.786 -> 0.982, minor 0.448 -> 0.963, syllabus 0.921 -> 0.984,
+suggested programme 0.873 -> 0.945; rule 0.206 -> 0.897, category minimum 0.425 -> 0.973,
+minor profile 0.029 -> 0.857, assessment 0.783 -> 0.995. Losses: plan semester 0.984 -> 0.919
+(n = 62), syllabus section 1.00 -> 0.978 (n = 46), syllabus topic 0.976 -> 0.964 (n = 165);
+plan total stays 0.429 (n = 7).
+
+External check (v3 test wording, written before the method; reported only, v3 test was already
+read): the gain holds (held-out templates 0.795 -> 0.979), so it does not depend on the v4
+templates written by the method's author.
+
+### 18.4 Shipped and limits
+
+Production default: `ADVISU_LAB_RECORD_POLICY=structural_v4`, `ADVISU_LAB_COURSE_DEDUP=0`,
+`ADVISU_RERANK=off` (saves the ~0.5 GB cross-encoder). The v3 stack stays one setting away.
+Limits: the same author wrote the v4 templates and the method (mitigated by the external check);
+benchmark questions are template-generated, not logged student questions; course-level questions
+are not profile-scoped in production (`course_detail`), so they keep the programme in the
+wording; v4 test is now read.
+
 ## 16. Reproduce
 
 ```bash

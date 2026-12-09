@@ -23,11 +23,13 @@ Column legend:
 |---|---|---|---|
 | Retrieval, first stage | BM25F + e5-small, RRF k = 10, query rewrite, source-aware boost | test Hit@5 **0.888** vs 0.781 (+0.107 [+0.089, +0.124]) | adopted |
 | Retrieval, second stage | source-gated mmarco cross-encoder, RRF-fused, depth 10 | test Hit@1 **0.800** vs 0.788 (+0.012 [+0.003, +0.021]) | adopted |
-| Retrieval v3 (current corpus, two syllabus terms) | + syllabus term policy, course-delivery cues, course dedup; same gated reranker | v3 test Hit@5 **0.877** [0.862, 0.891] vs 0.816 (+0.061 [+0.050, +0.072]), Recall@10 0.887; target 0.90 missed | adopted (target not met) |
+| Retrieval v3 (current corpus, two syllabus terms) | + syllabus term policy, course-delivery cues, course dedup; same gated reranker | v3 test Hit@5 **0.877** [0.862, 0.891] vs 0.816 (+0.061 [+0.050, +0.072]), Recall@10 0.887; target 0.90 missed | superseded by v4 |
+| Retrieval v4 (deployed) | structural record routing (`structural_v4`), term policy, no dedup, no second stage | v4 test Hit@5 **0.978** [0.971, 0.984] vs 0.835, Recall@10 **0.972** [0.966, 0.979] vs 0.851 (n = 2,013); v3 test wording 0.979 / 0.973 | adopted; target 0.90 met |
 | Suggested programmes | suggested-plan rows in the corpus | AEHR@5 **55/60** (0.917, W 0.82 to 0.96), target 0.90 | adopted |
 | Intent | intent v2 (`lr_e5-base`, T = 0.46, tau = 0.40) | test stack macro-F1 **0.779** [0.663, 0.832] vs 0.605 | adopted |
 | Follow-up context | deterministic standalone rewrite | held-out course-id 1.00, language kept 1.00, routing 0.59 vs 0.70 | adopted (mixed result) |
 | Grounding | claim_coverage v2, tau = 0.6 | test catch **14/14**, false refusal **4/10** (legacy 3/14, 6/10) | adopted |
+| Local generation v2 (8B MLX 3-bit) | context focus + official course card for topic/skill/aim questions (G2) | v2 test served acceptable **0.708** [0.542, 0.875], faithful 0.583 (n = 24) vs 0.500 / 0.458 for G0; target 0.90 missed | adopted (target not met) |
 | Generation decoding | provider-default reasoning effort | low effort fails non-inferiority on dev | low effort rejected |
 | Generation prompting | `structured_lookup` (unchanged) | Stage B: the 10 cached P2 answers hand-graded without regeneration: 0.70 vs P0 0.70 on the same items ([`local_generation_202612.md`](local_generation_202612.md) §3) | no decision (no difference) |
 | Local generator | Llama 3.1 8B Instruct, MLX 3-bit, `local_compact_v1`, pruning + degeneration guard | test (n = 26, once) acceptable **0.54** [0.35, 0.73], served 0.62, language 1.00; dev 0.72 / 0.80; target 0.90 missed | adopted for dev/test/eval (hand-graded, see report) |
@@ -64,6 +66,9 @@ Source: [`retrieval_benchmark_202612.md`](retrieval_benchmark_202612.md), protoc
 | v3 syllabus slice | 845 | Hit@5 | 0.933 vs 0.805; newest term 0.907 vs 0.725; explicit-term Hit@1 0.922 vs 0.469 | prereg slice | improved |
 | v3 aggregate + rule questions | 284 | Hit@5 | 0.460 / 0.433 (dev 0.928 / 1.000) | prereg slice | dominant error: record granularity on held-out wording |
 | v3 dev, one method at a time (term + gated base) | 1,335 | Hit@5 | cues +0.050, dedup +0.030, code bonus 2.0 +0.021, RRF k 30 -0.013, no rewrite -0.021 | dev | cues + dedup adopted |
+| v4 selected (`fs_v4_nodedup+off`) vs P0 (v3 stack) | 2,013 | Hit@5 / Recall@10 / Hit@1 | +0.143 [+0.127, +0.159] / +0.122 [+0.108, +0.136] / +0.179 [+0.159, +0.197]; held-out templates 0.971, profile-style 0.941 | prereg v4, test x1 | adopted; target met |
+| v4 external check on v3 test wording | 1,964 | Hit@5 / Recall@10 | 0.979 / 0.973 vs 0.877 / 0.887 | reported only (v3 test already read) | gain not template-specific |
+| v4 dev: cross-encoder and course dedup on top of structural routing | 1,276 | Hit@5 | gated reranker 0.974 vs 0.976 off; dedup 0.960 vs 0.976 (minor-course 0.58 vs 1.00) | dev | neither shipped |
 
 Ablation highlights (test unless noted): source-aware vs source-blind boost +8.2 pts Hit@5; dense
 fusion +1.7 pts Hit@5 over the dense-free rewrite system; dense alone 0.539; RRF k flat on dev
